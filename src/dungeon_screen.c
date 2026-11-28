@@ -4,6 +4,9 @@
 #include "dungeon_screen.h"
 #include "event_object_movement.h"
 #include "gpu_regs.h"
+#include "item.h"
+#include "pokeball.h"
+#include "pokedex.h"
 #include "main.h"
 #include "malloc.h"
 #include "menu.h"
@@ -19,7 +22,10 @@
 #include "text.h"
 #include "text_window.h"
 #include "window.h"
+#include "config/folclore.h"
 #include "constants/event_objects.h"
+#include "constants/items.h"
+#include "constants/pokedex.h"
 #include "constants/rgb.h"
 #include "constants/songs.h"
 
@@ -30,6 +36,7 @@
 //   B + direcional    só vira, sem gastar turno.
 //   A                 ataca a casa da frente com o golpe escolhido.
 //   R                 troca o golpe escolhido.
+//   L                 joga uma bola no Pokémon selvagem da frente (a bola mais simples da mochila).
 //   SELECT            espera um turno.
 //   START             sai da dungeon.
 
@@ -193,7 +200,19 @@ static const u8 sText_Defeated[] = _(" foi derrotado!");
 static const u8 sText_Stairs[] = _("Você achou a escada!");
 static const u8 sText_Exit[] = _("Você saiu da Trilha dos Pés Virados!");
 static const u8 sText_PlayerFainted[] = _(" desmaiou...\nVoltando para a entrada.");
-static const u8 sText_Welcome[] = _("Trilha dos Pés Virados\nSetas: andar  A: atacar  R: golpe");
+static const u8 sText_Ball[] = _("  L: ");
+static const u8 sText_Times[] = _(" x");
+static const u8 sText_NoBalls[] = _("Você está sem Poké Balls.");
+static const u8 sText_Threw[] = _(" jogou ");
+static const u8 sText_Gotcha[] = _("Gotcha! ");
+static const u8 sText_WasCaught[] = _(" foi capturado!");
+static const u8 sText_ToParty[] = _("\nEntrou para o time.");
+static const u8 sText_ToPc[] = _("\nFoi para o PC.");
+static const u8 sText_NoRoom[] = _("\nSem espaço no time nem no PC.");
+static const u8 sText_BrokeFree[] = _(" escapou da bola!");
+static const u8 sText_BallLost[] = _("A bola se perdeu.");
+static const u8 sText_NoTarget[] = _("Nenhum Pokémon selvagem na frente.");
+static const u8 sText_Welcome[] = _("Trilha dos Pés Virados\nA: atacar  R: golpe  L: bola");
 
 // ---------------------------------------------------------------------------
 // Gráficos
@@ -406,6 +425,19 @@ static void PrintToWindow(u8 windowId, const u8 *text)
     CopyWindowToVram(windowId, COPYWIN_GFX);
 }
 
+static const u16 sBallOrder[] = { ITEM_POKE_BALL, ITEM_GREAT_BALL, ITEM_ULTRA_BALL, ITEM_MASTER_BALL };
+
+static u16 GetBallToThrow(void)
+{
+    u32 i;
+    for (i = 0; i < ARRAY_COUNT(sBallOrder); i++)
+    {
+        if (CheckBagHasItem(sBallOrder[i], 1))
+            return sBallOrder[i];
+    }
+    return ITEM_NONE;
+}
+
 static void PrintStatus(void)
 {
     struct DungeonActor *player = &gDungeon->actors[gDungeon->playerId];
@@ -420,8 +452,17 @@ static void PrintStatus(void)
     str = StringAppend(str, sText_Slash);
     str = ConvertIntToDecimalStringN(str, player->maxHp, STR_CONV_MODE_LEFT_ALIGN, 3);
     str = StringAppend(str, sText_Move);
-    StringAppend(str, GetMoveName(player->moves[sScreen.moveSlot]));
-    PrintToWindow(WIN_STATUS, gStringVar4);
+    str = StringAppend(str, GetMoveName(player->moves[sScreen.moveSlot]));
+    if (GetBallToThrow() != ITEM_NONE)
+    {
+        str = StringAppend(str, sText_Ball);
+        str = StringAppend(str, GetItemName(GetBallToThrow()));
+        str = StringAppend(str, sText_Times);
+        ConvertIntToDecimalStringN(str, CountTotalItemQuantityInBag(GetBallToThrow()), STR_CONV_MODE_LEFT_ALIGN, 3);
+    }
+    FillWindowPixelBuffer(WIN_STATUS, PIXEL_FILL(1));
+    AddTextPrinterParameterized(WIN_STATUS, FONT_SMALL, gStringVar4, 4, 1, TEXT_SKIP_DRAW, NULL);
+    CopyWindowToVram(WIN_STATUS, COPYWIN_GFX);
 }
 
 static void PrintMessage(const u8 *text)
@@ -660,6 +701,33 @@ static void HandleInput(void)
         PrintStatus();
         return;
     }
+    if (JOY_NEW(L_BUTTON))
+    {
+        u16 ball = GetBallToThrow();
+        u8 targetId;
+        if (ball == ITEM_NONE)
+        {
+            PlaySE(SE_FAILURE);
+            PrintMessage(sText_NoBalls);
+            return;
+        }
+        // Sem inimigo na casa da frente, não joga: a bola não se perde à toa.
+        if (!Dungeon_CanStep(gDungeon, player->x, player->y, player->facing)
+         || (targetId = Dungeon_GetActorAt(gDungeon, player->x + Dungeon_DirX(player->facing), player->y + Dungeon_DirY(player->facing))) == DUNGEON_MAX_ACTORS
+         || gDungeon->actors[targetId].side != DUNGEON_SIDE_ENEMY)
+        {
+            PlaySE(SE_FAILURE);
+            PrintMessage(sText_NoTarget);
+            return;
+        }
+        RemoveBagItem(ball, 1);
+        PlaySE(SE_BALL_THROW);
+        action.type = DUNGEON_ACTION_THROW_BALL;
+        action.dir = player->facing;
+        action.item = ball;
+        StartTurn(&action);
+        return;
+    }
     if (JOY_NEW(A_BUTTON))
     {
         action.type = DUNGEON_ACTION_ATTACK;
@@ -694,6 +762,43 @@ static void FlashActor(void)
     if (actorId >= DUNGEON_MAX_ACTORS || sScreen.spriteIds[actorId] == SPRITE_NONE)
         return;
     gSprites[sScreen.spriteIds[actorId]].invisible = (sScreen.timer & 4) != 0 && sScreen.timer > 0;
+}
+
+// Cria o Pokémon capturado com o nível e o HP que ele tinha na dungeon e entrega
+// ao jogador (time ou PC), marcando visto e capturado na Pokédex.
+static void GiveCaughtMon(const struct DungeonEvent *event)
+{
+    const struct DungeonActor *caught = &gDungeon->actors[event->target];
+    struct Pokemon *mon = AllocZeroed(sizeof(struct Pokemon));
+    enum PokeBall ball = ItemIdToBallId(event->value2);
+    u16 hp = caught->hp;
+    u8 result;
+    u8 *str;
+
+    CreateRandomMon(mon, caught->species, caught->level);
+    if (hp > GetMonData(mon, MON_DATA_MAX_HP))
+        hp = GetMonData(mon, MON_DATA_MAX_HP);
+    SetMonData(mon, MON_DATA_HP, &hp);
+    SetMonData(mon, MON_DATA_POKEBALL, &ball);
+    result = GiveCapturedMonToPlayer(mon);
+    if (result != MON_CANT_GIVE)
+    {
+        HandleSetPokedexFlagFromMon(mon, FLAG_SET_SEEN);
+        HandleSetPokedexFlagFromMon(mon, FLAG_SET_CAUGHT);
+    }
+    CalculatePlayerPartyCount();
+    Free(mon);
+
+    str = StringCopy(gStringVar4, sText_Gotcha);
+    str = StringAppend(str, GetSpeciesName(caught->species));
+    str = StringAppend(str, sText_WasCaught);
+    if (result == MON_GIVEN_TO_PARTY)
+        StringAppend(str, sText_ToParty);
+    else if (result == MON_GIVEN_TO_PC)
+        StringAppend(str, sText_ToPc);
+    else
+        StringAppend(str, sText_NoRoom);
+    PrintMessage(gStringVar4);
 }
 
 static void ProcessNextEvent(void)
@@ -744,6 +849,34 @@ static void ProcessNextEvent(void)
         }
         sScreen.timer = 24;
         sScreen.state = STATE_WAIT_MESSAGE;
+        break;
+    case DUNGEON_EVENT_CAUGHT:
+        GiveCaughtMon(event);
+        if (sScreen.spriteIds[event->target] != SPRITE_NONE)
+        {
+            DestroySprite(&gSprites[sScreen.spriteIds[event->target]]);
+            sScreen.spriteIds[event->target] = SPRITE_NONE;
+        }
+        PlaySE(SE_SUCCESS);
+        sScreen.timer = 60;
+        sScreen.state = STATE_WAIT_MESSAGE;
+        PrintStatus();
+        break;
+    case DUNGEON_EVENT_BALL_FAILED:
+        StringCopy(gStringVar4, GetSpeciesName(gDungeon->actors[event->target].species));
+        StringAppend(gStringVar4, sText_BrokeFree);
+        PrintMessage(gStringVar4);
+        PlaySE(SE_BALL_OPEN);
+        sScreen.flashActor = event->target;
+        sScreen.timer = 30;
+        sScreen.state = STATE_WAIT_MESSAGE;
+        PrintStatus();
+        break;
+    case DUNGEON_EVENT_BALL_MISSED:
+        PrintMessage(sText_BallLost);
+        sScreen.timer = 24;
+        sScreen.state = STATE_WAIT_MESSAGE;
+        PrintStatus();
         break;
     case DUNGEON_EVENT_STAIRS:
         PrintMessage(sText_Stairs);
@@ -854,6 +987,20 @@ void Dungeon_StartTestDungeon(MainCallback returnCallback)
     u32 i;
 
     sScreen.returnCallback = returnCallback;
+    if (FOLCLORE_BOOT_INTO_TEST_DUNGEON)
+    {
+        // Ligado direto na dungeon, o jogo ainda não tem time nem mochila.
+        if (GetMonData(&gParties[B_TRAINER_PLAYER][0], MON_DATA_SPECIES) == SPECIES_NONE)
+        {
+            struct Pokemon *mon = AllocZeroed(sizeof(struct Pokemon));
+            CreateRandomMon(mon, SPECIES_TREECKO, 5);
+            GiveCapturedMonToPlayer(mon);
+            CalculatePlayerPartyCount();
+            Free(mon);
+        }
+        if (!CheckBagHasItem(ITEM_POKE_BALL, 1))
+            AddBagItem(ITEM_POKE_BALL, 10);
+    }
     for (i = 0; i < DUNGEON_MAX_ACTORS; i++)
     {
         sScreen.spriteIds[i] = SPRITE_NONE;

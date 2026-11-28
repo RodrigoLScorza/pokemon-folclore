@@ -18,6 +18,7 @@ Na região de Ybyrá, a Mineradora Brasa tira Pedras-Fogo da Serra do Fogo e dei
 - [x] Lógica do motor (`src/dungeon.c`, `include/dungeon.h`): grid com 8 direções e sem cortar quinas de parede, colisão, fórmula de dano da geração 3 com bônus de mesmo tipo e eficácia de tipo, inimigos que perseguem e atacam, parceiro que segue o jogador, escada e nocaute. 12 testes em `test/dungeon.c`
 - [x] Busca de caminho: inimigos e parceiro contornam paredes
 - [x] Tela da dungeon (`src/dungeon_screen.c`): andar desenhado com tiles próprios, sprites de mapa dos Pokémon com animação de passo, câmera seguindo o jogador, mensagens de ataque e dano, HP no topo e 3 andares de teste da Trilha dos Pés Virados
+- [x] Captura na dungeon: L joga a bola mais simples da mochila no Pokémon selvagem da frente. Chance pela fórmula oficial (HP, taxa de captura da espécie, Great Ball 1,5x, Ultra Ball 2x, Master Ball certa). O capturado vai para o time ou para o PC e conta na Pokédex. Sem Pokémon na frente, a bola não é jogada
 - [ ] Vila Maré, laboratório e escolha do inicial
 - [ ] Ginásio 1
 - [ ] Trilha dos Pés Virados (3 andares)
@@ -27,7 +28,7 @@ Na região de Ybyrá, a Mineradora Brasa tira Pedras-Fogo da Serra do Fogo e dei
 - **No jogo:** segure R e aperte START no mapa para abrir o menu de debug e escolha **Folclore: dungeon**. O Pokémon da frente do time é o jogador, e o segundo vira o parceiro.
 - **Direto ao ligar:** `touch src/intro.c && make FOLCLORE_BOOT_DUNGEON=1`. Ao sair da dungeon, o jogo vai para a tela de título.
 
-Controles: setas andam (duas juntas = diagonal), B + seta só vira, A ataca a casa da frente, R troca o golpe, SELECT espera um turno, START sai.
+Controles: setas andam (duas juntas = diagonal), B + seta só vira, A ataca a casa da frente, R troca o golpe, L joga uma bola, SELECT espera um turno, START sai.
 
 ## Compilar
 

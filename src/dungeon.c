@@ -4,6 +4,8 @@
 #include "fpmath.h"
 #include "move.h"
 #include "pokemon.h"
+#include "random.h"
+#include "constants/items.h"
 
 // Pokémon: Folclore — motor das dungeons. Veja include/dungeon.h.
 
@@ -221,6 +223,28 @@ u32 Dungeon_CalcDamage(const struct DungeonActor *attacker, const struct Dungeon
     return (damage == 0) ? 1 : damage;
 }
 
+u32 Dungeon_CalcCatchOdds(const struct DungeonActor *target, u16 ballItem)
+{
+    u32 maxHp = (target->maxHp == 0) ? 1 : target->maxHp;
+    u32 hp = (target->hp > maxHp) ? maxHp : target->hp;
+    u32 ballMultiplier; // em décimos
+    u32 odds;
+
+    switch (ballItem)
+    {
+    case ITEM_MASTER_BALL: return 255;
+    case ITEM_ULTRA_BALL:  ballMultiplier = 20; break;
+    case ITEM_GREAT_BALL:  ballMultiplier = 15; break;
+    default:               ballMultiplier = 10; break;
+    }
+    odds = (3 * maxHp - 2 * hp) * gSpeciesInfo[target->species].catchRate * ballMultiplier / (3 * maxHp * 10);
+    if (odds > 255)
+        odds = 255;
+    if (odds == 0)
+        odds = 1;
+    return odds;
+}
+
 static void Faint(struct Dungeon *dungeon, u8 actorId)
 {
     dungeon->actors[actorId].active = FALSE;
@@ -272,6 +296,33 @@ static void DoAttack(struct Dungeon *dungeon, u8 actorId, u8 dir, u8 moveSlot)
 
     if (dungeon->actors[targetId].hp == 0)
         Faint(dungeon, targetId);
+}
+
+static void DoThrowBall(struct Dungeon *dungeon, u8 actorId, u8 dir, u16 ballItem)
+{
+    struct DungeonActor *actor = &dungeon->actors[actorId];
+    u8 targetId = DUNGEON_MAX_ACTORS;
+    u32 odds;
+
+    actor->facing = dir;
+    if (Dungeon_CanStep(dungeon, actor->x, actor->y, dir))
+        targetId = Dungeon_GetActorAt(dungeon, actor->x + Dungeon_DirX(dir), actor->y + Dungeon_DirY(dir));
+    if (targetId == DUNGEON_MAX_ACTORS || dungeon->actors[targetId].side != DUNGEON_SIDE_ENEMY)
+    {
+        AddEvent(dungeon, DUNGEON_EVENT_BALL_MISSED, actorId, actorId, 0, ballItem);
+        return;
+    }
+
+    odds = Dungeon_CalcCatchOdds(&dungeon->actors[targetId], ballItem);
+    if (odds >= 255 || (Random() % 255) < odds)
+    {
+        dungeon->actors[targetId].active = FALSE;
+        AddEvent(dungeon, DUNGEON_EVENT_CAUGHT, actorId, targetId, 0, ballItem);
+    }
+    else
+    {
+        AddEvent(dungeon, DUNGEON_EVENT_BALL_FAILED, actorId, targetId, 0, ballItem);
+    }
 }
 
 // Direção de um ator inimigo adjacente que dá para atacar, ou DUNGEON_DIR_COUNT.
@@ -465,6 +516,9 @@ enum DungeonOutcome Dungeon_DoTurn(struct Dungeon *dungeon, const struct Dungeon
         break;
     case DUNGEON_ACTION_ATTACK:
         DoAttack(dungeon, playerId, playerAction->dir, playerAction->moveSlot);
+        break;
+    case DUNGEON_ACTION_THROW_BALL:
+        DoThrowBall(dungeon, playerId, playerAction->dir, playerAction->item);
         break;
     case DUNGEON_ACTION_WAIT:
     default:

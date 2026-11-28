@@ -1,6 +1,8 @@
 #include "global.h"
 #include "dungeon.h"
 #include "move.h"
+#include "pokemon.h"
+#include "constants/items.h"
 #include "test/test.h"
 
 // Testes do motor das dungeons. Rodar com: make check TESTS="(Dungeon)"
@@ -297,4 +299,68 @@ TEST("(Dungeon) O inimigo contorna a parede para chegar ao jogador")
     for (i = 0; i < 6; i++)
         Dungeon_DoTurn(gDungeon, &wait);
     EXPECT_LT(gDungeon->actors[playerId].hp, 100);
+}
+
+TEST("(Dungeon) A chance de captura segue a fórmula oficial")
+{
+    struct DungeonActor caterpie = MakeActor(DUNGEON_SIDE_ENEMY, 2, 1, TYPE_BUG, MOVE_TACKLE);
+
+    ASSUME(gSpeciesInfo[SPECIES_CATERPIE].catchRate == 255);
+    caterpie.species = SPECIES_CATERPIE;
+    caterpie.maxHp = 30;
+    caterpie.hp = 30;
+    // (3*30 - 2*30) * 255 / (3*30) = 85
+    EXPECT_EQ(Dungeon_CalcCatchOdds(&caterpie, ITEM_POKE_BALL), 85);
+    EXPECT_EQ(Dungeon_CalcCatchOdds(&caterpie, ITEM_GREAT_BALL), 127);
+    EXPECT_EQ(Dungeon_CalcCatchOdds(&caterpie, ITEM_ULTRA_BALL), 170);
+    EXPECT_EQ(Dungeon_CalcCatchOdds(&caterpie, ITEM_MASTER_BALL), 255);
+    caterpie.hp = 1;
+    // (90 - 2) * 255 / 90 = 249: com 1 HP fica quase certa
+    EXPECT_EQ(Dungeon_CalcCatchOdds(&caterpie, ITEM_POKE_BALL), 249);
+}
+
+TEST("(Dungeon) A Master Ball captura o inimigo da frente")
+{
+    struct DungeonActor player = MakeActor(DUNGEON_SIDE_PLAYER, 1, 1, TYPE_NORMAL, MOVE_TACKLE);
+    struct DungeonActor enemy = MakeActor(DUNGEON_SIDE_ENEMY, 2, 1, TYPE_BUG, MOVE_TACKLE);
+    struct DungeonAction action = { .type = DUNGEON_ACTION_THROW_BALL, .dir = DUNGEON_DIR_EAST, .item = ITEM_MASTER_BALL };
+    u8 enemyId;
+
+    LoadRoom();
+    enemy.species = SPECIES_CATERPIE;
+    Dungeon_AddActor(gDungeon, &player);
+    enemyId = Dungeon_AddActor(gDungeon, &enemy);
+    Dungeon_DoTurn(gDungeon, &action);
+    EXPECT_EQ(gDungeon->events[0].type, DUNGEON_EVENT_CAUGHT);
+    EXPECT_EQ(gDungeon->events[0].target, enemyId);
+    EXPECT_EQ(gDungeon->events[0].value2, ITEM_MASTER_BALL);
+    EXPECT(!gDungeon->actors[enemyId].active);
+    EXPECT_EQ(gDungeon->actors[enemyId].species, SPECIES_CATERPIE); // os dados ficam para a tela criar o Pokémon
+    EXPECT_EQ(Dungeon_GetActorAt(gDungeon, 2, 1), DUNGEON_MAX_ACTORS);
+}
+
+TEST("(Dungeon) A bola jogada numa casa vazia se perde")
+{
+    struct DungeonActor player = MakeActor(DUNGEON_SIDE_PLAYER, 1, 1, TYPE_NORMAL, MOVE_TACKLE);
+    struct DungeonAction action = { .type = DUNGEON_ACTION_THROW_BALL, .dir = DUNGEON_DIR_EAST, .item = ITEM_POKE_BALL };
+
+    LoadRoom();
+    Dungeon_AddActor(gDungeon, &player);
+    Dungeon_DoTurn(gDungeon, &action);
+    EXPECT_EQ(gDungeon->events[0].type, DUNGEON_EVENT_BALL_MISSED);
+}
+
+TEST("(Dungeon) Não dá para capturar o parceiro")
+{
+    struct DungeonActor player = MakeActor(DUNGEON_SIDE_PLAYER, 1, 1, TYPE_NORMAL, MOVE_TACKLE);
+    struct DungeonActor ally = MakeActor(DUNGEON_SIDE_ALLY, 2, 1, TYPE_NORMAL, MOVE_TACKLE);
+    struct DungeonAction action = { .type = DUNGEON_ACTION_THROW_BALL, .dir = DUNGEON_DIR_EAST, .item = ITEM_MASTER_BALL };
+    u8 allyId;
+
+    LoadRoom();
+    Dungeon_AddActor(gDungeon, &player);
+    allyId = Dungeon_AddActor(gDungeon, &ally);
+    Dungeon_DoTurn(gDungeon, &action);
+    EXPECT_EQ(gDungeon->events[0].type, DUNGEON_EVENT_BALL_MISSED);
+    EXPECT(gDungeon->actors[allyId].active);
 }

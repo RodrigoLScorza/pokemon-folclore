@@ -47,6 +47,7 @@ enum DungeonActionType
     DUNGEON_ACTION_WAIT,
     DUNGEON_ACTION_MOVE,
     DUNGEON_ACTION_ATTACK,
+    DUNGEON_ACTION_THROW_BALL,   // joga a bola `item` na casa da frente (direção `dir`)
 };
 
 struct DungeonAction
@@ -54,6 +55,7 @@ struct DungeonAction
     u8 type;        // enum DungeonActionType
     u8 dir;         // enum DungeonDir (andar ou virar e atacar)
     u8 moveSlot;    // 0..3, só para ATTACK
+    u16 item;       // a bola, só para THROW_BALL (ITEM_POKE_BALL etc.)
 };
 
 struct DungeonActor
@@ -84,6 +86,9 @@ enum DungeonEventType
     DUNGEON_EVENT_MISSED,      // actor atacou uma casa vazia
     DUNGEON_EVENT_FAINTED,     // actor foi nocauteado
     DUNGEON_EVENT_STAIRS,      // o jogador chegou à escada
+    DUNGEON_EVENT_CAUGHT,      // actor capturou target com a bola value2 (target sai do grid, mas os dados ficam)
+    DUNGEON_EVENT_BALL_FAILED, // target escapou da bola value2
+    DUNGEON_EVENT_BALL_MISSED, // a bola value2 caiu numa casa sem inimigo
 };
 
 struct DungeonEvent
@@ -137,6 +142,11 @@ u8 Dungeon_GetTile(const struct Dungeon *dungeon, s8 x, s8 y);
 u8 Dungeon_GetActorAt(const struct Dungeon *dungeon, s8 x, s8 y);  // DUNGEON_MAX_ACTORS se vazio
 bool32 Dungeon_CanStep(const struct Dungeon *dungeon, s8 x, s8 y, u8 dir);
 u32 Dungeon_CalcDamage(const struct DungeonActor *attacker, const struct DungeonActor *defender, u16 move);
+
+// Chance de captura de 0 a 255 (255 = certa), pela fórmula oficial: quanto menos HP
+// e maior a taxa de captura da espécie, maior a chance. Great Ball 1,5x, Ultra Ball 2x,
+// Master Ball sempre captura.
+u32 Dungeon_CalcCatchOdds(const struct DungeonActor *target, u16 ballItem);
 s8 Dungeon_DirX(u8 dir);
 s8 Dungeon_DirY(u8 dir);
 

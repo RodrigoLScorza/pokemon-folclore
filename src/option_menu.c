@@ -1,4 +1,8 @@
 #include "global.h"
+#include "string_util.h"
+#include "constants/vars.h"
+#include "dungeon_screen.h"
+#include "event_data.h"
 #include "option_menu.h"
 #include "bg.h"
 #include "gpu_regs.h"
@@ -78,8 +82,9 @@ static const u8 gText_TextSpeedMid[]       = _("{COLOR GREEN}{SHADOW LIGHT_GREEN
 static const u8 gText_TextSpeedFast[]      = _("{COLOR GREEN}{SHADOW LIGHT_GREEN}FAST");
 static const u8 gText_BattleSceneOn[]      = _("{COLOR GREEN}{SHADOW LIGHT_GREEN}ON");
 static const u8 gText_BattleSceneOff[]     = _("{COLOR GREEN}{SHADOW LIGHT_GREEN}OFF");
-static const u8 gText_BattleStyleShift[]   = _("{COLOR GREEN}{SHADOW LIGHT_GREEN}SHIFT");
-static const u8 gText_BattleStyleSet[]     = _("{COLOR GREEN}{SHADOW LIGHT_GREEN}SET");
+static const u8 sText_ArenaEasy[]   = _("{COLOR GREEN}{SHADOW LIGHT_GREEN}FÁCIL");
+static const u8 sText_ArenaNormal[] = _("{COLOR GREEN}{SHADOW LIGHT_GREEN}MÉDIO");
+static const u8 sText_ArenaHard[]   = _("{COLOR GREEN}{SHADOW LIGHT_GREEN}DIFÍCIL");
 static const u8 gText_SoundMono[]          = _("{COLOR GREEN}{SHADOW LIGHT_GREEN}MONO");
 static const u8 gText_SoundStereo[]        = _("{COLOR GREEN}{SHADOW LIGHT_GREEN}STEREO");
 static const u8 gText_FrameType[]          = _("{COLOR GREEN}{SHADOW LIGHT_GREEN}TYPE");
@@ -96,7 +101,7 @@ static const u8 *const sOptionMenuItemsNames[MENUITEM_COUNT] =
 {
     [MENUITEM_TEXTSPEED]   = COMPOUND_STRING("TEXT SPEED"),
     [MENUITEM_BATTLESCENE] = COMPOUND_STRING("BATTLE SCENE"),
-    [MENUITEM_BATTLESTYLE] = COMPOUND_STRING("BATTLE STYLE"),
+    [MENUITEM_BATTLESTYLE] = COMPOUND_STRING("BATALHA"),
     [MENUITEM_SOUND]       = COMPOUND_STRING("SOUND"),
     [MENUITEM_BUTTONMODE]  = COMPOUND_STRING("BUTTON MODE"),
     [MENUITEM_FRAMETYPE]   = COMPOUND_STRING("FRAME"),
@@ -246,7 +251,14 @@ void CB2_InitOptionMenu(void)
         gTasks[taskId].tMenuSelection = 0;
         gTasks[taskId].tTextSpeed = gSaveBlock2Ptr->optionsTextSpeed;
         gTasks[taskId].tBattleSceneOff = gSaveBlock2Ptr->optionsBattleSceneOff;
-        gTasks[taskId].tBattleStyle = gSaveBlock2Ptr->optionsBattleStyle;
+        // Pokémon: Folclore — a linha BATTLE STYLE virou a dificuldade da arena.
+        // Na tela a ordem é FÁCIL, MÉDIO, DIFÍCIL.
+        switch (VarGet(VAR_FOLCLORE_BATTLE_MODE))
+        {
+        case ARENA_MODE_EASY: gTasks[taskId].tBattleStyle = 0; break;
+        case ARENA_MODE_HARD: gTasks[taskId].tBattleStyle = 2; break;
+        default:              gTasks[taskId].tBattleStyle = 1; break;
+        }
         gTasks[taskId].tSound = gSaveBlock2Ptr->optionsSound;
         gTasks[taskId].tButtonMode = gSaveBlock2Ptr->optionsButtonMode;
         gTasks[taskId].tWindowFrameType = gSaveBlock2Ptr->optionsWindowFrameType;
@@ -368,7 +380,10 @@ static void Task_OptionMenuSave(u8 taskId)
 {
     gSaveBlock2Ptr->optionsTextSpeed = gTasks[taskId].tTextSpeed;
     gSaveBlock2Ptr->optionsBattleSceneOff = gTasks[taskId].tBattleSceneOff;
-    gSaveBlock2Ptr->optionsBattleStyle = gTasks[taskId].tBattleStyle;
+    {
+        static const u8 sArenaModes[] = { ARENA_MODE_EASY, ARENA_MODE_NORMAL, ARENA_MODE_HARD };
+        VarSet(VAR_FOLCLORE_BATTLE_MODE, sArenaModes[gTasks[taskId].tBattleStyle]);
+    }
     gSaveBlock2Ptr->optionsSound = gTasks[taskId].tSound;
     gSaveBlock2Ptr->optionsButtonMode = gTasks[taskId].tButtonMode;
     gSaveBlock2Ptr->optionsWindowFrameType = gTasks[taskId].tWindowFrameType;
@@ -482,25 +497,33 @@ static void BattleScene_DrawChoices(u8 selection)
 
 static u8 BattleStyle_ProcessInput(u8 selection)
 {
-    if (JOY_NEW(DPAD_LEFT | DPAD_RIGHT))
-    {
-        selection ^= 1;
-        sArrowPressed = TRUE;
-    }
-
-    return selection;
+    return TextSpeed_ProcessInput(selection); // três opções, como a velocidade do texto
 }
 
 static void BattleStyle_DrawChoices(u8 selection)
 {
-    u8 styles[2];
+    // Três palavras longas: esta linha usa a fonte estreita para caber.
+    static const u8 *const texts[] = { sText_ArenaEasy, sText_ArenaNormal, sText_ArenaHard };
+    s32 widthEasy = GetStringWidth(FONT_NARROW, sText_ArenaEasy, 0);
+    s32 widthNormal = GetStringWidth(FONT_NARROW, sText_ArenaNormal, 0);
+    s32 xHard = GetStringRightAlignXOffset(FONT_NARROW, sText_ArenaHard, 198);
+    s32 xs[3];
+    u32 i;
 
-    styles[0] = 0;
-    styles[1] = 0;
-    styles[selection] = 1;
-
-    DrawOptionMenuChoice(gText_BattleStyleShift, 104, YPOS_BATTLESTYLE, styles[0]);
-    DrawOptionMenuChoice(gText_BattleStyleSet, GetStringRightAlignXOffset(FONT_NORMAL, gText_BattleStyleSet, 198), YPOS_BATTLESTYLE, styles[1]);
+    xs[0] = 104;
+    xs[1] = (104 + widthEasy + xHard - widthNormal) / 2;
+    xs[2] = xHard;
+    for (i = 0; i < 3; i++)
+    {
+        u8 dst[16];
+        StringCopy(dst, texts[i]);
+        if (i == selection)
+        {
+            dst[2] = TEXT_COLOR_RED;
+            dst[5] = TEXT_COLOR_LIGHT_RED;
+        }
+        AddTextPrinterParameterized(WIN_OPTIONS, FONT_NARROW, dst, xs[i], YPOS_BATTLESTYLE + 1, TEXT_SKIP_DRAW, NULL);
+    }
 }
 
 static u8 Sound_ProcessInput(u8 selection)

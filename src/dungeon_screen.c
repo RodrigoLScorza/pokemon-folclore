@@ -7,6 +7,7 @@
 #include "dungeon.h"
 #include "dungeon_screen.h"
 #include "event_object_movement.h"
+#include "event_data.h"
 #include "evolution_scene.h"
 #include "gpu_regs.h"
 #include "item.h"
@@ -144,6 +145,8 @@ struct DungeonScreen
     u8 enemySlot[DUNGEON_MAX_ACTORS];     // na arena: espaço do Pokémon inimigo no time do adversário
     u8 endStep;
     bool8 caught;
+    u16 enemyEntered;                     // na arena: espaços do adversário que já entraram em campo
+    u8 arenaMode;                         // enum ArenaMode
 };
 
 enum
@@ -252,6 +255,12 @@ static const char *const sArenaRows[] =
 
 #define ARENA_PLAYER_X 6
 #define ARENA_PLAYER_Y 5
+
+// Onde os Pokémon do jogador entram (o primeiro é o controlado).
+static const s8 sArenaPlayerSpots[][2] =
+{
+    {6, 5}, {7, 5}, {5, 5}, {8, 5}, {6, 6}, {7, 6},
+};
 
 // Onde os Pokémon do adversário entram, na ordem do time.
 static const s8 sArenaEnemySpots[][2] =
@@ -362,6 +371,8 @@ static const u8 sText_WonWild[] = _("Você venceu!");
 static const u8 sText_GotMoney[] = _("Você ganhou ¥");
 static const u8 sText_ForWinning[] = _(" pela vitória!");
 static const u8 sText_GoArena[] = _("Vai, ");
+static const u8 sText_SentOut[] = _(" mandou ");
+static const u8 sText_WildJoined[] = _("Apareceu mais um ");
 static const u8 sText_Welcome[] = _("Trilha dos Pés Virados. Não se perca!\nA: atacar  R: golpe  L: bola");
 
 // ---------------------------------------------------------------------------
@@ -738,12 +749,223 @@ static struct Pokemon *GetEnemyMon(u8 enemySlot)
     return &gParties[B_TRAINER_OPPONENT_A + enemySlot / PARTY_SIZE][enemySlot % PARTY_SIZE];
 }
 
-// Arena: o primeiro Pokémon que pode lutar é o jogador, o seguinte é o parceiro.
-// Do outro lado, o time inteiro do treinador (ou o Pokémon selvagem).
+// ---- Arena: quantos ficam em campo e reposição
+
+static u8 CountSideActive(bool32 enemy)
+{
+    u32 i, count = 0;
+    for (i = 0; i < DUNGEON_MAX_ACTORS; i++)
+    {
+        if (gDungeon->actors[i].active && (gDungeon->actors[i].side == DUNGEON_SIDE_ENEMY) == enemy)
+            count++;
+    }
+    return count;
+}
+
+static u8 GetPlayerFieldTarget(void)
+{
+    switch (sScreen.arenaMode)
+    {
+    case ARENA_MODE_EASY: return 1;
+    case ARENA_MODE_HARD: return PARTY_SIZE;
+    default:              return 2;
+    }
+}
+
+static u8 GetEnemyFieldTarget(void)
+{
+    u8 players;
+    switch (sScreen.arenaMode)
+    {
+    case ARENA_MODE_EASY: return 1;
+    case ARENA_MODE_HARD: return DUNGEON_MAX_ACTORS;
+    default:
+        // Médio: a mesma quantidade que o jogador tem em campo.
+        players = CountSideActive(FALSE);
+        return players == 0 ? 1 : players;
+    }
+}
+
+static u8 GetEnemySlotCount(void)
+{
+    if (sScreen.mode == MODE_ARENA_WILD)
+        return WILD_DOUBLE_BATTLE ? 2 : 1;
+    if (gBattleTypeFlags & BATTLE_TYPE_TWO_OPPONENTS)
+        return PARTY_SIZE * 2;
+    return PARTY_SIZE;
+}
+
+// Próximo Pokémon do adversário que ainda não entrou, ou NO_ENEMY_SLOT.
+static u8 GetNextEnemyReserve(void)
+{
+    u32 slot;
+    for (slot = 0; slot < GetEnemySlotCount(); slot++)
+    {
+        if (!(sScreen.enemyEntered & (1u << slot)) && IsUsableMon(GetEnemyMon(slot)))
+            return slot;
+    }
+    return NO_ENEMY_SLOT;
+}
+
+static u8 GetActorFromPartySlot(u8 slot);
+
+// Próximo Pokémon do time do jogador que pode lutar e não está em campo, ou PARTY_SIZE.
+static u8 GetNextPlayerReserve(void)
+{
+    u32 slot;
+    for (slot = 0; slot < PARTY_SIZE; slot++)
+    {
+        if (IsUsableMon(&gParties[B_TRAINER_PLAYER][slot]) && GetActorFromPartySlot(slot) == DUNGEON_MAX_ACTORS)
+            return slot;
+    }
+    return PARTY_SIZE;
+}
+
+static bool32 FindFreeSpot(const s8 (*spots)[2], u32 count, s8 *x, s8 *y)
+{
+    u32 i, dir;
+    for (i = 0; i < count; i++)
+    {
+        if (Dungeon_GetActorAt(gDungeon, spots[i][0], spots[i][1]) == DUNGEON_MAX_ACTORS)
+        {
+            *x = spots[i][0];
+            *y = spots[i][1];
+            return TRUE;
+        }
+    }
+    for (i = 0; i < count; i++)
+    {
+        for (dir = 0; dir < DUNGEON_DIR_COUNT; dir++)
+        {
+            s8 nx = spots[i][0] + Dungeon_DirX(dir);
+            s8 ny = spots[i][1] + Dungeon_DirY(dir);
+            if (Dungeon_GetTile(gDungeon, nx, ny) == DUNGEON_TILE_FLOOR && Dungeon_GetActorAt(gDungeon, nx, ny) == DUNGEON_MAX_ACTORS)
+            {
+                *x = nx;
+                *y = ny;
+                return TRUE;
+            }
+        }
+    }
+    return FALSE;
+}
+
+EWRAM_DATA static u8 sArenaMessage[160] = {0};
+
+static void AppendArenaMessage(const u8 *a, const u8 *b, const u8 *c)
+{
+    u8 *str = sArenaMessage;
+    if (sArenaMessage[0] != EOS)
+    {
+        str = sArenaMessage + StringLength(sArenaMessage);
+        *str++ = CHAR_NEWLINE;
+    }
+    str = StringCopy(str, a);
+    if (b != NULL)
+        str = StringAppend(str, b);
+    if (c != NULL)
+        StringAppend(str, c);
+}
+
+// Tira de campo quem desmaiou (guardando o HP no time), passa o controle se o
+// jogador caiu e completa os dois lados com a reserva, até o número da dificuldade.
+// A mensagem do que mudou fica em sArenaMessage. Devolve TRUE se algo mudou.
+static bool32 RefillArena(void)
+{
+    u32 i;
+    bool32 changed = FALSE;
+    u8 playerId = gDungeon->playerId;
+    s8 x, y;
+
+    sArenaMessage[0] = EOS;
+    for (i = 0; i < DUNGEON_MAX_ACTORS; i++)
+    {
+        if (gDungeon->actors[i].active)
+            continue;
+        if (sScreen.partySlot[i] < PARTY_SIZE)
+        {
+            Dungeon_SaveActorToMon(&gDungeon->actors[i], &gParties[B_TRAINER_PLAYER][sScreen.partySlot[i]]);
+            sScreen.partySlot[i] = PARTY_SIZE;
+        }
+        sScreen.enemySlot[i] = NO_ENEMY_SLOT;
+    }
+
+    // O jogador caiu: um parceiro em campo assume.
+    if (playerId >= DUNGEON_MAX_ACTORS || !gDungeon->actors[playerId].active)
+    {
+        for (i = 0; i < DUNGEON_MAX_ACTORS; i++)
+        {
+            if (gDungeon->actors[i].active && gDungeon->actors[i].side == DUNGEON_SIDE_ALLY)
+            {
+                Dungeon_SwapControl(gDungeon, i);
+                AppendArenaMessage(sText_NowControl, GetSpeciesName(gDungeon->actors[i].species), sText_Exclaim);
+                changed = TRUE;
+                break;
+            }
+        }
+    }
+
+    while (CountSideActive(FALSE) < GetPlayerFieldTarget())
+    {
+        u8 slot = GetNextPlayerReserve();
+        bool32 needsPlayer = (gDungeon->playerId >= DUNGEON_MAX_ACTORS || !gDungeon->actors[gDungeon->playerId].active);
+        u8 id;
+        if (slot >= PARTY_SIZE || !FindFreeSpot(sArenaPlayerSpots, ARRAY_COUNT(sArenaPlayerSpots), &x, &y))
+            break;
+        id = Dungeon_AddActorFromMon(gDungeon, &gParties[B_TRAINER_PLAYER][slot], DUNGEON_SIDE_ALLY, x, y);
+        if (id >= DUNGEON_MAX_ACTORS)
+            break;
+        sScreen.partySlot[id] = slot;
+        sScreen.enemySlot[id] = NO_ENEMY_SLOT;
+        gDungeon->actors[id].facing = DUNGEON_DIR_NORTH;
+        if (needsPlayer)
+        {
+            gDungeon->actors[id].side = DUNGEON_SIDE_PLAYER;
+            gDungeon->playerId = id;
+        }
+        if (sScreen.state != STATE_FADE_IN)
+            AppendArenaMessage(sText_GoArena, GetSpeciesName(gDungeon->actors[id].species), sText_Exclaim);
+        changed = TRUE;
+    }
+
+    while (CountSideActive(TRUE) < GetEnemyFieldTarget())
+    {
+        u8 slot = GetNextEnemyReserve();
+        u8 id;
+        struct Pokemon *mon;
+        if (slot == NO_ENEMY_SLOT || !FindFreeSpot(sArenaEnemySpots, ARRAY_COUNT(sArenaEnemySpots), &x, &y))
+            break;
+        mon = GetEnemyMon(slot);
+        id = Dungeon_AddActorFromMon(gDungeon, mon, DUNGEON_SIDE_ENEMY, x, y);
+        if (id >= DUNGEON_MAX_ACTORS)
+            break;
+        sScreen.enemyEntered |= 1u << slot;
+        sScreen.enemySlot[id] = slot;
+        sScreen.partySlot[id] = PARTY_SIZE;
+        GetSetPokedexFlag(SpeciesToNationalPokedexNum(GetMonData(mon, MON_DATA_SPECIES)), FLAG_SET_SEEN);
+        if (sScreen.state != STATE_FADE_IN)
+        {
+            if (sScreen.mode == MODE_ARENA_TRAINER)
+            {
+                u16 trainerId = (slot < PARTY_SIZE) ? TRAINER_BATTLE_PARAM.opponentA : TRAINER_BATTLE_PARAM.opponentB;
+                StringCopy(gStringVar1, GetTrainerNameFromId(trainerId));
+                StringAppend(gStringVar1, sText_SentOut);
+                AppendArenaMessage(gStringVar1, GetSpeciesName(gDungeon->actors[id].species), sText_Exclaim);
+            }
+            else
+            {
+                AppendArenaMessage(sText_WildJoined, GetSpeciesName(gDungeon->actors[id].species), sText_Exclaim);
+            }
+        }
+        changed = TRUE;
+    }
+    return changed;
+}
+
+// Arena: o jogador e o adversário entram conforme a dificuldade escolhida em Opções.
 static void SetUpArena(void)
 {
-    u32 i, side, spot = 0, wildCount;
-    u8 id;
+    u32 i;
 
     ResetActorSprites();
     Dungeon_LoadFloor(gDungeon, sArenaRows, ARRAY_COUNT(sArenaRows));
@@ -752,53 +974,8 @@ static void SetUpArena(void)
         sScreen.partySlot[i] = PARTY_SIZE;
         sScreen.enemySlot[i] = NO_ENEMY_SLOT;
     }
-
-    for (i = 0; i < PARTY_SIZE; i++)
-    {
-        if (!IsUsableMon(&gParties[B_TRAINER_PLAYER][i]))
-            continue;
-        id = Dungeon_AddActorFromMon(gDungeon, &gParties[B_TRAINER_PLAYER][i], DUNGEON_SIDE_PLAYER, ARENA_PLAYER_X, ARENA_PLAYER_Y);
-        if (id < DUNGEON_MAX_ACTORS)
-        {
-            sScreen.partySlot[id] = i;
-            gDungeon->actors[id].facing = DUNGEON_DIR_NORTH;
-        }
-        break;
-    }
-    for (i++; i < PARTY_SIZE; i++)
-    {
-        if (!IsUsableMon(&gParties[B_TRAINER_PLAYER][i]))
-            continue;
-        id = Dungeon_AddActorFromMon(gDungeon, &gParties[B_TRAINER_PLAYER][i], DUNGEON_SIDE_ALLY, ARENA_PLAYER_X + 1, ARENA_PLAYER_Y);
-        if (id < DUNGEON_MAX_ACTORS)
-        {
-            sScreen.partySlot[id] = i;
-            gDungeon->actors[id].facing = DUNGEON_DIR_NORTH;
-        }
-        break;
-    }
-
-    wildCount = WILD_DOUBLE_BATTLE ? 2 : 1;
-    for (side = 0; side < 2; side++)
-    {
-        if (side == 1 && !(gBattleTypeFlags & BATTLE_TYPE_TWO_OPPONENTS))
-            break;
-        for (i = 0; i < PARTY_SIZE && spot < ARRAY_COUNT(sArenaEnemySpots); i++)
-        {
-            struct Pokemon *mon = &gParties[B_TRAINER_OPPONENT_A + side][i];
-            if (sScreen.mode == MODE_ARENA_WILD && i >= wildCount)
-                break;
-            if (!IsUsableMon(mon))
-                continue;
-            id = Dungeon_AddActorFromMon(gDungeon, mon, DUNGEON_SIDE_ENEMY, sArenaEnemySpots[spot][0], sArenaEnemySpots[spot][1]);
-            spot++;
-            if (id < DUNGEON_MAX_ACTORS)
-            {
-                sScreen.enemySlot[id] = side * PARTY_SIZE + i;
-                GetSetPokedexFlag(SpeciesToNationalPokedexNum(GetMonData(mon, MON_DATA_SPECIES)), FLAG_SET_SEEN);
-            }
-        }
-    }
+    sScreen.enemyEntered = 0;
+    RefillArena();
     sScreen.moveSlot = 0;
     FinishFloorSetup();
 }
@@ -1895,71 +2072,6 @@ static u8 CountActiveEnemies(void)
     return count;
 }
 
-static bool32 FindFreeCellNear(s8 *x, s8 *y)
-{
-    u32 dir;
-    if (Dungeon_GetActorAt(gDungeon, *x, *y) == DUNGEON_MAX_ACTORS)
-        return TRUE;
-    for (dir = 0; dir < DUNGEON_DIR_COUNT; dir++)
-    {
-        s8 nx = *x + Dungeon_DirX(dir);
-        s8 ny = *y + Dungeon_DirY(dir);
-        if (Dungeon_GetTile(gDungeon, nx, ny) == DUNGEON_TILE_FLOOR && Dungeon_GetActorAt(gDungeon, nx, ny) == DUNGEON_MAX_ACTORS)
-        {
-            *x = nx;
-            *y = ny;
-            return TRUE;
-        }
-    }
-    return FALSE;
-}
-
-// O Pokémon do jogador desmaiou: o parceiro assume ou entra o próximo do time.
-// Monta a mensagem em gStringVar4. Devolve FALSE se ninguém mais pode lutar.
-static bool32 SendNextMon(void)
-{
-    u8 playerId = gDungeon->playerId;
-    struct DungeonActor *player = &gDungeon->actors[playerId];
-    u32 i;
-    u8 *str;
-
-    if (sScreen.partySlot[playerId] < PARTY_SIZE)
-        Dungeon_SaveActorToMon(player, GetActorMon(playerId));
-
-    for (i = 0; i < DUNGEON_MAX_ACTORS; i++)
-    {
-        if (gDungeon->actors[i].active && gDungeon->actors[i].side == DUNGEON_SIDE_ALLY)
-        {
-            Dungeon_SwapControl(gDungeon, i);
-            str = StringCopy(gStringVar4, sText_NowControl);
-            str = StringAppend(str, GetSpeciesName(gDungeon->actors[i].species));
-            StringAppend(str, sText_Exclaim);
-            return TRUE;
-        }
-    }
-
-    for (i = 0; i < PARTY_SIZE; i++)
-    {
-        s8 x = player->x, y = player->y;
-        if (!IsUsableMon(&gParties[B_TRAINER_PLAYER][i]) || GetActorFromPartySlot(i) != DUNGEON_MAX_ACTORS)
-            continue;
-        if (!FindFreeCellNear(&x, &y))
-            return FALSE;
-        Dungeon_ReplaceActorFromMon(gDungeon, playerId, &gParties[B_TRAINER_PLAYER][i]);
-        player->x = x;
-        player->y = y;
-        player->facing = DUNGEON_DIR_NORTH;
-        player->side = DUNGEON_SIDE_PLAYER;
-        player->active = TRUE;
-        sScreen.partySlot[playerId] = i;
-        str = StringCopy(gStringVar4, sText_GoArena);
-        str = StringAppend(str, GetSpeciesName(player->species));
-        StringAppend(str, sText_Exclaim);
-        return TRUE;
-    }
-    return FALSE;
-}
-
 static void StartArenaEnd(u8 outcome)
 {
     gBattleOutcome = outcome;
@@ -1971,14 +2083,14 @@ static void StartArenaEnd(u8 outcome)
 
 static void HandleArenaAfterTurn(void)
 {
-    if (sScreen.caught || CountActiveEnemies() == 0)
+    if (sScreen.caught || (CountActiveEnemies() == 0 && GetNextEnemyReserve() == NO_ENEMY_SLOT))
     {
         StartArenaEnd(sScreen.caught ? B_OUTCOME_CAUGHT : B_OUTCOME_WON);
         return;
     }
-    if (!gDungeon->actors[gDungeon->playerId].active)
+    if (RefillArena())
     {
-        if (SendNextMon())
+        if (gDungeon->playerId < DUNGEON_MAX_ACTORS && gDungeon->actors[gDungeon->playerId].active)
         {
             sScreen.moveSlot = 0;
             ResetActorSprites();
@@ -1987,18 +2099,19 @@ static void HandleArenaAfterTurn(void)
             PlaceAllActors(STEP_FRAMES);
             sScreen.shownHp = gDungeon->actors[gDungeon->playerId].hp;
             sScreen.shownStatus = gDungeon->actors[gDungeon->playerId].status;
-            PrintMessage(gStringVar4);
+            PrintMessage(sArenaMessage);
             PrintStatus();
             PlaySE(SE_BALL_OPEN);
-            WaitThen(40, STATE_INPUT);
+            WaitThen(50, STATE_INPUT);
+            return;
         }
-        else
-        {
-            gBattleOutcome = B_OUTCOME_LOST;
-            PrintMessage(sText_AllFainted);
-            sScreen.timer = 90;
-            sScreen.state = STATE_EXIT_MESSAGE;
-        }
+    }
+    if (gDungeon->playerId >= DUNGEON_MAX_ACTORS || !gDungeon->actors[gDungeon->playerId].active)
+    {
+        gBattleOutcome = B_OUTCOME_LOST;
+        PrintMessage(sText_AllFainted);
+        sScreen.timer = 90;
+        sScreen.state = STATE_EXIT_MESSAGE;
         return;
     }
     sScreen.state = STATE_INPUT;
@@ -2232,6 +2345,9 @@ bool32 Dungeon_ShouldUseArena(void)
 
 void Dungeon_StartBattleArena(void)
 {
+    sScreen.arenaMode = VarGet(VAR_FOLCLORE_BATTLE_MODE);
+    if (sScreen.arenaMode > ARENA_MODE_HARD)
+        sScreen.arenaMode = ARENA_MODE_NORMAL;
     ResetScreenState(gMain.savedCallback, (gBattleTypeFlags & BATTLE_TYPE_TRAINER) ? MODE_ARENA_TRAINER : MODE_ARENA_WILD);
     gBattleOutcome = 0;
     SetMainCallback2(CB2_InitDungeon);

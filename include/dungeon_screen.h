@@ -17,6 +17,14 @@ void StartFolcloreTestDungeon(void);
 // O time do treinador entra inteiro no grid (ou o Pokémon selvagem). No fim,
 // gBattleOutcome recebe o resultado e o jogo segue por gMain.savedCallback,
 // como depois de uma batalha comum (insígnia, flags do treinador, derrota...).
+// Dificuldade das batalhas, escolhida em Opções (guardada em VAR_FOLCLORE_BATTLE_MODE).
+enum ArenaMode
+{
+    ARENA_MODE_NORMAL, // Médio: você e o parceiro; o adversário põe a mesma quantidade em campo
+    ARENA_MODE_EASY,   // Fácil: 1 x 1; cada lado manda o próximo quando o anterior cai
+    ARENA_MODE_HARD,   // Difícil: o time inteiro de cada lado de uma vez
+};
+
 bool32 Dungeon_ShouldUseArena(void);
 void Dungeon_StartBattleArena(void);
 

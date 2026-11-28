@@ -6,6 +6,7 @@
 #include "battle_pike.h"
 #include "battle_pyramid.h"
 #include "battle_setup.h"
+#include "dungeon_screen.h"
 #include "battle_special.h"
 #include "battle_partner.h"
 #include "battle_tower.h"
@@ -258,7 +259,17 @@ static void Task_BattleStart(u8 taskId)
         }
         break;
     case 1:
-        if (IsBattleTransitionDone() == TRUE)
+        if (IsBattleTransitionDone() == TRUE && Dungeon_ShouldUseArena())
+        {
+            // Pokémon: Folclore — a batalha acontece na arena do motor das dungeons.
+            CleanupOverworldWindowsAndTilemaps();
+            RestartWildEncounterImmunitySteps();
+            ClearPoisonStepCounter();
+            DespawnOWEOnBattleStart();
+            Dungeon_StartBattleArena();
+            DestroyTask(taskId);
+        }
+        else if (IsBattleTransitionDone() == TRUE)
         {
             PrepareForFollowerNPCBattle();
             CleanupOverworldWindowsAndTilemaps();

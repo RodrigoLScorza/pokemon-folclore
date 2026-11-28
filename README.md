@@ -24,6 +24,7 @@ Na região de Ybyrá, a Mineradora Brasa tira Pedras-Fogo da Serra do Fogo e dei
 - [x] Batalha completa na dungeon: PP (sem PP o golpe não é usado; sem PP em nada, Struggle), precisão com estágios de pontaria e esquiva, crítico (1 em 24, 1,5x), dano variável de 85% a 100%, golpes de atributo (Growl, Leer, Sand Attack, String Shot, Swords Dance...), status (veneno, queimadura, paralisia, sono) com imunidades de tipo, efeitos com chance (Poison Sting), drenar HP (Absorb, Mega Drain). PP e status voltam para o time ao sair. 31 testes
 - [x] Vila Maré (mapa de Dewford): o novo jogo começa na porta do laboratório, sem a cena do caminhão. A Profa. Jacira entrega o inicial (Squirtle, Cyndaquil ou Treecko, nível 5) e 5 Poké Balls. O guia no norte da vila leva à Trilha dos Pés Virados
 - [x] Ginásio 1 (Voador): líder Iracema com Pidgey, Taillow e Pidgeotto (níveis 12 a 15); seis criadores de aves no caminho; Insígnia Brisa. Sprite e foto da Winona por enquanto
+- [x] Todas as batalhas no motor da dungeon: treinadores, ginásios e selvagens viram uma arena no grid. O time do treinador entra inteiro; selvagem pode ser capturado; fugir só de selvagem; dinheiro, texto de derrota, insígnia e derrota (volta ao Centro) seguem o fluxo normal do jogo. Battle Frontier, link e Safari continuam clássicos (`FOLCLORE_ARENA_BATTLES` em include/config/folclore.h)
 - [ ] Trilha dos Pés Virados (3 andares)
 
 ## Testar a dungeon

@@ -10,4 +10,11 @@
 #define FOLCLORE_BOOT_INTO_TEST_DUNGEON FALSE
 #endif
 
+// Todas as batalhas (treinadores, ginásios, Pokémon selvagens) acontecem numa arena
+// no grid, com o motor das dungeons, no lugar da batalha clássica por menu.
+// Battle Frontier, link, Safari e Trainer Hill continuam com a batalha clássica.
+#ifndef FOLCLORE_ARENA_BATTLES
+#define FOLCLORE_ARENA_BATTLES TRUE
+#endif
+
 #endif // GUARD_CONFIG_FOLCLORE_H

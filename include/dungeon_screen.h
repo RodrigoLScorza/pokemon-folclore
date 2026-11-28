@@ -13,4 +13,11 @@ void Dungeon_StartTestDungeon(MainCallback returnCallback);
 // Special de script: abre a dungeon de teste e volta ao mapa onde o jogador estava.
 void StartFolcloreTestDungeon(void);
 
+// Batalhas na arena: o jogo chama estas funções no lugar da batalha clássica.
+// O time do treinador entra inteiro no grid (ou o Pokémon selvagem). No fim,
+// gBattleOutcome recebe o resultado e o jogo segue por gMain.savedCallback,
+// como depois de uma batalha comum (insígnia, flags do treinador, derrota...).
+bool32 Dungeon_ShouldUseArena(void);
+void Dungeon_StartBattleArena(void);
+
 #endif // GUARD_DUNGEON_SCREEN_H

@@ -13,7 +13,13 @@ Na região de Ybyrá, a Mineradora Brasa tira Pedras-Fogo da Serra do Fogo e dei
 - Encontros diferentes de dia e de noite (`OW_TIME_OF_DAY_ENCOUNTERS`)
 - Relógio interno do jogo (`OW_USE_FAKE_RTC`): não depende do relógio do emulador
 
-**Próximo, Marco 1:** motor das dungeons no estilo Mystery Dungeon (grid e por turnos, no próprio mapa), Vila Maré, ginásio 1 e a primeira dungeon (Trilha dos Pés Virados).
+**Marco 1 (em andamento):** motor das dungeons no estilo Mystery Dungeon, Vila Maré, ginásio 1 e a primeira dungeon (Trilha dos Pés Virados).
+
+- [x] Lógica do motor (`src/dungeon.c`, `include/dungeon.h`): grid com 8 direções e sem cortar quinas de parede, colisão, fórmula de dano da geração 3 com bônus de mesmo tipo e eficácia de tipo, inimigos que perseguem e atacam, parceiro que segue o jogador, escada e nocaute. 12 testes em `test/dungeon.c`
+- [ ] Desenhar a dungeon na tela (sprites de mapa dos Pokémon, controles, mensagens)
+- [ ] Vila Maré, laboratório e escolha do inicial
+- [ ] Ginásio 1
+- [ ] Trilha dos Pés Virados (3 andares)
 
 ## Compilar
 
@@ -29,9 +35,10 @@ A ROM sai em `pokeemerald.gba`.
 
 ```
 make check TESTS="(Folclore)"
+make check TESTS="(Dungeon)"
 ```
 
-Os testes do projeto ficam em `test/folclore.c`.
+Os testes do projeto ficam em `test/folclore.c` e `test/dungeon.c`.
 
 ## Créditos
 

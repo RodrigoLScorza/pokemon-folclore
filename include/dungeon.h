@@ -1,0 +1,143 @@
+#ifndef GUARD_DUNGEON_H
+#define GUARD_DUNGEON_H
+
+// Pokémon: Folclore — motor das dungeons no estilo Mystery Dungeon.
+//
+// A dungeon é um grid. Cada ação do jogador (andar, atacar, esperar) é um turno:
+// depois dela, os parceiros agem e, em seguida, os inimigos. Este módulo cuida só
+// da lógica (grid, atores, colisão, dano, IA). O desenho na tela vem depois e lê
+// o estado daqui e o registro de eventos.
+
+#define DUNGEON_MAX_WIDTH    32
+#define DUNGEON_MAX_HEIGHT   24
+#define DUNGEON_MAX_ACTORS   12
+#define DUNGEON_MAX_EVENTS   32
+#define DUNGEON_SIGHT_RANGE  5    // distância (em casas) em que um inimigo percebe o jogador
+#define DUNGEON_MAX_MOVES    4
+
+enum DungeonTile
+{
+    DUNGEON_TILE_WALL,
+    DUNGEON_TILE_FLOOR,
+    DUNGEON_TILE_STAIRS,
+};
+
+enum DungeonDir
+{
+    DUNGEON_DIR_NORTH,
+    DUNGEON_DIR_NORTHEAST,
+    DUNGEON_DIR_EAST,
+    DUNGEON_DIR_SOUTHEAST,
+    DUNGEON_DIR_SOUTH,
+    DUNGEON_DIR_SOUTHWEST,
+    DUNGEON_DIR_WEST,
+    DUNGEON_DIR_NORTHWEST,
+    DUNGEON_DIR_COUNT,
+};
+
+enum DungeonSide
+{
+    DUNGEON_SIDE_PLAYER,   // o Pokémon que o jogador controla
+    DUNGEON_SIDE_ALLY,     // parceiro com IA, do lado do jogador
+    DUNGEON_SIDE_ENEMY,
+};
+
+enum DungeonActionType
+{
+    DUNGEON_ACTION_WAIT,
+    DUNGEON_ACTION_MOVE,
+    DUNGEON_ACTION_ATTACK,
+};
+
+struct DungeonAction
+{
+    u8 type;        // enum DungeonActionType
+    u8 dir;         // enum DungeonDir (andar ou virar e atacar)
+    u8 moveSlot;    // 0..3, só para ATTACK
+};
+
+struct DungeonActor
+{
+    u16 species;
+    u16 moves[DUNGEON_MAX_MOVES];
+    u16 hp;
+    u16 maxHp;
+    u16 attack;
+    u16 defense;
+    u16 spAttack;
+    u16 spDefense;
+    u16 speed;
+    u8 level;
+    u8 types[2];
+    s8 x;
+    s8 y;
+    u8 facing;      // enum DungeonDir
+    u8 side;        // enum DungeonSide
+    bool8 active;   // FALSE = vaga livre ou nocauteado
+};
+
+enum DungeonEventType
+{
+    DUNGEON_EVENT_MOVED,       // actor andou
+    DUNGEON_EVENT_BLOCKED,     // actor tentou andar e não conseguiu
+    DUNGEON_EVENT_ATTACK,      // actor usou o golpe value2 em target, causando value de dano
+    DUNGEON_EVENT_MISSED,      // actor atacou uma casa vazia
+    DUNGEON_EVENT_FAINTED,     // actor foi nocauteado
+    DUNGEON_EVENT_STAIRS,      // o jogador chegou à escada
+};
+
+struct DungeonEvent
+{
+    u8 type;        // enum DungeonEventType
+    u8 actor;
+    u8 target;
+    u16 value;
+    u16 value2;
+};
+
+enum DungeonOutcome
+{
+    DUNGEON_OUTCOME_CONTINUE,
+    DUNGEON_OUTCOME_STAIRS,    // andar concluído
+    DUNGEON_OUTCOME_DEFEATED,  // o Pokémon do jogador foi nocauteado
+};
+
+struct Dungeon
+{
+    u8 width;
+    u8 height;
+    u8 tiles[DUNGEON_MAX_HEIGHT][DUNGEON_MAX_WIDTH];
+    struct DungeonActor actors[DUNGEON_MAX_ACTORS];
+    struct DungeonEvent events[DUNGEON_MAX_EVENTS];
+    u8 eventCount;
+    u8 playerId;    // índice do ator do jogador em actors[]
+    u16 turn;
+};
+
+extern struct Dungeon gDungeonData;
+#define gDungeon (&gDungeonData)
+
+struct Pokemon;
+
+// Monta o andar a partir de linhas de texto: '#' parede, '.' chão, '>' escada.
+// Todas as linhas precisam ter a mesma largura. Remove todos os atores.
+void Dungeon_LoadFloor(struct Dungeon *dungeon, const char *const *rows, u8 height);
+
+// Adiciona um ator. Devolve o índice ou DUNGEON_MAX_ACTORS se não houver vaga
+// ou a casa não estiver livre. O primeiro ator com DUNGEON_SIDE_PLAYER vira o jogador.
+u8 Dungeon_AddActor(struct Dungeon *dungeon, const struct DungeonActor *actor);
+u8 Dungeon_AddActorFromMon(struct Dungeon *dungeon, struct Pokemon *mon, u8 side, s8 x, s8 y);
+
+// Executa um turno completo: a ação do jogador, depois os parceiros e os inimigos.
+// Limpa o registro de eventos no início.
+enum DungeonOutcome Dungeon_DoTurn(struct Dungeon *dungeon, const struct DungeonAction *playerAction);
+
+// Consultas usadas pela IA, pela tela e pelos testes.
+u8 Dungeon_GetTile(const struct Dungeon *dungeon, s8 x, s8 y);
+u8 Dungeon_GetActorAt(const struct Dungeon *dungeon, s8 x, s8 y);  // DUNGEON_MAX_ACTORS se vazio
+bool32 Dungeon_CanStep(const struct Dungeon *dungeon, s8 x, s8 y, u8 dir);
+u32 Dungeon_CalcDamage(const struct DungeonActor *attacker, const struct DungeonActor *defender, u16 move);
+s8 Dungeon_DirX(u8 dir);
+s8 Dungeon_DirY(u8 dir);
+
+#endif // GUARD_DUNGEON_H

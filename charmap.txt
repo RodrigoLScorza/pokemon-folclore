@@ -37,6 +37,13 @@
 'ú'         = 27
 'û'         = 28
 'ñ'         = 29
+
+@ Pokémon: Folclore — letras do português que o Emerald não tinha.
+@ Ocupam os códigos de ì, ò, Ì e Ò (que o português não usa); os glifos foram redesenhados.
+'ã'         = 1E
+'õ'         = 22
+'Ã'         = 09
+'Õ'         = 0D
 'º'         = 2A
 'ª'         = 2B
 SUPER_ER    = 2C

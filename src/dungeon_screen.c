@@ -217,7 +217,7 @@ static const struct DungeonFloorTemplate sTestFloors[TEST_FLOOR_COUNT] =
 };
 
 // ---------------------------------------------------------------------------
-// Textos (sem ã e õ, que a fonte do Emerald ainda não tem; é, ê, ç etc. existem)
+// Textos (ã, õ, Ã e Õ foram adicionados à fonte: veja charmap.txt)
 
 static const u8 sText_Floor[] = _("Andar ");
 static const u8 sText_Slash[] = _("/");
@@ -237,13 +237,13 @@ static const u8 sText_PlayerFainted[] = _(" desmaiou...\nVoltando para a entrada
 static const u8 sText_Ball[] = _("  L: ");
 static const u8 sText_Times[] = _(" x");
 static const u8 sText_ChooseBall[] = _("Qual bola? A: jogar  B: voltar");
-static const u8 sText_NoBalls[] = _("Você está sem Poké Balls.");
+static const u8 sText_NoBalls[] = _("Você não tem Poké Balls.");
 static const u8 sText_Threw[] = _(" jogou ");
 static const u8 sText_Gotcha[] = _("Gotcha! ");
 static const u8 sText_WasCaught[] = _(" foi capturado!");
 static const u8 sText_ToParty[] = _("\nEntrou para o time.");
 static const u8 sText_ToPc[] = _("\nFoi para o PC.");
-static const u8 sText_NoRoom[] = _("\nSem espaço no time nem no PC.");
+static const u8 sText_NoRoom[] = _("\nNão há espaço no time nem no PC.");
 static const u8 sText_BrokeFree[] = _(" escapou da bola!");
 static const u8 sText_BallLost[] = _("A bola se perdeu.");
 static const u8 sText_NoTarget[] = _("Nenhum Pokémon selvagem na frente.");
@@ -268,8 +268,8 @@ static const u8 sText_WantsLearn[] = _(" quer aprender ");
 static const u8 sText_ForgetWhich[] = _("!\nEsquecer qual golpe?");
 static const u8 sText_Forgot[] = _(" esqueceu ");
 static const u8 sText_AndLearned[] = _("\ne aprendeu ");
-static const u8 sText_StayedWithout[] = _(" ficou sem ");
-static const u8 sText_KeepMoves[] = _("Manter golpes");
+static const u8 sText_StayedWithout[] = _(" não aprendeu ");
+static const u8 sText_KeepMoves[] = _("Não aprender");
 static const u8 sText_Critical[] = _(" Crítico!");
 static const u8 sText_ButMissed[] = _("\nMas errou!");
 static const u8 sText_Of[] = _(" de ");
@@ -286,7 +286,7 @@ static const u8 sText_ByPoison[] = _(" HP pelo veneno.");
 static const u8 sText_ByBurn[] = _(" HP pela queimadura.");
 static const u8 sText_IsAsleep[] = _(" está dormindo.");
 static const u8 sText_WokeUp[] = _(" acordou!");
-static const u8 sText_FullyParalyzed[] = _(" travou de paralisia!");
+static const u8 sText_FullyParalyzed[] = _(" está paralisado e não se mexe!");
 static const u8 sText_Recovered[] = _(" recuperou ");
 static const u8 sText_NoPp[] = _("Sem PP para ");
 static const u8 sText_Space[] = _(" ");
@@ -304,7 +304,7 @@ static const u8 *const sStatNames[DUNGEON_STAT_COUNT] =
     [DUNGEON_STAT_ACC] = COMPOUND_STRING("Pontaria"),
     [DUNGEON_STAT_EVASION] = COMPOUND_STRING("Esquiva"),
 };
-static const u8 sText_Welcome[] = _("Trilha dos Pés Virados\nA: atacar  R: golpe  L: bola");
+static const u8 sText_Welcome[] = _("Trilha dos Pés Virados. Não se perca!\nA: atacar  R: golpe  L: bola");
 
 // ---------------------------------------------------------------------------
 // Gráficos

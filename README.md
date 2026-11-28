@@ -16,10 +16,18 @@ Na região de Ybyrá, a Mineradora Brasa tira Pedras-Fogo da Serra do Fogo e dei
 **Marco 1 (em andamento):** motor das dungeons no estilo Mystery Dungeon, Vila Maré, ginásio 1 e a primeira dungeon (Trilha dos Pés Virados).
 
 - [x] Lógica do motor (`src/dungeon.c`, `include/dungeon.h`): grid com 8 direções e sem cortar quinas de parede, colisão, fórmula de dano da geração 3 com bônus de mesmo tipo e eficácia de tipo, inimigos que perseguem e atacam, parceiro que segue o jogador, escada e nocaute. 12 testes em `test/dungeon.c`
-- [ ] Desenhar a dungeon na tela (sprites de mapa dos Pokémon, controles, mensagens)
+- [x] Busca de caminho: inimigos e parceiro contornam paredes
+- [x] Tela da dungeon (`src/dungeon_screen.c`): andar desenhado com tiles próprios, sprites de mapa dos Pokémon com animação de passo, câmera seguindo o jogador, mensagens de ataque e dano, HP no topo e 3 andares de teste da Trilha dos Pés Virados
 - [ ] Vila Maré, laboratório e escolha do inicial
 - [ ] Ginásio 1
 - [ ] Trilha dos Pés Virados (3 andares)
+
+## Testar a dungeon
+
+- **No jogo:** segure R e aperte START no mapa para abrir o menu de debug e escolha **Folclore: dungeon**. O Pokémon da frente do time é o jogador, e o segundo vira o parceiro.
+- **Direto ao ligar:** `touch src/intro.c && make FOLCLORE_BOOT_DUNGEON=1`. Ao sair da dungeon, o jogo vai para a tela de título.
+
+Controles: setas andam (duas juntas = diagonal), B + seta só vira, A ataca a casa da frente, R troca o golpe, SELECT espera um turno, START sai.
 
 ## Compilar
 

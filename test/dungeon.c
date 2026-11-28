@@ -268,3 +268,33 @@ TEST("(Dungeon) O jogador nocauteado encerra a dungeon")
     Dungeon_AddActor(gDungeon, &enemy);
     EXPECT_EQ(Dungeon_DoTurn(gDungeon, &wait), DUNGEON_OUTCOME_DEFEATED);
 }
+
+static const char *const sWallBetween[] =
+{
+    "#######",
+    "#.....#",
+    "#.###.#",
+    "#.....#",
+    "#######",
+};
+
+TEST("(Dungeon) O inimigo contorna a parede para chegar ao jogador")
+{
+    // Jogador em (3,1), inimigo em (3,3), parede no meio: precisa dar a volta.
+    struct DungeonActor player = MakeActor(DUNGEON_SIDE_PLAYER, 3, 1, TYPE_NORMAL, MOVE_TACKLE);
+    struct DungeonActor enemy = MakeActor(DUNGEON_SIDE_ENEMY, 3, 3, TYPE_NORMAL, MOVE_TACKLE);
+    struct DungeonAction wait = Wait();
+    u8 playerId, enemyId;
+    u32 i;
+
+    Dungeon_LoadFloor(gDungeon, sWallBetween, ARRAY_COUNT(sWallBetween));
+    playerId = Dungeon_AddActor(gDungeon, &player);
+    enemyId = Dungeon_AddActor(gDungeon, &enemy);
+
+    Dungeon_DoTurn(gDungeon, &wait); // (3,3) -> (2,3) ou (4,3): sai de trás da parede
+    EXPECT_NE(gDungeon->actors[enemyId].x, 3);
+    // Sem cortar quinas, a volta leva alguns passos; depois disso ele ataca.
+    for (i = 0; i < 6; i++)
+        Dungeon_DoTurn(gDungeon, &wait);
+    EXPECT_LT(gDungeon->actors[playerId].hp, 100);
+}

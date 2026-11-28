@@ -309,29 +309,74 @@ static u8 ChooseBestMove(const struct Dungeon *dungeon, u8 actorId, u8 targetId)
     return best;
 }
 
-// Um passo em direção a (tx, ty), só se aproximar de verdade. Devolve FALSE se ficou parado.
+// Busca de caminho: distância (em passos, com diagonais) de cada casa até o alvo,
+// contornando paredes e outros atores. Limitada a DUNGEON_PATH_MAX_STEPS passos.
+#define DUNGEON_PATH_MAX_STEPS 16
+#define PATH_UNREACHABLE 0xFF
+
+EWRAM_DATA static u8 sPathDist[DUNGEON_MAX_HEIGHT][DUNGEON_MAX_WIDTH] = {0};
+EWRAM_DATA static u16 sPathQueue[DUNGEON_MAX_HEIGHT * DUNGEON_MAX_WIDTH] = {0};
+
+static void BuildPathMap(const struct Dungeon *dungeon, u8 moverId, s8 tx, s8 ty)
+{
+    u32 head = 0, tail = 0;
+
+    memset(sPathDist, PATH_UNREACHABLE, sizeof(sPathDist));
+    sPathDist[ty][tx] = 0;
+    sPathQueue[tail++] = ty * DUNGEON_MAX_WIDTH + tx;
+    while (head < tail)
+    {
+        u16 cell = sPathQueue[head++];
+        s8 x = cell % DUNGEON_MAX_WIDTH;
+        s8 y = cell / DUNGEON_MAX_WIDTH;
+        u8 d = sPathDist[y][x];
+        u32 dir;
+
+        if (d >= DUNGEON_PATH_MAX_STEPS)
+            continue;
+        for (dir = 0; dir < DUNGEON_DIR_COUNT; dir++)
+        {
+            s8 nx = x + Dungeon_DirX(dir);
+            s8 ny = y + Dungeon_DirY(dir);
+            u8 occupant;
+
+            if (!Dungeon_CanStep(dungeon, x, y, dir) || sPathDist[ny][nx] != PATH_UNREACHABLE)
+                continue;
+            occupant = Dungeon_GetActorAt(dungeon, nx, ny);
+            if (occupant != DUNGEON_MAX_ACTORS && occupant != moverId)
+                continue;
+            sPathDist[ny][nx] = d + 1;
+            sPathQueue[tail++] = ny * DUNGEON_MAX_WIDTH + nx;
+        }
+    }
+}
+
+// Um passo pelo menor caminho até (tx, ty). Em empate, prefere a casa mais perto
+// do alvo em linha reta. Devolve FALSE se ficou parado.
 static bool32 StepToward(struct Dungeon *dungeon, u8 actorId, s8 tx, s8 ty)
 {
     struct DungeonActor *actor = &dungeon->actors[actorId];
-    s32 bestCheb = ChebyshevDistance(actor->x, actor->y, tx, ty);
-    s32 bestMan = ManhattanDistance(actor->x, actor->y, tx, ty);
+    u8 bestDist;
+    s32 bestMan = 0;
     u8 bestDir = DUNGEON_DIR_COUNT;
     u32 dir;
 
+    BuildPathMap(dungeon, actorId, tx, ty);
+    bestDist = sPathDist[actor->y][actor->x];
     for (dir = 0; dir < DUNGEON_DIR_COUNT; dir++)
     {
         s8 nx = actor->x + Dungeon_DirX(dir);
         s8 ny = actor->y + Dungeon_DirY(dir);
-        s32 cheb, man;
+        s32 man;
 
         if (!Dungeon_CanStep(dungeon, actor->x, actor->y, dir)
-         || Dungeon_GetActorAt(dungeon, nx, ny) != DUNGEON_MAX_ACTORS)
+         || Dungeon_GetActorAt(dungeon, nx, ny) != DUNGEON_MAX_ACTORS
+         || sPathDist[ny][nx] == PATH_UNREACHABLE)
             continue;
-        cheb = ChebyshevDistance(nx, ny, tx, ty);
         man = ManhattanDistance(nx, ny, tx, ty);
-        if (cheb < bestCheb || (cheb == bestCheb && man < bestMan))
+        if (sPathDist[ny][nx] < bestDist || (sPathDist[ny][nx] == bestDist && bestDir != DUNGEON_DIR_COUNT && man < bestMan))
         {
-            bestCheb = cheb;
+            bestDist = sPathDist[ny][nx];
             bestMan = man;
             bestDir = dir;
         }

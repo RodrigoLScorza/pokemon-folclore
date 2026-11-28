@@ -1,4 +1,6 @@
 #include "global.h"
+#include "config/folclore.h"
+#include "dungeon_screen.h"
 #include "main.h"
 #include "palette.h"
 #include "scanline_effect.h"
@@ -1148,6 +1150,8 @@ void CB2_InitCopyrightScreenAfterBootup(void)
             Sav2_ClearSetDefault();
         SetPokemonCryStereo(gSaveBlock2Ptr->optionsSound);
         InitHeap(gHeap, HEAP_SIZE);
+        if (FOLCLORE_BOOT_INTO_TEST_DUNGEON)
+            Dungeon_StartTestDungeon(CB2_InitTitleScreen);
     }
 }
 

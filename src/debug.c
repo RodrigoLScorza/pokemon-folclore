@@ -9,6 +9,7 @@
 #include "data.h"
 #include "daycare.h"
 #include "debug.h"
+#include "dungeon_screen.h"
 #include "decoration.h"
 #include "decoration_inventory.h"
 #include "event_data.h"
@@ -288,6 +289,7 @@ static void DebugAction_Selection_StepUpdate(u8 taskId);
 static void DebugAction_Selection_NextStep(u8 taskId);
 
 static void DebugAction_Util_Fly(u8 taskId);
+static void DebugAction_Folclore_TestDungeon(u8 taskId);
 static void DebugAction_Util_WatchCredits(u8 taskId);
 static void DebugAction_Util_CheatStart(u8 taskId);
 
@@ -769,6 +771,7 @@ static const u8 *const sDebugMenu_Actions_BagUse_Options[] =
 
 static const struct DebugMenuOption sDebugMenu_Actions_Main[] =
 {
+    { COMPOUND_STRING("Folclore: dungeon"), DebugAction_Folclore_TestDungeon, },
     { COMPOUND_STRING("Utilities…"),    DebugAction_OpenSubMenu, sDebugMenu_Actions_Utilities, },
     { COMPOUND_STRING("PC/Bag…"),       DebugAction_OpenSubMenu, sDebugMenu_Actions_PCBag, },
     { COMPOUND_STRING("Party…"),        DebugAction_OpenSubMenu, sDebugMenu_Actions_Party, },
@@ -1965,6 +1968,13 @@ static const struct DebugSelection sSetWeatherSelection = {
     .steps = {&sWeatherSelectionStep},
     .maxSteps = 1,
 };
+
+// Pokémon: Folclore — abre a dungeon de teste (Trilha dos Pés Virados).
+static void DebugAction_Folclore_TestDungeon(u8 taskId)
+{
+    Debug_DestroyMenu_Full(taskId);
+    Dungeon_StartTestDungeon(CB2_ReturnToField);
+}
 
 static void DebugAction_Util_WatchCredits(u8 taskId)
 {

@@ -157,6 +157,10 @@ else
 O_LEVEL ?= 2
 endif
 CPPFLAGS := $(INCLUDE_CPP_ARGS) -Wno-trigraphs -DMODERN=1 -DTESTING=$(TEST) -D$(GAME_VERSION) -std=gnu17
+# Pokémon: Folclore — make FOLCLORE_BOOT_DUNGEON=1 abre a dungeon de teste ao ligar (rode touch src/intro.c antes)
+ifeq ($(FOLCLORE_BOOT_DUNGEON),1)
+CPPFLAGS += -DFOLCLORE_BOOT_INTO_TEST_DUNGEON=TRUE
+endif
 ifeq ($(RELEASE),1)
 	override CPPFLAGS += -DRELEASE
 	ifeq ($(USE_LTO_ON_RELEASE),1)

@@ -39,7 +39,7 @@
 //   L                 abre o menu de bolas: escolha com as setas e A para jogar no Pokémon
 //                     selvagem da frente; B ou L fecham.
 //   SELECT            espera um turno.
-//   START             sai da dungeon.
+//   START             menu da dungeon: trocar Pokémon (gasta um turno) ou sair.
 
 #define CELL_SIZE        16
 #define STEP_FRAMES      8
@@ -50,14 +50,20 @@ enum
 {
     WIN_STATUS,
     WIN_MESSAGE,
-    WIN_BALL_MENU,
 };
+
+// Menus (bolas, START, time) usam uma janela criada na hora, do tamanho da lista,
+// logo acima da janela de mensagens. Só um menu fica aberto por vez.
+#define MENU_BASE_BLOCK (1 + 30 * 2 + 30 * 4)
 
 enum
 {
     STATE_FADE_IN,
     STATE_INPUT,
     STATE_BALL_MENU,
+    STATE_DUNGEON_MENU,
+    STATE_PARTY_MENU,
+    STATE_SWAP_WAIT,
     STATE_ANIM_STEP,
     STATE_EVENTS,
     STATE_WAIT_MESSAGE,
@@ -104,6 +110,9 @@ struct DungeonScreen
     u16 menuBalls[4];
     u8 menuBallCount;
     u8 menuCursor; // lembra a última bola escolhida
+    u8 menuSlots[PARTY_SIZE];
+    u8 menuSlotCount;
+    u8 menuWindowId;
 };
 
 EWRAM_DATA static struct DungeonScreen sScreen = {0};
@@ -219,6 +228,16 @@ static const u8 sText_NoRoom[] = _("\nSem espaço no time nem no PC.");
 static const u8 sText_BrokeFree[] = _(" escapou da bola!");
 static const u8 sText_BallLost[] = _("A bola se perdeu.");
 static const u8 sText_NoTarget[] = _("Nenhum Pokémon selvagem na frente.");
+static const u8 sText_MenuSwap[] = _("Trocar Pokémon");
+static const u8 sText_MenuExit[] = _("Sair da dungeon");
+static const u8 sText_MenuBack[] = _("Voltar");
+static const u8 sText_ChooseMon[] = _("Quem vai lutar? A: escolher  B: voltar");
+static const u8 sText_NoOtherMon[] = _("Nenhum outro Pokémon pode lutar.");
+static const u8 sText_ComeBack[] = _("Volta, ");
+static const u8 sText_Go[] = _("!\nVai, ");
+static const u8 sText_NowControl[] = _("Agora você controla ");
+static const u8 sText_Level[] = _(" Nv");
+static const u8 sText_Partner[] = _("  parceiro");
 static const u8 sText_Welcome[] = _("Trilha dos Pés Virados\nA: atacar  R: golpe  L: bola");
 
 // ---------------------------------------------------------------------------
@@ -265,15 +284,6 @@ static const struct WindowTemplate sWindowTemplates[] =
         .height = 4,
         .paletteNum = 15,
         .baseBlock = 1 + 30 * 2,
-    },
-    [WIN_BALL_MENU] = {
-        .bg = 0,
-        .tilemapLeft = 17,
-        .tilemapTop = 7,
-        .width = 13,
-        .height = 8,
-        .paletteNum = 15,
-        .baseBlock = 1 + 30 * 2 + 30 * 4,
     },
     DUMMY_WIN_TEMPLATE,
 };
@@ -410,6 +420,17 @@ static void DestroyActorSprites(void)
     }
 }
 
+// Apaga todos os sprites e libera tiles e paletas de sprite (só os atores usam sprites
+// nesta tela). Evita acumular paletas ao trocar de andar ou de Pokémon.
+static void ResetActorSprites(void)
+{
+    u32 i;
+    ResetSpriteData();
+    FreeAllSpritePalettes();
+    for (i = 0; i < DUNGEON_MAX_ACTORS; i++)
+        sScreen.spriteIds[i] = SPRITE_NONE;
+}
+
 static void CreateActorSprites(void)
 {
     u32 i;
@@ -527,7 +548,7 @@ static void SetUpFloor(u8 floorId)
     u32 i;
     u8 id;
 
-    DestroyActorSprites();
+    ResetActorSprites();
     Dungeon_LoadFloor(gDungeon, floor->rows, floor->height);
     for (i = 0; i < DUNGEON_MAX_ACTORS; i++)
         sScreen.partySlot[i] = PARTY_SIZE;
@@ -692,6 +713,37 @@ static void StartTurn(const struct DungeonAction *action)
 }
 
 // ---------------------------------------------------------------------------
+// Janela de menu do tamanho da lista
+
+static u8 OpenMenuWindow(u8 left, u8 width, u8 itemCount)
+{
+    struct WindowTemplate template =
+    {
+        .bg = 0,
+        .tilemapLeft = left,
+        .tilemapTop = 16 - itemCount * 2,
+        .width = width,
+        .height = itemCount * 2,
+        .paletteNum = 15,
+        .baseBlock = MENU_BASE_BLOCK,
+    };
+    sScreen.menuWindowId = AddWindow(&template);
+    FillWindowPixelBuffer(sScreen.menuWindowId, PIXEL_FILL(1));
+    PutWindowTilemap(sScreen.menuWindowId);
+    return sScreen.menuWindowId;
+}
+
+static void CloseMenuWindow(void)
+{
+    if (sScreen.menuWindowId == WINDOW_NONE)
+        return;
+    ClearWindowTilemap(sScreen.menuWindowId);
+    CopyWindowToVram(sScreen.menuWindowId, COPYWIN_MAP);
+    RemoveWindow(sScreen.menuWindowId);
+    sScreen.menuWindowId = WINDOW_NONE;
+}
+
+// ---------------------------------------------------------------------------
 // Menu de bolas
 
 static bool32 HasWildMonInFront(void)
@@ -707,8 +759,7 @@ static bool32 HasWildMonInFront(void)
 
 static void CloseBallMenu(void)
 {
-    ClearWindowTilemap(WIN_BALL_MENU);
-    CopyWindowToVram(WIN_BALL_MENU, COPYWIN_MAP);
+    CloseMenuWindow();
     sScreen.state = STATE_INPUT;
 }
 
@@ -740,17 +791,16 @@ static void OpenBallMenu(void)
     if (sScreen.menuCursor >= sScreen.menuBallCount)
         sScreen.menuCursor = 0;
 
-    FillWindowPixelBuffer(WIN_BALL_MENU, PIXEL_FILL(1));
+    OpenMenuWindow(17, 12, sScreen.menuBallCount);
     for (i = 0; i < sScreen.menuBallCount; i++)
     {
         str = StringCopy(gStringVar4, GetItemName(sScreen.menuBalls[i]));
         str = StringAppend(str, sText_Times);
         ConvertIntToDecimalStringN(str, CountTotalItemQuantityInBag(sScreen.menuBalls[i]), STR_CONV_MODE_LEFT_ALIGN, 3);
-        AddTextPrinterParameterized(WIN_BALL_MENU, FONT_NORMAL, gStringVar4, 8, i * 16 + 1, TEXT_SKIP_DRAW, NULL);
+        AddTextPrinterParameterized(sScreen.menuWindowId, FONT_NORMAL, gStringVar4, 8, i * 16 + 1, TEXT_SKIP_DRAW, NULL);
     }
-    PutWindowTilemap(WIN_BALL_MENU);
-    InitMenuInUpperLeftCornerNormal(WIN_BALL_MENU, sScreen.menuBallCount, sScreen.menuCursor);
-    CopyWindowToVram(WIN_BALL_MENU, COPYWIN_FULL);
+    InitMenuInUpperLeftCornerNormal(sScreen.menuWindowId, sScreen.menuBallCount, sScreen.menuCursor);
+    CopyWindowToVram(sScreen.menuWindowId, COPYWIN_FULL);
     PrintMessage(sText_ChooseBall);
     PlaySE(SE_SELECT);
     sScreen.state = STATE_BALL_MENU;
@@ -783,6 +833,180 @@ static void HandleBallMenuInput(void)
     StartTurn(&action);
 }
 
+// ---------------------------------------------------------------------------
+// Menu da dungeon (START) e troca de Pokémon
+
+enum
+{
+    DUNGEON_MENU_SWAP,
+    DUNGEON_MENU_EXIT,
+    DUNGEON_MENU_BACK,
+    DUNGEON_MENU_COUNT,
+};
+
+static void OpenDungeonMenu(void)
+{
+    u8 windowId = OpenMenuWindow(17, 12, DUNGEON_MENU_COUNT);
+    AddTextPrinterParameterized(windowId, FONT_NORMAL, sText_MenuSwap, 8, 1, TEXT_SKIP_DRAW, NULL);
+    AddTextPrinterParameterized(windowId, FONT_NORMAL, sText_MenuExit, 8, 17, TEXT_SKIP_DRAW, NULL);
+    AddTextPrinterParameterized(windowId, FONT_NORMAL, sText_MenuBack, 8, 33, TEXT_SKIP_DRAW, NULL);
+    InitMenuInUpperLeftCornerNormal(windowId, DUNGEON_MENU_COUNT, 0);
+    CopyWindowToVram(windowId, COPYWIN_FULL);
+    PlaySE(SE_SELECT);
+    sScreen.state = STATE_DUNGEON_MENU;
+}
+
+// Ator em campo que veio do espaço `slot` do time, ou DUNGEON_MAX_ACTORS.
+static u8 GetActorFromPartySlot(u8 slot)
+{
+    u32 i;
+    for (i = 0; i < DUNGEON_MAX_ACTORS; i++)
+    {
+        if (gDungeon->actors[i].active && sScreen.partySlot[i] == slot)
+            return i;
+    }
+    return DUNGEON_MAX_ACTORS;
+}
+
+static void OpenPartyMenu(void)
+{
+    u8 playerSlot = sScreen.partySlot[gDungeon->playerId];
+    u32 i;
+
+    sScreen.menuSlotCount = 0;
+    for (i = 0; i < PARTY_SIZE; i++)
+    {
+        struct Pokemon *mon = &gParties[B_TRAINER_PLAYER][i];
+        u8 actorId = GetActorFromPartySlot(i);
+        u16 hp = (actorId != DUNGEON_MAX_ACTORS) ? gDungeon->actors[actorId].hp : GetMonData(mon, MON_DATA_HP);
+
+        if (i == playerSlot || GetMonData(mon, MON_DATA_SPECIES) == SPECIES_NONE
+         || GetMonData(mon, MON_DATA_IS_EGG) || hp == 0)
+            continue;
+        sScreen.menuSlots[sScreen.menuSlotCount++] = i;
+    }
+    if (sScreen.menuSlotCount == 0)
+    {
+        PlaySE(SE_FAILURE);
+        PrintMessage(sText_NoOtherMon);
+        sScreen.state = STATE_INPUT;
+        return;
+    }
+
+    OpenMenuWindow(2, 26, sScreen.menuSlotCount);
+    for (i = 0; i < sScreen.menuSlotCount; i++)
+    {
+        u8 slot = sScreen.menuSlots[i];
+        struct Pokemon *mon = &gParties[B_TRAINER_PLAYER][slot];
+        u8 actorId = GetActorFromPartySlot(slot);
+        u16 hp = (actorId != DUNGEON_MAX_ACTORS) ? gDungeon->actors[actorId].hp : GetMonData(mon, MON_DATA_HP);
+        u8 *str = StringCopy(gStringVar4, GetSpeciesName(GetMonData(mon, MON_DATA_SPECIES)));
+
+        str = StringAppend(str, sText_Level);
+        str = ConvertIntToDecimalStringN(str, GetMonData(mon, MON_DATA_LEVEL), STR_CONV_MODE_LEFT_ALIGN, 3);
+        str = StringAppend(str, sText_Hp);
+        str = ConvertIntToDecimalStringN(str, hp, STR_CONV_MODE_LEFT_ALIGN, 3);
+        str = StringAppend(str, sText_Slash);
+        str = ConvertIntToDecimalStringN(str, GetMonData(mon, MON_DATA_MAX_HP), STR_CONV_MODE_LEFT_ALIGN, 3);
+        if (actorId != DUNGEON_MAX_ACTORS)
+            StringAppend(str, sText_Partner);
+        AddTextPrinterParameterized(sScreen.menuWindowId, FONT_NORMAL, gStringVar4, 8, i * 16 + 1, TEXT_SKIP_DRAW, NULL);
+    }
+    InitMenuInUpperLeftCornerNormal(sScreen.menuWindowId, sScreen.menuSlotCount, 0);
+    CopyWindowToVram(sScreen.menuWindowId, COPYWIN_FULL);
+    PrintMessage(sText_ChooseMon);
+    sScreen.state = STATE_PARTY_MENU;
+}
+
+static void HandleDungeonMenuInput(void)
+{
+    s8 choice;
+
+    if (JOY_NEW(START_BUTTON))
+    {
+        CloseMenuWindow();
+        sScreen.state = STATE_INPUT;
+        return;
+    }
+    choice = Menu_ProcessInput();
+    if (choice == MENU_NOTHING_CHOSEN)
+        return;
+    CloseMenuWindow();
+    switch (choice)
+    {
+    case DUNGEON_MENU_SWAP:
+        OpenPartyMenu();
+        break;
+    case DUNGEON_MENU_EXIT:
+        sScreen.state = STATE_EXIT_FADE;
+        break;
+    default:
+        sScreen.state = STATE_INPUT;
+        break;
+    }
+}
+
+// Troca o Pokémon controlado pelo do espaço `slot` do time. Se ele já está em campo
+// como parceiro, os dois trocam de papel; senão, o atual volta para a bola.
+static void SwapToPartySlot(u8 slot)
+{
+    u8 playerId = gDungeon->playerId;
+    u8 fieldActor = GetActorFromPartySlot(slot);
+    u8 *str;
+
+    if (fieldActor != DUNGEON_MAX_ACTORS)
+    {
+        Dungeon_SwapControl(gDungeon, fieldActor);
+        str = StringCopy(gStringVar4, sText_NowControl);
+        str = StringAppend(str, GetSpeciesName(gDungeon->actors[fieldActor].species));
+        StringAppend(str, sText_Exclaim);
+    }
+    else
+    {
+        u16 oldSpeciesFull = gDungeon->actors[playerId].species;
+        // Guarda o HP de quem sai antes de trocar os dados do ator.
+        if (sScreen.partySlot[playerId] < PARTY_SIZE)
+        {
+            u16 hp = gDungeon->actors[playerId].hp;
+            SetMonData(&gParties[B_TRAINER_PLAYER][sScreen.partySlot[playerId]], MON_DATA_HP, &hp);
+        }
+        Dungeon_ReplaceActorFromMon(gDungeon, playerId, &gParties[B_TRAINER_PLAYER][slot]);
+        sScreen.partySlot[playerId] = slot;
+        str = StringCopy(gStringVar4, sText_ComeBack);
+        str = StringAppend(str, GetSpeciesName(oldSpeciesFull));
+        str = StringAppend(str, sText_Go);
+        str = StringAppend(str, GetSpeciesName(gDungeon->actors[playerId].species));
+        StringAppend(str, sText_Exclaim);
+    }
+
+    sScreen.moveSlot = 0;
+    ResetActorSprites();
+    CreateActorSprites();
+    SnapshotPositions();
+    PlaceAllActors(STEP_FRAMES);
+    sScreen.shownHp = gDungeon->actors[gDungeon->playerId].hp;
+    PrintMessage(gStringVar4); // antes do status: os dois montam o texto em gStringVar4
+    PrintStatus();
+    PlaySE(SE_BALL_OPEN);
+    sScreen.timer = 30;
+    sScreen.state = STATE_SWAP_WAIT;
+}
+
+static void HandlePartyMenuInput(void)
+{
+    s8 choice = Menu_ProcessInput();
+
+    if (choice == MENU_NOTHING_CHOSEN)
+        return;
+    CloseMenuWindow();
+    if (choice == MENU_B_PRESSED)
+    {
+        sScreen.state = STATE_INPUT;
+        return;
+    }
+    SwapToPartySlot(sScreen.menuSlots[choice]);
+}
+
 static void HandleInput(void)
 {
     struct DungeonActor *player = &gDungeon->actors[gDungeon->playerId];
@@ -791,7 +1015,7 @@ static void HandleInput(void)
 
     if (JOY_NEW(START_BUTTON))
     {
-        sScreen.state = STATE_EXIT_FADE;
+        OpenDungeonMenu();
         return;
     }
     if (JOY_NEW(R_BUTTON))
@@ -990,6 +1214,24 @@ static void Task_Dungeon(u8 taskId)
     case STATE_BALL_MENU:
         HandleBallMenuInput();
         break;
+    case STATE_DUNGEON_MENU:
+        HandleDungeonMenuInput();
+        break;
+    case STATE_PARTY_MENU:
+        HandlePartyMenuInput();
+        break;
+    case STATE_SWAP_WAIT:
+        // A troca gasta um turno: depois da mensagem, os outros agem.
+        if (sScreen.timer > 0)
+        {
+            sScreen.timer--;
+        }
+        else
+        {
+            struct DungeonAction wait = { .type = DUNGEON_ACTION_WAIT };
+            StartTurn(&wait);
+        }
+        break;
     case STATE_ANIM_STEP:
         sScreen.timer++;
         PlaceAllActors(sScreen.timer);
@@ -1077,6 +1319,7 @@ void Dungeon_StartTestDungeon(MainCallback returnCallback)
     u32 i;
 
     sScreen.returnCallback = returnCallback;
+    sScreen.menuWindowId = WINDOW_NONE;
     if (FOLCLORE_BOOT_INTO_TEST_DUNGEON)
     {
         // Ligado direto na dungeon, o jogo ainda não tem time nem mochila.

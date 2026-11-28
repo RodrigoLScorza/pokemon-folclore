@@ -19,6 +19,7 @@ Na região de Ybyrá, a Mineradora Brasa tira Pedras-Fogo da Serra do Fogo e dei
 - [x] Busca de caminho: inimigos e parceiro contornam paredes
 - [x] Tela da dungeon (`src/dungeon_screen.c`): andar desenhado com tiles próprios, sprites de mapa dos Pokémon com animação de passo, câmera seguindo o jogador, mensagens de ataque e dano, HP no topo e 3 andares de teste da Trilha dos Pés Virados
 - [x] Captura na dungeon: L abre um menu com as bolas da mochila (e a quantidade de cada); setas escolhem, A joga no Pokémon selvagem da frente, B ou L fecham. Chance pela fórmula oficial (HP, taxa de captura da espécie, Great Ball 1,5x, Ultra Ball 2x, Master Ball certa). O capturado vai para o time ou para o PC e conta na Pokédex. Sem Pokémon na frente, a bola não é jogada
+- [x] Menu da dungeon (START): trocar Pokémon, sair ou voltar. A troca lista o time com nível e HP; o escolhido entra na mesma casa e o atual volta para a bola (se o escolhido é o parceiro, os dois trocam de papel). Gasta um turno. Menus do tamanho da lista
 - [ ] Vila Maré, laboratório e escolha do inicial
 - [ ] Ginásio 1
 - [ ] Trilha dos Pés Virados (3 andares)
@@ -28,7 +29,7 @@ Na região de Ybyrá, a Mineradora Brasa tira Pedras-Fogo da Serra do Fogo e dei
 - **No jogo:** segure R e aperte START no mapa para abrir o menu de debug e escolha **Folclore: dungeon**. O Pokémon da frente do time é o jogador, e o segundo vira o parceiro.
 - **Direto ao ligar:** `touch src/intro.c && make FOLCLORE_BOOT_DUNGEON=1`. Ao sair da dungeon, o jogo vai para a tela de título.
 
-Controles: setas andam (duas juntas = diagonal), B + seta só vira, A ataca a casa da frente, R troca o golpe, L abre o menu de bolas, SELECT espera um turno, START sai.
+Controles: setas andam (duas juntas = diagonal), B + seta só vira, A ataca a casa da frente, R troca o golpe, L abre o menu de bolas, SELECT espera um turno, START abre o menu da dungeon (trocar Pokémon ou sair).
 
 ## Compilar
 

@@ -133,6 +133,14 @@ void Dungeon_LoadFloor(struct Dungeon *dungeon, const char *const *rows, u8 heig
 u8 Dungeon_AddActor(struct Dungeon *dungeon, const struct DungeonActor *actor);
 u8 Dungeon_AddActorFromMon(struct Dungeon *dungeon, struct Pokemon *mon, u8 side, s8 x, s8 y);
 
+// Passa o controle do jogador para outro ator do time (o antigo vira parceiro).
+// Não gasta turno: quem chama decide (a tela gasta um turno com uma espera).
+bool32 Dungeon_SwapControl(struct Dungeon *dungeon, u8 newPlayerId);
+
+// Troca os dados do ator pelos de outro Pokémon (espécie, golpes, HP, atributos),
+// mantendo posição, direção e lado. Usado para trocar pelo Pokémon do time.
+void Dungeon_ReplaceActorFromMon(struct Dungeon *dungeon, u8 actorId, struct Pokemon *mon);
+
 // Executa um turno completo: a ação do jogador, depois os parceiros e os inimigos.
 // Limpa o registro de eventos no início.
 enum DungeonOutcome Dungeon_DoTurn(struct Dungeon *dungeon, const struct DungeonAction *playerAction);

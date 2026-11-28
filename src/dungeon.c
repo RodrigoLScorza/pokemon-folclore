@@ -156,29 +156,59 @@ u8 Dungeon_AddActor(struct Dungeon *dungeon, const struct DungeonActor *actor)
     return DUNGEON_MAX_ACTORS;
 }
 
+static void FillActorFromMon(struct DungeonActor *actor, struct Pokemon *mon)
+{
+    u32 i;
+
+    actor->species = GetMonData(mon, MON_DATA_SPECIES);
+    for (i = 0; i < DUNGEON_MAX_MOVES; i++)
+        actor->moves[i] = GetMonData(mon, MON_DATA_MOVE1 + i);
+    actor->hp = GetMonData(mon, MON_DATA_HP);
+    actor->maxHp = GetMonData(mon, MON_DATA_MAX_HP);
+    actor->attack = GetMonData(mon, MON_DATA_ATK);
+    actor->defense = GetMonData(mon, MON_DATA_DEF);
+    actor->spAttack = GetMonData(mon, MON_DATA_SPATK);
+    actor->spDefense = GetMonData(mon, MON_DATA_SPDEF);
+    actor->speed = GetMonData(mon, MON_DATA_SPEED);
+    actor->level = GetMonData(mon, MON_DATA_LEVEL);
+    actor->types[0] = GetSpeciesType(actor->species, 0);
+    actor->types[1] = GetSpeciesType(actor->species, 1);
+}
+
 u8 Dungeon_AddActorFromMon(struct Dungeon *dungeon, struct Pokemon *mon, u8 side, s8 x, s8 y)
 {
     struct DungeonActor actor = {0};
-    u32 i;
 
-    actor.species = GetMonData(mon, MON_DATA_SPECIES);
-    for (i = 0; i < DUNGEON_MAX_MOVES; i++)
-        actor.moves[i] = GetMonData(mon, MON_DATA_MOVE1 + i);
-    actor.hp = GetMonData(mon, MON_DATA_HP);
-    actor.maxHp = GetMonData(mon, MON_DATA_MAX_HP);
-    actor.attack = GetMonData(mon, MON_DATA_ATK);
-    actor.defense = GetMonData(mon, MON_DATA_DEF);
-    actor.spAttack = GetMonData(mon, MON_DATA_SPATK);
-    actor.spDefense = GetMonData(mon, MON_DATA_SPDEF);
-    actor.speed = GetMonData(mon, MON_DATA_SPEED);
-    actor.level = GetMonData(mon, MON_DATA_LEVEL);
-    actor.types[0] = GetSpeciesType(actor.species, 0);
-    actor.types[1] = GetSpeciesType(actor.species, 1);
+    FillActorFromMon(&actor, mon);
     actor.x = x;
     actor.y = y;
     actor.facing = DUNGEON_DIR_SOUTH;
     actor.side = side;
     return Dungeon_AddActor(dungeon, &actor);
+}
+
+void Dungeon_ReplaceActorFromMon(struct Dungeon *dungeon, u8 actorId, struct Pokemon *mon)
+{
+    if (actorId >= DUNGEON_MAX_ACTORS)
+        return;
+    FillActorFromMon(&dungeon->actors[actorId], mon);
+}
+
+bool32 Dungeon_SwapControl(struct Dungeon *dungeon, u8 newPlayerId)
+{
+    u8 oldPlayerId = dungeon->playerId;
+    struct DungeonActor *newPlayer;
+
+    if (newPlayerId >= DUNGEON_MAX_ACTORS || newPlayerId == oldPlayerId)
+        return FALSE;
+    newPlayer = &dungeon->actors[newPlayerId];
+    if (!newPlayer->active || newPlayer->side != DUNGEON_SIDE_ALLY)
+        return FALSE;
+    if (oldPlayerId < DUNGEON_MAX_ACTORS)
+        dungeon->actors[oldPlayerId].side = DUNGEON_SIDE_ALLY;
+    newPlayer->side = DUNGEON_SIDE_PLAYER;
+    dungeon->playerId = newPlayerId;
+    return TRUE;
 }
 
 // Fórmula de dano da geração 3: nível, poder do golpe, ataque e defesa (físico ou

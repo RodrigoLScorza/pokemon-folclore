@@ -364,3 +364,49 @@ TEST("(Dungeon) Não dá para capturar o parceiro")
     EXPECT_EQ(gDungeon->events[0].type, DUNGEON_EVENT_BALL_MISSED);
     EXPECT(gDungeon->actors[allyId].active);
 }
+
+TEST("(Dungeon) Trocar com o parceiro passa o controle e o antigo vira parceiro")
+{
+    struct DungeonActor player = MakeActor(DUNGEON_SIDE_PLAYER, 1, 1, TYPE_NORMAL, MOVE_TACKLE);
+    struct DungeonActor ally = MakeActor(DUNGEON_SIDE_ALLY, 2, 1, TYPE_NORMAL, MOVE_TACKLE);
+    struct DungeonActor enemy = MakeActor(DUNGEON_SIDE_ENEMY, 5, 4, TYPE_NORMAL, MOVE_TACKLE);
+    struct DungeonAction move = Move(DUNGEON_DIR_SOUTH);
+    u8 playerId, allyId, enemyId;
+
+    LoadRoom();
+    playerId = Dungeon_AddActor(gDungeon, &player);
+    allyId = Dungeon_AddActor(gDungeon, &ally);
+    enemyId = Dungeon_AddActor(gDungeon, &enemy);
+
+    EXPECT(!Dungeon_SwapControl(gDungeon, enemyId));   // inimigo não
+    EXPECT(!Dungeon_SwapControl(gDungeon, playerId));  // ele mesmo não
+    EXPECT(Dungeon_SwapControl(gDungeon, allyId));
+    EXPECT_EQ(gDungeon->playerId, allyId);
+    EXPECT_EQ(gDungeon->actors[allyId].side, DUNGEON_SIDE_PLAYER);
+    EXPECT_EQ(gDungeon->actors[playerId].side, DUNGEON_SIDE_ALLY);
+
+    // O novo jogador anda com o comando; o antigo segue como parceiro.
+    Dungeon_DoTurn(gDungeon, &move);
+    EXPECT_EQ(gDungeon->actors[allyId].y, 2);
+}
+
+TEST("(Dungeon) Trocar pelo Pokémon do time mantém a posição e troca os dados")
+{
+    struct DungeonActor player = MakeActor(DUNGEON_SIDE_PLAYER, 3, 2, TYPE_NORMAL, MOVE_TACKLE);
+    struct Pokemon mon;
+    u8 playerId;
+
+    LoadRoom();
+    playerId = Dungeon_AddActor(gDungeon, &player);
+    CreateRandomMon(&mon, SPECIES_SQUIRTLE, 12);
+    Dungeon_ReplaceActorFromMon(gDungeon, playerId, &mon);
+
+    EXPECT_EQ(gDungeon->actors[playerId].species, SPECIES_SQUIRTLE);
+    EXPECT_EQ(gDungeon->actors[playerId].level, 12);
+    EXPECT_EQ(gDungeon->actors[playerId].hp, GetMonData(&mon, MON_DATA_HP));
+    EXPECT_EQ(gDungeon->actors[playerId].types[0], TYPE_WATER);
+    EXPECT_EQ(gDungeon->actors[playerId].x, 3);
+    EXPECT_EQ(gDungeon->actors[playerId].y, 2);
+    EXPECT_EQ(gDungeon->actors[playerId].side, DUNGEON_SIDE_PLAYER);
+    EXPECT_EQ(gDungeon->playerId, playerId);
+}

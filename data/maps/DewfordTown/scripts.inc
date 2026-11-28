@@ -789,3 +789,50 @@ DewfordTown_Text_YeahDefinitionOfInRightNow:
 	.string "Yeah, absolutely right!\p"
 	.string "“{STR_VAR_1}” is the\n"
 	.string "definition of “in” right now.$"
+
+@ Pokémon: Folclore — guia da Trilha dos Pés Virados, no norte de Vila Maré.
+DewfordTown_EventScript_TrilhaGuide::
+	lock
+	faceplayer
+	goto_if_unset FLAG_SYS_POKEMON_GET, DewfordTown_EventScript_TrilhaGuideNoMon
+	msgbox DewfordTown_Text_TrilhaAsk, MSGBOX_YESNO
+	goto_if_eq VAR_RESULT, NO, DewfordTown_EventScript_TrilhaGuideNo
+	msgbox DewfordTown_Text_TrilhaGo, MSGBOX_DEFAULT
+	closemessage
+	special StartFolcloreTestDungeon
+	waitstate
+	msgbox DewfordTown_Text_TrilhaBack, MSGBOX_DEFAULT
+	release
+	end
+
+DewfordTown_EventScript_TrilhaGuideNoMon::
+	msgbox DewfordTown_Text_TrilhaNoMon, MSGBOX_DEFAULT
+	release
+	end
+
+DewfordTown_EventScript_TrilhaGuideNo::
+	msgbox DewfordTown_Text_TrilhaNo, MSGBOX_DEFAULT
+	release
+	end
+
+DewfordTown_Text_TrilhaNoMon:
+	.string "A Trilha dos Pés Virados é perigosa\n"
+	.string "sem um Pokémon.\p"
+	.string "Passe no laboratório da Profa. Jacira\n"
+	.string "primeiro.$"
+
+DewfordTown_Text_TrilhaAsk:
+	.string "Sou o guia da Trilha dos Pés Virados.\p"
+	.string "São três andares de mata fechada.\n"
+	.string "Quer entrar?$"
+
+DewfordTown_Text_TrilhaGo:
+	.string "Boa sorte! E se vir rastros andando\n"
+	.string "ao contrário, não siga.$"
+
+DewfordTown_Text_TrilhaNo:
+	.string "Quando quiser, é só falar comigo.$"
+
+DewfordTown_Text_TrilhaBack:
+	.string "Voltou inteiro! A mata ensina muito\n"
+	.string "a quem presta atenção.$"

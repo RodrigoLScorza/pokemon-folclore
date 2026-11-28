@@ -1,4 +1,5 @@
 #include "global.h"
+#include "constants/heal_locations.h"
 #include "clock.h"
 #include "new_game.h"
 #include "random.h"
@@ -58,6 +59,9 @@ extern const u8 EventScript_ResetAllMapFlagsFrlg[];
 
 static void ClearFrontierRecord(void);
 static void WarpToTruck(void);
+
+#define FOLCLORE_START_X 17
+#define FOLCLORE_START_Y 15
 static void ResetMiniGamesRecords(void);
 static void ResetItemFlags(void);
 static void ResetDexNav(void);
@@ -138,7 +142,16 @@ static void WarpToTruck(void)
     if (IS_FRLG)
         SetWarpDestination(MAP_GROUP(MAP_PALLET_TOWN_PLAYERS_HOUSE_2F), MAP_NUM(MAP_PALLET_TOWN_PLAYERS_HOUSE_2F), WARP_ID_NONE, 6, 6);
     else
-        SetWarpDestination(MAP_GROUP(MAP_INSIDE_OF_TRUCK), MAP_NUM(MAP_INSIDE_OF_TRUCK), WARP_ID_NONE, -1, -1);
+    {
+        // Pokémon: Folclore — o jogo começa no cais de Vila Maré (mapa de Dewford),
+        // sem o caminhão e sem Littleroot. Já começa com os Running Shoes.
+        SetWarpDestination(MAP_GROUP(MAP_DEWFORD_TOWN), MAP_NUM(MAP_DEWFORD_TOWN), WARP_ID_NONE, FOLCLORE_START_X, FOLCLORE_START_Y);
+        SetLastHealLocationWarp(HEAL_LOCATION_DEWFORD_TOWN);
+        FlagSet(FLAG_SYS_B_DASH);
+        // O barqueiro do Emerald (Mr. Briney) e o barco dele não aparecem em Vila Maré.
+        FlagSet(FLAG_HIDE_MR_BRINEY_DEWFORD_TOWN);
+        FlagSet(FLAG_HIDE_MR_BRINEY_BOAT_DEWFORD_TOWN);
+    }
     WarpIntoMap();
 }
 

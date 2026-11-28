@@ -31,6 +31,7 @@ static struct DungeonActor MakeActor(u8 side, s8 x, s8 y, u8 type, u16 move)
     {
         .species = SPECIES_WOBBUFFET,
         .moves = { move, MOVE_NONE, MOVE_NONE, MOVE_NONE },
+        .pp = { 35, 0, 0, 0 },
         .hp = 100,
         .maxHp = 100,
         .attack = 20,
@@ -66,9 +67,16 @@ static struct DungeonAction Wait(void)
     return action;
 }
 
+// Andares dos testes usam sorteio fixo: sempre acerta, dano 100%, sem crítico.
+static void LoadFloorFixed(const char *const *rows, u8 height)
+{
+    Dungeon_LoadFloor(gDungeon, rows, height);
+    gDungeon->rollMode = DUNGEON_ROLLS_FIXED;
+}
+
 static void LoadRoom(void)
 {
-    Dungeon_LoadFloor(gDungeon, sRoom, ARRAY_COUNT(sRoom));
+    LoadFloorFixed(sRoom, ARRAY_COUNT(sRoom));
 }
 
 TEST("(Dungeon) O andar é montado a partir do texto")
@@ -219,7 +227,7 @@ TEST("(Dungeon) O inimigo fora do alcance de visão fica parado")
     struct DungeonAction wait = Wait();
     u8 enemyId;
 
-    Dungeon_LoadFloor(gDungeon, sLongCorridor, ARRAY_COUNT(sLongCorridor));
+    LoadFloorFixed(sLongCorridor, ARRAY_COUNT(sLongCorridor));
     Dungeon_AddActor(gDungeon, &player);
     enemyId = Dungeon_AddActor(gDungeon, &enemy);
     Dungeon_DoTurn(gDungeon, &wait);
@@ -289,7 +297,7 @@ TEST("(Dungeon) O inimigo contorna a parede para chegar ao jogador")
     u8 playerId, enemyId;
     u32 i;
 
-    Dungeon_LoadFloor(gDungeon, sWallBetween, ARRAY_COUNT(sWallBetween));
+    LoadFloorFixed(sWallBetween, ARRAY_COUNT(sWallBetween));
     playerId = Dungeon_AddActor(gDungeon, &player);
     enemyId = Dungeon_AddActor(gDungeon, &enemy);
 
@@ -451,4 +459,186 @@ TEST("(Dungeon) O nocaute registra quem derrotou, e o XP segue a fórmula")
     EXPECT_EQ(gDungeon->events[1].actor, enemyId);
     EXPECT_EQ(gDungeon->events[1].target, playerId);
     EXPECT_EQ(Dungeon_CalcExpYield(&gDungeon->actors[enemyId]), 16); // 39 * 3 / 7
+}
+
+// ---------------------------------------------------------------------------
+// PP, atributos e status
+
+TEST("(Dungeon) Usar um golpe gasta PP, e sem PP o Pokémon usa Struggle")
+{
+    struct DungeonActor player = MakeActor(DUNGEON_SIDE_PLAYER, 1, 1, TYPE_NORMAL, MOVE_TACKLE);
+    struct DungeonActor enemy = MakeActor(DUNGEON_SIDE_ENEMY, 2, 1, TYPE_NORMAL, MOVE_GROWL);
+    struct DungeonAction action = Attack(DUNGEON_DIR_EAST);
+    u8 playerId;
+
+    LoadRoom();
+    player.pp[0] = 2;
+    playerId = Dungeon_AddActor(gDungeon, &player);
+    Dungeon_AddActor(gDungeon, &enemy);
+    Dungeon_DoTurn(gDungeon, &action);
+    EXPECT_EQ(gDungeon->actors[playerId].pp[0], 1);
+    Dungeon_DoTurn(gDungeon, &action);
+    EXPECT_EQ(gDungeon->actors[playerId].pp[0], 0);
+    Dungeon_DoTurn(gDungeon, &action);
+    EXPECT_EQ(gDungeon->events[0].type, DUNGEON_EVENT_ATTACK);
+    EXPECT_EQ(gDungeon->events[0].value2, MOVE_STRUGGLE);
+}
+
+TEST("(Dungeon) Growl baixa o Ataque do alvo, e o dano dele cai")
+{
+    struct DungeonActor player = MakeActor(DUNGEON_SIDE_PLAYER, 1, 1, TYPE_NORMAL, MOVE_GROWL);
+    struct DungeonActor enemy = MakeActor(DUNGEON_SIDE_ENEMY, 2, 1, TYPE_BUG, MOVE_TACKLE);
+    struct DungeonAction action = Attack(DUNGEON_DIR_EAST);
+    u8 playerId, enemyId;
+
+    LoadRoom();
+    playerId = Dungeon_AddActor(gDungeon, &player);
+    enemyId = Dungeon_AddActor(gDungeon, &enemy);
+    Dungeon_DoTurn(gDungeon, &action);
+    EXPECT_EQ(gDungeon->events[0].type, DUNGEON_EVENT_ATTACK);
+    EXPECT(gDungeon->events[0].flags & DUNGEON_EVENT_FLAG_STATUS_MOVE);
+    EXPECT_EQ(gDungeon->events[1].type, DUNGEON_EVENT_STAT_CHANGE);
+    EXPECT_EQ(gDungeon->events[1].value, DUNGEON_STAT_ATK);
+    EXPECT_EQ((s16)gDungeon->events[1].value2, -1);
+    EXPECT_EQ(gDungeon->actors[enemyId].stages[DUNGEON_STAT_ATK], -1);
+    // Tackle sem mesmo tipo: 6 de dano normalmente; com Ataque -1 (2/3): 20*2/3=13 -> 5
+    EXPECT_EQ(Dungeon_CalcDamage(&gDungeon->actors[enemyId], &gDungeon->actors[playerId], MOVE_TACKLE), 5);
+}
+
+TEST("(Dungeon) O atributo para no limite de -6")
+{
+    struct DungeonActor player = MakeActor(DUNGEON_SIDE_PLAYER, 1, 1, TYPE_NORMAL, MOVE_GROWL);
+    struct DungeonActor enemy = MakeActor(DUNGEON_SIDE_ENEMY, 2, 1, TYPE_BUG, MOVE_GROWL);
+    struct DungeonAction action = Attack(DUNGEON_DIR_EAST);
+
+    LoadRoom();
+    enemy.stages[DUNGEON_STAT_ATK] = -6;
+    Dungeon_AddActor(gDungeon, &player);
+    Dungeon_AddActor(gDungeon, &enemy);
+    Dungeon_DoTurn(gDungeon, &action);
+    EXPECT_EQ(gDungeon->events[1].type, DUNGEON_EVENT_STAT_LIMIT);
+}
+
+TEST("(Dungeon) Sand Attack baixa a pontaria e a chance de acerto cai")
+{
+    struct DungeonActor attacker = MakeActor(DUNGEON_SIDE_PLAYER, 1, 1, TYPE_NORMAL, MOVE_TACKLE);
+    struct DungeonActor defender = MakeActor(DUNGEON_SIDE_ENEMY, 2, 1, TYPE_NORMAL, MOVE_TACKLE);
+
+    ASSUME(GetMoveAccuracy(MOVE_TACKLE) == 100);
+    EXPECT_EQ(Dungeon_CalcHitChance(&attacker, &defender, MOVE_TACKLE), 100);
+    attacker.stages[DUNGEON_STAT_ACC] = -1;
+    EXPECT_EQ(Dungeon_CalcHitChance(&attacker, &defender, MOVE_TACKLE), 75); // 100 * 3/4
+    defender.stages[DUNGEON_STAT_EVASION] = 1;
+    EXPECT_EQ(Dungeon_CalcHitChance(&attacker, &defender, MOVE_TACKLE), 60); // estágio -2: 3/5
+}
+
+TEST("(Dungeon) Poison Powder envenena, e o veneno tira 1/8 do HP no fim do turno")
+{
+    struct DungeonActor player = MakeActor(DUNGEON_SIDE_PLAYER, 1, 1, TYPE_GRASS, MOVE_POISON_POWDER);
+    struct DungeonActor enemy = MakeActor(DUNGEON_SIDE_ENEMY, 2, 1, TYPE_NORMAL, MOVE_GROWL);
+    struct DungeonAction action = Attack(DUNGEON_DIR_EAST);
+    u8 enemyId;
+    u32 i;
+    bool32 sawPoisonDamage = FALSE;
+
+    LoadRoom();
+    enemyId = Dungeon_AddActor(gDungeon, &player) + 1;
+    enemyId = Dungeon_AddActor(gDungeon, &enemy);
+    Dungeon_DoTurn(gDungeon, &action);
+    EXPECT_EQ(gDungeon->events[1].type, DUNGEON_EVENT_STATUS);
+    EXPECT_EQ(gDungeon->events[1].value, DUNGEON_STATUS_POISON);
+    EXPECT_EQ(gDungeon->actors[enemyId].status, DUNGEON_STATUS_POISON);
+    for (i = 0; i < gDungeon->eventCount; i++)
+    {
+        if (gDungeon->events[i].type == DUNGEON_EVENT_STATUS_DAMAGE && gDungeon->events[i].target == enemyId)
+        {
+            sawPoisonDamage = TRUE;
+            EXPECT_EQ(gDungeon->events[i].value, 12); // 100 / 8
+        }
+    }
+    EXPECT(sawPoisonDamage);
+    EXPECT_EQ(gDungeon->actors[enemyId].hp, 88);
+}
+
+TEST("(Dungeon) Pokémon Venenoso não se envenena")
+{
+    struct DungeonActor player = MakeActor(DUNGEON_SIDE_PLAYER, 1, 1, TYPE_GRASS, MOVE_POISON_POWDER);
+    struct DungeonActor enemy = MakeActor(DUNGEON_SIDE_ENEMY, 2, 1, TYPE_POISON, MOVE_GROWL);
+    struct DungeonAction action = Attack(DUNGEON_DIR_EAST);
+    u8 enemyId;
+
+    LoadRoom();
+    Dungeon_AddActor(gDungeon, &player);
+    enemyId = Dungeon_AddActor(gDungeon, &enemy);
+    Dungeon_DoTurn(gDungeon, &action);
+    EXPECT_EQ(gDungeon->events[1].type, DUNGEON_EVENT_NO_EFFECT);
+    EXPECT_EQ(gDungeon->actors[enemyId].status, DUNGEON_STATUS_NONE);
+}
+
+TEST("(Dungeon) Efeito com chance: Poison Sting envenena quando o sorteio deixa")
+{
+    struct DungeonActor player = MakeActor(DUNGEON_SIDE_PLAYER, 1, 1, TYPE_POISON, MOVE_POISON_STING);
+    struct DungeonActor enemy = MakeActor(DUNGEON_SIDE_ENEMY, 2, 1, TYPE_NORMAL, MOVE_GROWL);
+    struct DungeonAction action = Attack(DUNGEON_DIR_EAST);
+    u8 enemyId;
+
+    LoadRoom();
+    Dungeon_AddActor(gDungeon, &player);
+    enemyId = Dungeon_AddActor(gDungeon, &enemy);
+    Dungeon_DoTurn(gDungeon, &action);
+    EXPECT_EQ(gDungeon->actors[enemyId].status, DUNGEON_STATUS_NONE); // modo fixo: chance nunca acontece
+
+    gDungeon->rollMode = DUNGEON_ROLLS_FIXED_EFFECTS;
+    Dungeon_DoTurn(gDungeon, &action);
+    EXPECT_EQ(gDungeon->actors[enemyId].status, DUNGEON_STATUS_POISON);
+}
+
+TEST("(Dungeon) Sono impede de agir por alguns turnos e depois o Pokémon acorda")
+{
+    struct DungeonActor player = MakeActor(DUNGEON_SIDE_PLAYER, 1, 1, TYPE_GRASS, MOVE_SLEEP_POWDER);
+    struct DungeonActor enemy = MakeActor(DUNGEON_SIDE_ENEMY, 2, 1, TYPE_NORMAL, MOVE_TACKLE);
+    struct DungeonAction sleep = Attack(DUNGEON_DIR_EAST);
+    struct DungeonAction wait = Wait();
+    u8 playerId, enemyId;
+
+    LoadRoom();
+    playerId = Dungeon_AddActor(gDungeon, &player);
+    enemyId = Dungeon_AddActor(gDungeon, &enemy);
+    Dungeon_DoTurn(gDungeon, &sleep);
+    EXPECT_EQ(gDungeon->actors[enemyId].status, DUNGEON_STATUS_SLEEP);
+    EXPECT_EQ(gDungeon->actors[playerId].hp, 100); // turno 1: dormiu antes de agir (2 -> 1)
+
+    Dungeon_DoTurn(gDungeon, &wait); // turno 2: ainda dorme (1 -> 0)
+    EXPECT_EQ(gDungeon->actors[playerId].hp, 100);
+    Dungeon_DoTurn(gDungeon, &wait); // turno 3: acorda e ataca
+    EXPECT_EQ(gDungeon->actors[enemyId].status, DUNGEON_STATUS_NONE);
+    EXPECT_LT(gDungeon->actors[playerId].hp, 100);
+}
+
+TEST("(Dungeon) Queimadura corta o dano de golpes físicos pela metade")
+{
+    struct DungeonActor attacker = MakeActor(DUNGEON_SIDE_PLAYER, 1, 1, TYPE_NORMAL, MOVE_TACKLE);
+    struct DungeonActor defender = MakeActor(DUNGEON_SIDE_ENEMY, 2, 1, TYPE_NORMAL, MOVE_TACKLE);
+
+    EXPECT_EQ(Dungeon_CalcDamage(&attacker, &defender, MOVE_TACKLE), 9);
+    attacker.status = DUNGEON_STATUS_BURN;
+    EXPECT_EQ(Dungeon_CalcDamage(&attacker, &defender, MOVE_TACKLE), 4); // 6 / 2 = 3; mesmo tipo: 4
+}
+
+TEST("(Dungeon) Absorb devolve metade do dano como HP")
+{
+    struct DungeonActor player = MakeActor(DUNGEON_SIDE_PLAYER, 1, 1, TYPE_GRASS, MOVE_ABSORB);
+    struct DungeonActor enemy = MakeActor(DUNGEON_SIDE_ENEMY, 2, 1, TYPE_WATER, MOVE_GROWL);
+    struct DungeonAction action = Attack(DUNGEON_DIR_EAST);
+    u8 playerId;
+
+    LoadRoom();
+    player.hp = 50;
+    playerId = Dungeon_AddActor(gDungeon, &player);
+    Dungeon_AddActor(gDungeon, &enemy);
+    Dungeon_DoTurn(gDungeon, &action);
+    EXPECT_EQ(gDungeon->events[0].type, DUNGEON_EVENT_ATTACK);
+    EXPECT_EQ(gDungeon->events[1].type, DUNGEON_EVENT_HEALED);
+    EXPECT_EQ(gDungeon->events[1].value, gDungeon->events[0].value / 2);
+    EXPECT_GT(gDungeon->actors[playerId].hp, 50);
 }

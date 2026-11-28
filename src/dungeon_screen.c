@@ -111,6 +111,7 @@ struct DungeonScreen
     u8 outcome;
     u8 flashActor;
     u16 shownHp;   // HP do jogador mostrado no topo, atualizado conforme as mensagens
+    u8 shownStatus; // idem para o status (VEN, QUE, PAR, DOR)
     u16 menuBalls[4];
     u8 menuBallCount;
     u8 menuCursor; // lembra a última bola escolhida
@@ -233,7 +234,7 @@ static const u8 sText_Defeated[] = _(" foi derrotado!");
 static const u8 sText_Stairs[] = _("Você achou a escada!");
 static const u8 sText_Exit[] = _("Você saiu da Trilha dos Pés Virados!");
 static const u8 sText_PlayerFainted[] = _(" desmaiou...\nVoltando para a entrada.");
-static const u8 sText_Ball[] = _("  L: bolas ");
+static const u8 sText_Ball[] = _("  L: ");
 static const u8 sText_Times[] = _(" x");
 static const u8 sText_ChooseBall[] = _("Qual bola? A: jogar  B: voltar");
 static const u8 sText_NoBalls[] = _("Você está sem Poké Balls.");
@@ -269,6 +270,40 @@ static const u8 sText_Forgot[] = _(" esqueceu ");
 static const u8 sText_AndLearned[] = _("\ne aprendeu ");
 static const u8 sText_StayedWithout[] = _(" ficou sem ");
 static const u8 sText_KeepMoves[] = _("Manter golpes");
+static const u8 sText_Critical[] = _(" Crítico!");
+static const u8 sText_ButMissed[] = _("\nMas errou!");
+static const u8 sText_Of[] = _(" de ");
+static const u8 sText_Fell[] = _(" caiu!");
+static const u8 sText_FellHarsh[] = _(" caiu muito!");
+static const u8 sText_Rose[] = _(" subiu!");
+static const u8 sText_RoseSharp[] = _(" subiu muito!");
+static const u8 sText_AtLimit[] = _(" já está no limite!");
+static const u8 sText_Poisoned[] = _(" foi envenenado!");
+static const u8 sText_Burned[] = _(" se queimou!");
+static const u8 sText_Paralyzed[] = _(" ficou paralisado!");
+static const u8 sText_FellAsleep[] = _(" dormiu!");
+static const u8 sText_ByPoison[] = _(" HP pelo veneno.");
+static const u8 sText_ByBurn[] = _(" HP pela queimadura.");
+static const u8 sText_IsAsleep[] = _(" está dormindo.");
+static const u8 sText_WokeUp[] = _(" acordou!");
+static const u8 sText_FullyParalyzed[] = _(" travou de paralisia!");
+static const u8 sText_Recovered[] = _(" recuperou ");
+static const u8 sText_NoPp[] = _("Sem PP para ");
+static const u8 sText_Space[] = _(" ");
+static const u8 sText_StatusPsn[] = _(" VEN");
+static const u8 sText_StatusBrn[] = _(" QUE");
+static const u8 sText_StatusPar[] = _(" PAR");
+static const u8 sText_StatusSlp[] = _(" DOR");
+static const u8 *const sStatNames[DUNGEON_STAT_COUNT] =
+{
+    [DUNGEON_STAT_ATK] = COMPOUND_STRING("Ataque"),
+    [DUNGEON_STAT_DEF] = COMPOUND_STRING("Defesa"),
+    [DUNGEON_STAT_SPATK] = COMPOUND_STRING("Ataque Esp."),
+    [DUNGEON_STAT_SPDEF] = COMPOUND_STRING("Defesa Esp."),
+    [DUNGEON_STAT_SPEED] = COMPOUND_STRING("Velocidade"),
+    [DUNGEON_STAT_ACC] = COMPOUND_STRING("Pontaria"),
+    [DUNGEON_STAT_EVASION] = COMPOUND_STRING("Esquiva"),
+};
 static const u8 sText_Welcome[] = _("Trilha dos Pés Virados\nA: atacar  R: golpe  L: bola");
 
 // ---------------------------------------------------------------------------
@@ -519,8 +554,20 @@ static void PrintStatus(void)
     str = ConvertIntToDecimalStringN(str, sScreen.shownHp, STR_CONV_MODE_LEFT_ALIGN, 3);
     str = StringAppend(str, sText_Slash);
     str = ConvertIntToDecimalStringN(str, player->maxHp, STR_CONV_MODE_LEFT_ALIGN, 3);
+    switch (sScreen.shownStatus)
+    {
+    case DUNGEON_STATUS_POISON:    str = StringAppend(str, sText_StatusPsn); break;
+    case DUNGEON_STATUS_BURN:      str = StringAppend(str, sText_StatusBrn); break;
+    case DUNGEON_STATUS_PARALYSIS: str = StringAppend(str, sText_StatusPar); break;
+    case DUNGEON_STATUS_SLEEP:     str = StringAppend(str, sText_StatusSlp); break;
+    default: break;
+    }
     str = StringAppend(str, sText_Move);
     str = StringAppend(str, GetMoveName(player->moves[sScreen.moveSlot]));
+    str = StringAppend(str, sText_Space);
+    str = ConvertIntToDecimalStringN(str, player->pp[sScreen.moveSlot], STR_CONV_MODE_LEFT_ALIGN, 2);
+    str = StringAppend(str, sText_Slash);
+    str = ConvertIntToDecimalStringN(str, CalculatePPWithBonus(player->moves[sScreen.moveSlot], GetMonData(&gParties[B_TRAINER_PLAYER][sScreen.partySlot[gDungeon->playerId] < PARTY_SIZE ? sScreen.partySlot[gDungeon->playerId] : 0], MON_DATA_PP_BONUSES), sScreen.moveSlot), STR_CONV_MODE_LEFT_ALIGN, 2);
     if (GetBallToThrow() != ITEM_NONE)
     {
         u32 i, total = 0;
@@ -551,6 +598,15 @@ static void PrintAttackMessage(const struct DungeonEvent *event)
     {
         StringAppend(str, sText_Missed);
     }
+    else if (event->type == DUNGEON_EVENT_MOVE_MISSED)
+    {
+        str = StringAppend(str, sText_Exclaim);
+        StringAppend(str, sText_ButMissed);
+    }
+    else if (event->flags & DUNGEON_EVENT_FLAG_STATUS_MOVE)
+    {
+        StringAppend(str, sText_Exclaim);
+    }
     else if (event->value == 0)
     {
         str = StringAppend(str, sText_Exclaim);
@@ -568,6 +624,8 @@ static void PrintAttackMessage(const struct DungeonEvent *event)
     else
     {
         str = StringAppend(str, sText_Exclaim);
+        if (event->flags & DUNGEON_EVENT_FLAG_CRITICAL)
+            str = StringAppend(str, sText_Critical);
         str = StringAppend(str, sText_NewLine);
         if (event->effectiveness == DUNGEON_EFFECT_SUPER)
             str = StringAppend(str, sText_Super);
@@ -634,6 +692,7 @@ static void SetUpFloor(u8 floorId)
     CreateActorSprites();
     PlaceAllActors(STEP_FRAMES);
     sScreen.shownHp = gDungeon->actors[gDungeon->playerId].hp;
+    sScreen.shownStatus = gDungeon->actors[gDungeon->playerId].status;
     PrintStatus();
 }
 
@@ -643,13 +702,18 @@ static void SaveHpToParty(void)
     u32 i;
     for (i = 0; i < DUNGEON_MAX_ACTORS; i++)
     {
+        struct Pokemon *mon;
         u16 hp;
         if (sScreen.partySlot[i] >= PARTY_SIZE)
             continue;
-        hp = gDungeon->actors[i].hp;
+        mon = &gParties[B_TRAINER_PLAYER][sScreen.partySlot[i]];
+        Dungeon_SaveActorToMon(&gDungeon->actors[i], mon);
+        hp = GetMonData(mon, MON_DATA_HP);
         if (hp == 0)
+        {
             hp = 1;
-        SetMonData(&gParties[B_TRAINER_PLAYER][sScreen.partySlot[i]], MON_DATA_HP, &hp);
+            SetMonData(mon, MON_DATA_HP, &hp);
+        }
     }
 }
 
@@ -1007,12 +1071,9 @@ static void SwapToPartySlot(u8 slot)
     else
     {
         u16 oldSpeciesFull = gDungeon->actors[playerId].species;
-        // Guarda o HP de quem sai antes de trocar os dados do ator.
+        // Guarda HP, PP e status de quem sai antes de trocar os dados do ator.
         if (sScreen.partySlot[playerId] < PARTY_SIZE)
-        {
-            u16 hp = gDungeon->actors[playerId].hp;
-            SetMonData(&gParties[B_TRAINER_PLAYER][sScreen.partySlot[playerId]], MON_DATA_HP, &hp);
-        }
+            Dungeon_SaveActorToMon(&gDungeon->actors[playerId], &gParties[B_TRAINER_PLAYER][sScreen.partySlot[playerId]]);
         Dungeon_ReplaceActorFromMon(gDungeon, playerId, &gParties[B_TRAINER_PLAYER][slot]);
         sScreen.partySlot[playerId] = slot;
         str = StringCopy(gStringVar4, sText_ComeBack);
@@ -1028,6 +1089,7 @@ static void SwapToPartySlot(u8 slot)
     SnapshotPositions();
     PlaceAllActors(STEP_FRAMES);
     sScreen.shownHp = gDungeon->actors[gDungeon->playerId].hp;
+    sScreen.shownStatus = gDungeon->actors[gDungeon->playerId].status;
     PrintMessage(gStringVar4); // antes do status: os dois montam o texto em gStringVar4
     PrintStatus();
     PlaySE(SE_BALL_OPEN);
@@ -1084,6 +1146,18 @@ static void HandleInput(void)
     }
     if (JOY_NEW(A_BUTTON))
     {
+        // Sem PP no golpe escolhido, avisa e não gasta o turno (a não ser que todos
+        // estejam sem PP: aí o motor usa Struggle).
+        if (player->pp[sScreen.moveSlot] == 0
+         && (player->pp[0] | player->pp[1] | player->pp[2] | player->pp[3]) != 0)
+        {
+            u8 *str = StringCopy(gStringVar4, sText_NoPp);
+            str = StringAppend(str, GetMoveName(player->moves[sScreen.moveSlot]));
+            StringAppend(str, sText_Exclaim);
+            PlaySE(SE_FAILURE);
+            PrintMessage(gStringVar4);
+            return;
+        }
         action.type = DUNGEON_ACTION_ATTACK;
         action.dir = player->facing;
         action.moveSlot = sScreen.moveSlot;
@@ -1174,7 +1248,10 @@ static bool32 QueueExpForDefeat(const struct DungeonEvent *event)
         u32 share;
         if (!actor->active || actor->side == DUNGEON_SIDE_ENEMY || sScreen.partySlot[i] >= PARTY_SIZE)
             continue;
-        share = (i == event->target) ? exp : exp / 2;
+        if (event->target < DUNGEON_MAX_ACTORS)
+            share = (i == event->target) ? exp : exp / 2;
+        else
+            share = (i == gDungeon->playerId) ? exp : exp / 2; // derrotado por veneno ou queimadura
         if (share == 0)
             share = 1;
         sScreen.expQueue[i] += share;
@@ -1188,12 +1265,18 @@ static struct Pokemon *GetActorMon(u8 actorId)
     return &gParties[B_TRAINER_PLAYER][sScreen.partySlot[actorId]];
 }
 
+// Relê o Pokémon do time (depois de subir de nível ou aprender golpe), mantendo
+// os estágios de atributo que ele tinha na dungeon.
 static void RefreshActorFromParty(u8 actorId)
 {
+    s8 stages[DUNGEON_STAT_COUNT];
+    memcpy(stages, gDungeon->actors[actorId].stages, sizeof(stages));
     Dungeon_ReplaceActorFromMon(gDungeon, actorId, GetActorMon(actorId));
+    memcpy(gDungeon->actors[actorId].stages, stages, sizeof(stages));
     if (actorId == gDungeon->playerId)
     {
         sScreen.shownHp = gDungeon->actors[actorId].hp;
+        sScreen.shownStatus = gDungeon->actors[actorId].status;
         if (gDungeon->actors[actorId].moves[sScreen.moveSlot] == MOVE_NONE)
             sScreen.moveSlot = 0;
     }
@@ -1275,7 +1358,6 @@ static void ProcessExp(void)
     case EXP_STEP_PICK:
     {
         u32 i, exp;
-        u16 hp;
 
         for (i = sScreen.expActor; i < DUNGEON_MAX_ACTORS; i++)
         {
@@ -1290,8 +1372,7 @@ static void ProcessExp(void)
         }
         sScreen.expActor = i;
         mon = GetActorMon(i);
-        hp = gDungeon->actors[i].hp;
-        SetMonData(mon, MON_DATA_HP, &hp);
+        Dungeon_SaveActorToMon(&gDungeon->actors[i], mon);
         exp = GetMonData(mon, MON_DATA_EXP) + sScreen.expQueue[i];
         SetMonData(mon, MON_DATA_EXP, &exp);
 
@@ -1470,6 +1551,104 @@ static void ProcessNextEvent(void)
         sScreen.state = STATE_WAIT_MESSAGE;
         PrintStatus();
         break;
+    case DUNGEON_EVENT_MOVE_MISSED:
+        PrintAttackMessage(event);
+        sScreen.timer = 24;
+        sScreen.state = STATE_WAIT_MESSAGE;
+        PrintStatus();
+        break;
+    case DUNGEON_EVENT_NO_EFFECT:
+        PrintMessage(sText_NoEffect);
+        sScreen.timer = 20;
+        sScreen.state = STATE_WAIT_MESSAGE;
+        break;
+    case DUNGEON_EVENT_STAT_CHANGE:
+    case DUNGEON_EVENT_STAT_LIMIT:
+    {
+        u8 *str = StringCopy(gStringVar4, sStatNames[event->value]);
+        s16 delta = (s16)event->value2;
+        str = StringAppend(str, sText_Of);
+        str = StringAppend(str, GetSpeciesName(gDungeon->actors[event->target].species));
+        if (event->type == DUNGEON_EVENT_STAT_LIMIT)
+            StringAppend(str, sText_AtLimit);
+        else if (delta <= -2)
+            StringAppend(str, sText_FellHarsh);
+        else if (delta < 0)
+            StringAppend(str, sText_Fell);
+        else if (delta >= 2)
+            StringAppend(str, sText_RoseSharp);
+        else
+            StringAppend(str, sText_Rose);
+        PrintMessage(gStringVar4);
+        PlaySE(delta < 0 ? SE_M_STAT_DECREASE : SE_M_STAT_INCREASE);
+        sScreen.timer = 24;
+        sScreen.state = STATE_WAIT_MESSAGE;
+        break;
+    }
+    case DUNGEON_EVENT_STATUS:
+    {
+        static const u8 *const statusTexts[] = { NULL, sText_Poisoned, sText_Burned, sText_Paralyzed, sText_FellAsleep };
+        u8 *str = StringCopy(gStringVar4, GetSpeciesName(gDungeon->actors[event->target].species));
+        if (event->value < ARRAY_COUNT(statusTexts) && statusTexts[event->value] != NULL)
+            StringAppend(str, statusTexts[event->value]);
+        if (event->target == gDungeon->playerId)
+            sScreen.shownStatus = event->value;
+        PrintMessage(gStringVar4);
+        PrintStatus();
+        sScreen.timer = 30;
+        sScreen.state = STATE_WAIT_MESSAGE;
+        break;
+    }
+    case DUNGEON_EVENT_STATUS_DAMAGE:
+    {
+        u8 *str = StringCopy(gStringVar4, GetSpeciesName(gDungeon->actors[event->target].species));
+        str = StringAppend(str, sText_Lost);
+        str = ConvertIntToDecimalStringN(str, event->value, STR_CONV_MODE_LEFT_ALIGN, 3);
+        StringAppend(str, event->value2 == DUNGEON_STATUS_BURN ? sText_ByBurn : sText_ByPoison);
+        if (event->target == gDungeon->playerId)
+            sScreen.shownHp = (event->value >= sScreen.shownHp) ? 0 : sScreen.shownHp - event->value;
+        PrintMessage(gStringVar4);
+        PrintStatus();
+        sScreen.flashActor = event->target;
+        sScreen.timer = 24;
+        sScreen.state = STATE_WAIT_MESSAGE;
+        break;
+    }
+    case DUNGEON_EVENT_ASLEEP:
+    case DUNGEON_EVENT_WOKE_UP:
+    case DUNGEON_EVENT_PARALYZED:
+    {
+        u8 *str = StringCopy(gStringVar4, GetSpeciesName(gDungeon->actors[event->actor].species));
+        if (event->type == DUNGEON_EVENT_ASLEEP)
+            StringAppend(str, sText_IsAsleep);
+        else if (event->type == DUNGEON_EVENT_WOKE_UP)
+        {
+            StringAppend(str, sText_WokeUp);
+            if (event->actor == gDungeon->playerId)
+                sScreen.shownStatus = DUNGEON_STATUS_NONE;
+        }
+        else
+            StringAppend(str, sText_FullyParalyzed);
+        PrintMessage(gStringVar4);
+        PrintStatus();
+        sScreen.timer = 20;
+        sScreen.state = STATE_WAIT_MESSAGE;
+        break;
+    }
+    case DUNGEON_EVENT_HEALED:
+    {
+        u8 *str = StringCopy(gStringVar4, GetSpeciesName(gDungeon->actors[event->actor].species));
+        str = StringAppend(str, sText_Recovered);
+        str = ConvertIntToDecimalStringN(str, event->value, STR_CONV_MODE_LEFT_ALIGN, 3);
+        StringAppend(str, sText_HpDot);
+        if (event->actor == gDungeon->playerId)
+            sScreen.shownHp += event->value;
+        PrintMessage(gStringVar4);
+        PrintStatus();
+        sScreen.timer = 20;
+        sScreen.state = STATE_WAIT_MESSAGE;
+        break;
+    }
     case DUNGEON_EVENT_STAIRS:
         PrintMessage(sText_Stairs);
         PlaySE(SE_EXIT);
@@ -1547,6 +1726,7 @@ static void Task_Dungeon(u8 taskId)
         break;
     case STATE_AFTER_TURN:
         sScreen.shownHp = gDungeon->actors[gDungeon->playerId].hp;
+    sScreen.shownStatus = gDungeon->actors[gDungeon->playerId].status;
         PrintStatus();
         if (sScreen.outcome == DUNGEON_OUTCOME_STAIRS)
         {
@@ -1564,6 +1744,7 @@ static void Task_Dungeon(u8 taskId)
                 SetUpFloor(sScreen.floor);
                 gDungeon->actors[gDungeon->playerId].hp = hp;
                 sScreen.shownHp = hp;
+                sScreen.shownStatus = gDungeon->actors[gDungeon->playerId].status;
                 PrintStatus();
                 sScreen.state = STATE_INPUT;
             }

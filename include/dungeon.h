@@ -11,7 +11,7 @@
 #define DUNGEON_MAX_WIDTH    32
 #define DUNGEON_MAX_HEIGHT   24
 #define DUNGEON_MAX_ACTORS   12
-#define DUNGEON_MAX_EVENTS   32
+#define DUNGEON_MAX_EVENTS   48
 #define DUNGEON_SIGHT_RANGE  5    // distância (em casas) em que um inimigo percebe o jogador
 #define DUNGEON_MAX_MOVES    4
 
@@ -58,6 +58,37 @@ struct DungeonAction
     u16 item;       // a bola, só para THROW_BALL (ITEM_POKE_BALL etc.)
 };
 
+enum DungeonStat
+{
+    DUNGEON_STAT_ATK,
+    DUNGEON_STAT_DEF,
+    DUNGEON_STAT_SPATK,
+    DUNGEON_STAT_SPDEF,
+    DUNGEON_STAT_SPEED,
+    DUNGEON_STAT_ACC,
+    DUNGEON_STAT_EVASION,
+    DUNGEON_STAT_COUNT,
+};
+
+#define DUNGEON_MAX_STAGE 6
+
+enum DungeonStatus
+{
+    DUNGEON_STATUS_NONE,
+    DUNGEON_STATUS_POISON,
+    DUNGEON_STATUS_BURN,
+    DUNGEON_STATUS_PARALYSIS,
+    DUNGEON_STATUS_SLEEP,
+};
+
+// Sorteios do motor. Os testes usam os modos fixos para ter resultados exatos.
+enum DungeonRollMode
+{
+    DUNGEON_ROLLS_RANDOM,         // jogo normal
+    DUNGEON_ROLLS_FIXED,          // sempre acerta, dano 100%, sem crítico, efeitos com chance nunca acontecem
+    DUNGEON_ROLLS_FIXED_EFFECTS,  // igual, mas efeitos com chance sempre acontecem
+};
+
 struct DungeonActor
 {
     u16 species;
@@ -69,6 +100,10 @@ struct DungeonActor
     u16 spAttack;
     u16 spDefense;
     u16 speed;
+    u8 pp[DUNGEON_MAX_MOVES];
+    s8 stages[DUNGEON_STAT_COUNT];   // de -6 a +6, como nas batalhas
+    u8 status;                       // enum DungeonStatus
+    u8 sleepTurns;
     u8 level;
     u8 types[2];
     s8 x;
@@ -89,7 +124,20 @@ enum DungeonEventType
     DUNGEON_EVENT_CAUGHT,      // actor capturou target com a bola value2 (target sai do grid, mas os dados ficam)
     DUNGEON_EVENT_BALL_FAILED, // target escapou da bola value2
     DUNGEON_EVENT_BALL_MISSED, // a bola value2 caiu numa casa sem inimigo
+    DUNGEON_EVENT_MOVE_MISSED, // actor usou o golpe value2 em target e errou
+    DUNGEON_EVENT_NO_EFFECT,   // o golpe de status value2 de actor não fez nada em target
+    DUNGEON_EVENT_STAT_CHANGE, // atributo value de target mudou value2 estágios (s16; negativo = caiu)
+    DUNGEON_EVENT_STAT_LIMIT,  // atributo value de target já está no limite
+    DUNGEON_EVENT_STATUS,      // target ganhou o status value (enum DungeonStatus)
+    DUNGEON_EVENT_STATUS_DAMAGE, // target perdeu value HP pelo status value2 (fim do turno)
+    DUNGEON_EVENT_ASLEEP,      // actor está dormindo e não agiu
+    DUNGEON_EVENT_WOKE_UP,     // actor acordou
+    DUNGEON_EVENT_PARALYZED,   // actor travou de paralisia e não agiu
+    DUNGEON_EVENT_HEALED,      // actor recuperou value HP (drenar, como Absorb)
 };
+
+#define DUNGEON_EVENT_FLAG_CRITICAL    (1 << 0)
+#define DUNGEON_EVENT_FLAG_STATUS_MOVE (1 << 1)
 
 enum DungeonEffectiveness
 {
@@ -105,6 +153,7 @@ struct DungeonEvent
     u8 actor;
     u8 target;
     u8 effectiveness; // enum DungeonEffectiveness, só para ATTACK
+    u8 flags;         // DUNGEON_EVENT_FLAG_*, só para ATTACK
     u16 value;
     u16 value2;
 };
@@ -125,6 +174,7 @@ struct Dungeon
     struct DungeonEvent events[DUNGEON_MAX_EVENTS];
     u8 eventCount;
     u8 playerId;    // índice do ator do jogador em actors[]
+    u8 rollMode;    // enum DungeonRollMode (Dungeon_LoadFloor volta para RANDOM)
     u16 turn;
 };
 
@@ -146,9 +196,12 @@ u8 Dungeon_AddActorFromMon(struct Dungeon *dungeon, struct Pokemon *mon, u8 side
 // Não gasta turno: quem chama decide (a tela gasta um turno com uma espera).
 bool32 Dungeon_SwapControl(struct Dungeon *dungeon, u8 newPlayerId);
 
-// Troca os dados do ator pelos de outro Pokémon (espécie, golpes, HP, atributos),
-// mantendo posição, direção e lado. Usado para trocar pelo Pokémon do time.
+// Troca os dados do ator pelos de outro Pokémon (espécie, golpes, PP, HP, atributos,
+// status), mantendo posição, direção e lado. Os estágios de atributo voltam a zero.
 void Dungeon_ReplaceActorFromMon(struct Dungeon *dungeon, u8 actorId, struct Pokemon *mon);
+
+// Grava HP, PP e status do ator de volta no Pokémon.
+void Dungeon_SaveActorToMon(const struct DungeonActor *actor, struct Pokemon *mon);
 
 // Executa um turno completo: a ação do jogador, depois os parceiros e os inimigos.
 // Limpa o registro de eventos no início.
@@ -158,7 +211,13 @@ enum DungeonOutcome Dungeon_DoTurn(struct Dungeon *dungeon, const struct Dungeon
 u8 Dungeon_GetTile(const struct Dungeon *dungeon, s8 x, s8 y);
 u8 Dungeon_GetActorAt(const struct Dungeon *dungeon, s8 x, s8 y);  // DUNGEON_MAX_ACTORS se vazio
 bool32 Dungeon_CanStep(const struct Dungeon *dungeon, s8 x, s8 y, u8 dir);
+// Dano base, sem sorteios (sem crítico nem variação de 85% a 100%). Já considera
+// estágios de Ataque e Defesa e a queimadura (golpes físicos pela metade).
 u32 Dungeon_CalcDamage(const struct DungeonActor *attacker, const struct DungeonActor *defender, u16 move);
+
+// Chance de acerto (0 a 100) do golpe contra o alvo, com estágios de pontaria e esquiva.
+// Golpes que nunca erram devolvem 100.
+u32 Dungeon_CalcHitChance(const struct DungeonActor *attacker, const struct DungeonActor *defender, u16 move);
 
 // Eficácia do tipo do golpe contra os tipos do alvo (golpes de status contam como normal).
 u8 Dungeon_GetEffectiveness(const struct DungeonActor *defender, u16 move);

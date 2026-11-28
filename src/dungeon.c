@@ -5,6 +5,7 @@
 #include "move.h"
 #include "pokemon.h"
 #include "random.h"
+#include "constants/battle.h"
 #include "constants/items.h"
 
 // Pokémon: Folclore — motor das dungeons. Veja include/dungeon.h.
@@ -41,12 +42,12 @@ static s32 ManhattanDistance(s32 x1, s32 y1, s32 x2, s32 y2)
     return abs(x1 - x2) + abs(y1 - y2);
 }
 
-static void AddEvent(struct Dungeon *dungeon, u8 type, u8 actor, u8 target, u16 value, u16 value2)
+static struct DungeonEvent *AddEvent(struct Dungeon *dungeon, u8 type, u8 actor, u8 target, u16 value, u16 value2)
 {
     struct DungeonEvent *event;
 
     if (dungeon->eventCount >= DUNGEON_MAX_EVENTS)
-        return;
+        return NULL;
     event = &dungeon->events[dungeon->eventCount++];
     event->type = type;
     event->actor = actor;
@@ -54,6 +55,57 @@ static void AddEvent(struct Dungeon *dungeon, u8 type, u8 actor, u8 target, u16 
     event->value = value;
     event->value2 = value2;
     event->effectiveness = DUNGEON_EFFECT_NORMAL;
+    event->flags = 0;
+    return event;
+}
+
+// ---------------------------------------------------------------------------
+// Sorteios (os modos fixos deixam os testes exatos)
+
+static bool32 RollHit(const struct Dungeon *dungeon, u32 chance)
+{
+    if (chance >= 100 || dungeon->rollMode != DUNGEON_ROLLS_RANDOM)
+        return TRUE;
+    return (Random() % 100) < chance;
+}
+
+static bool32 RollCritical(const struct Dungeon *dungeon)
+{
+    if (dungeon->rollMode != DUNGEON_ROLLS_RANDOM)
+        return FALSE;
+    return (Random() % 24) == 0; // 1 em 24, como nas gerações 7 em diante
+}
+
+static u32 RollDamagePercent(const struct Dungeon *dungeon)
+{
+    if (dungeon->rollMode != DUNGEON_ROLLS_RANDOM)
+        return 100;
+    return 85 + Random() % 16;
+}
+
+static bool32 RollEffect(const struct Dungeon *dungeon, u32 chance)
+{
+    if (chance == 0 || chance >= 100)
+        return TRUE;
+    if (dungeon->rollMode == DUNGEON_ROLLS_FIXED)
+        return FALSE;
+    if (dungeon->rollMode == DUNGEON_ROLLS_FIXED_EFFECTS)
+        return TRUE;
+    return (Random() % 100) < chance;
+}
+
+static u8 RollSleepTurns(const struct Dungeon *dungeon)
+{
+    if (dungeon->rollMode != DUNGEON_ROLLS_RANDOM)
+        return 2;
+    return 1 + Random() % 3;
+}
+
+static bool32 RollFullParalysis(const struct Dungeon *dungeon)
+{
+    if (dungeon->rollMode != DUNGEON_ROLLS_RANDOM)
+        return FALSE;
+    return (Random() % 4) == 0;
 }
 
 void Dungeon_LoadFloor(struct Dungeon *dungeon, const char *const *rows, u8 height)
@@ -157,13 +209,64 @@ u8 Dungeon_AddActor(struct Dungeon *dungeon, const struct DungeonActor *actor)
     return DUNGEON_MAX_ACTORS;
 }
 
+static void ReadStatus(struct DungeonActor *actor, u32 status1)
+{
+    actor->status = DUNGEON_STATUS_NONE;
+    actor->sleepTurns = 0;
+    if (status1 & STATUS1_SLEEP)
+    {
+        actor->status = DUNGEON_STATUS_SLEEP;
+        actor->sleepTurns = status1 & STATUS1_SLEEP;
+    }
+    else if (status1 & (STATUS1_POISON | STATUS1_TOXIC_POISON))
+    {
+        actor->status = DUNGEON_STATUS_POISON;
+    }
+    else if (status1 & STATUS1_BURN)
+    {
+        actor->status = DUNGEON_STATUS_BURN;
+    }
+    else if (status1 & STATUS1_PARALYSIS)
+    {
+        actor->status = DUNGEON_STATUS_PARALYSIS;
+    }
+}
+
+void Dungeon_SaveActorToMon(const struct DungeonActor *actor, struct Pokemon *mon)
+{
+    u32 i, status1 = 0;
+    u16 hp = actor->hp;
+
+    SetMonData(mon, MON_DATA_HP, &hp);
+    for (i = 0; i < DUNGEON_MAX_MOVES; i++)
+    {
+        u8 pp = actor->pp[i];
+        SetMonData(mon, MON_DATA_PP1 + i, &pp);
+    }
+    switch (actor->status)
+    {
+    case DUNGEON_STATUS_POISON:    status1 = STATUS1_POISON; break;
+    case DUNGEON_STATUS_BURN:      status1 = STATUS1_BURN; break;
+    case DUNGEON_STATUS_PARALYSIS: status1 = STATUS1_PARALYSIS; break;
+    case DUNGEON_STATUS_SLEEP:     status1 = STATUS1_SLEEP_TURN(actor->sleepTurns > 7 ? 7 : actor->sleepTurns); break;
+    default: break;
+    }
+    if (hp == 0)
+        status1 = 0;
+    SetMonData(mon, MON_DATA_STATUS, &status1);
+}
+
 static void FillActorFromMon(struct DungeonActor *actor, struct Pokemon *mon)
 {
     u32 i;
 
     actor->species = GetMonData(mon, MON_DATA_SPECIES);
     for (i = 0; i < DUNGEON_MAX_MOVES; i++)
+    {
         actor->moves[i] = GetMonData(mon, MON_DATA_MOVE1 + i);
+        actor->pp[i] = GetMonData(mon, MON_DATA_PP1 + i);
+    }
+    ReadStatus(actor, GetMonData(mon, MON_DATA_STATUS));
     actor->hp = GetMonData(mon, MON_DATA_HP);
     actor->maxHp = GetMonData(mon, MON_DATA_MAX_HP);
     actor->attack = GetMonData(mon, MON_DATA_ATK);
@@ -192,6 +295,7 @@ void Dungeon_ReplaceActorFromMon(struct Dungeon *dungeon, u8 actorId, struct Pok
 {
     if (actorId >= DUNGEON_MAX_ACTORS)
         return;
+    memset(dungeon->actors[actorId].stages, 0, sizeof(dungeon->actors[actorId].stages));
     FillActorFromMon(&dungeon->actors[actorId], mon);
 }
 
@@ -212,9 +316,37 @@ bool32 Dungeon_SwapControl(struct Dungeon *dungeon, u8 newPlayerId)
     return TRUE;
 }
 
+static u32 ApplyStage(u32 value, s8 stage)
+{
+    if (stage >= 0)
+        value = value * (2 + stage) / 2;
+    else
+        value = value * 2 / (2 - stage);
+    return (value == 0) ? 1 : value;
+}
+
+u32 Dungeon_CalcHitChance(const struct DungeonActor *attacker, const struct DungeonActor *defender, u16 move)
+{
+    u32 accuracy = GetMoveAccuracy(move);
+    s32 stage = attacker->stages[DUNGEON_STAT_ACC] - defender->stages[DUNGEON_STAT_EVASION];
+    u32 chance;
+
+    if (accuracy == 0)
+        return 100;
+    if (stage > DUNGEON_MAX_STAGE)
+        stage = DUNGEON_MAX_STAGE;
+    if (stage < -DUNGEON_MAX_STAGE)
+        stage = -DUNGEON_MAX_STAGE;
+    if (stage >= 0)
+        chance = accuracy * (3 + stage) / 3;
+    else
+        chance = accuracy * 3 / (3 - stage);
+    return (chance > 100) ? 100 : chance;
+}
+
 // Fórmula de dano da geração 3: nível, poder do golpe, ataque e defesa (físico ou
-// especial pela categoria do golpe), bônus de mesmo tipo (1,5x) e eficácia de tipo.
-// Por enquanto sem variação aleatória, crítico, clima ou habilidades.
+// especial pela categoria do golpe, com os estágios), bônus de mesmo tipo (1,5x),
+// eficácia de tipo e queimadura (golpes físicos pela metade). Sem sorteios aqui.
 u32 Dungeon_CalcDamage(const struct DungeonActor *attacker, const struct DungeonActor *defender, u16 move)
 {
     u32 power = GetMovePower(move);
@@ -228,18 +360,21 @@ u32 Dungeon_CalcDamage(const struct DungeonActor *attacker, const struct Dungeon
 
     if (category == DAMAGE_CATEGORY_SPECIAL)
     {
-        attack = attacker->spAttack;
-        defense = defender->spDefense;
+        attack = ApplyStage(attacker->spAttack, attacker->stages[DUNGEON_STAT_SPATK]);
+        defense = ApplyStage(defender->spDefense, defender->stages[DUNGEON_STAT_SPDEF]);
     }
     else
     {
-        attack = attacker->attack;
-        defense = defender->defense;
+        attack = ApplyStage(attacker->attack, attacker->stages[DUNGEON_STAT_ATK]);
+        defense = ApplyStage(defender->defense, defender->stages[DUNGEON_STAT_DEF]);
     }
     if (defense == 0)
         defense = 1;
 
     damage = ((2 * attacker->level) / 5 + 2) * power * attack / defense / 50 + 2;
+
+    if (category == DAMAGE_CATEGORY_PHYSICAL && attacker->status == DUNGEON_STATUS_BURN)
+        damage /= 2;
 
     if (moveType == attacker->types[0] || moveType == attacker->types[1])
         damage = damage * 3 / 2;
@@ -325,14 +460,201 @@ static void DoMove(struct Dungeon *dungeon, u8 actorId, u8 dir)
     AddEvent(dungeon, DUNGEON_EVENT_MOVED, actorId, actorId, nx, ny);
 }
 
+// ---------------------------------------------------------------------------
+// Atributos e status
+
+static void ChangeStat(struct Dungeon *dungeon, u8 userId, u8 targetId, u8 stat, s32 delta)
+{
+    s8 *stage = &dungeon->actors[targetId].stages[stat];
+    s32 newStage = *stage + delta;
+    struct DungeonEvent *event;
+
+    if (newStage > DUNGEON_MAX_STAGE)
+        newStage = DUNGEON_MAX_STAGE;
+    if (newStage < -DUNGEON_MAX_STAGE)
+        newStage = -DUNGEON_MAX_STAGE;
+    if (newStage == *stage)
+    {
+        AddEvent(dungeon, DUNGEON_EVENT_STAT_LIMIT, userId, targetId, stat, 0);
+        return;
+    }
+    event = AddEvent(dungeon, DUNGEON_EVENT_STAT_CHANGE, userId, targetId, stat, (u16)(s16)(newStage - *stage));
+    (void)event;
+    *stage = newStage;
+}
+
+static void ApplyStatChanges(struct Dungeon *dungeon, u8 userId, u8 targetId, const struct AdditionalEffect *effect, bool32 lower)
+{
+    const u8 amounts[DUNGEON_STAT_COUNT] =
+    {
+        [DUNGEON_STAT_ATK] = effect->attack,
+        [DUNGEON_STAT_DEF] = effect->defense,
+        [DUNGEON_STAT_SPATK] = effect->spAtk,
+        [DUNGEON_STAT_SPDEF] = effect->spDef,
+        [DUNGEON_STAT_SPEED] = effect->speed,
+        [DUNGEON_STAT_ACC] = effect->accuracy,
+        [DUNGEON_STAT_EVASION] = effect->evasion,
+    };
+    u32 i;
+
+    for (i = 0; i < DUNGEON_STAT_COUNT; i++)
+    {
+        if (amounts[i] != 0)
+            ChangeStat(dungeon, userId, targetId, i, lower ? -(s32)amounts[i] : (s32)amounts[i]);
+    }
+}
+
+static u8 MoveEffectToStatus(enum MoveEffect moveEffect)
+{
+    switch (moveEffect)
+    {
+    case MOVE_EFFECT_SLEEP:     return DUNGEON_STATUS_SLEEP;
+    case MOVE_EFFECT_POISON:
+    case MOVE_EFFECT_TOXIC:     return DUNGEON_STATUS_POISON;
+    case MOVE_EFFECT_BURN:      return DUNGEON_STATUS_BURN;
+    case MOVE_EFFECT_PARALYSIS: return DUNGEON_STATUS_PARALYSIS;
+    default:                    return DUNGEON_STATUS_NONE;
+    }
+}
+
+static bool32 HasType(const struct DungeonActor *actor, enum Type type)
+{
+    return actor->types[0] == type || actor->types[1] == type;
+}
+
+// Status oficiais: um de cada vez; Venenoso e Aço não se envenenam, Fogo não se
+// queima, Elétrico não fica paralisado.
+static bool32 TryApplyStatus(struct Dungeon *dungeon, u8 userId, u8 targetId, u8 status)
+{
+    struct DungeonActor *target = &dungeon->actors[targetId];
+
+    if (status == DUNGEON_STATUS_NONE || target->status != DUNGEON_STATUS_NONE || !target->active)
+        return FALSE;
+    if (status == DUNGEON_STATUS_POISON && (HasType(target, TYPE_POISON) || HasType(target, TYPE_STEEL)))
+        return FALSE;
+    if (status == DUNGEON_STATUS_BURN && HasType(target, TYPE_FIRE))
+        return FALSE;
+    if (status == DUNGEON_STATUS_PARALYSIS && HasType(target, TYPE_ELECTRIC))
+        return FALSE;
+    target->status = status;
+    if (status == DUNGEON_STATUS_SLEEP)
+        target->sleepTurns = RollSleepTurns(dungeon);
+    AddEvent(dungeon, DUNGEON_EVENT_STATUS, userId, targetId, status, 0);
+    return TRUE;
+}
+
+// Golpe de status que só mexe nos atributos de quem usa (Swords Dance, Harden...).
+static bool32 IsSelfStatMove(u16 move)
+{
+    const struct AdditionalEffect *effect;
+
+    if (GetMoveCategory(move) != DAMAGE_CATEGORY_STATUS || GetMoveEffect(move) != EFFECT_STAT_CHANGE
+     || GetMoveAdditionalEffectCount(move) == 0)
+        return FALSE;
+    effect = GetMoveAdditionalEffectById(move, 0);
+    return effect->moveEffect == STAT_CHANGE_EFFECT_PLUS;
+}
+
+static void DoStatusMove(struct Dungeon *dungeon, u8 actorId, u8 targetId, u16 move)
+{
+    u32 eventsBefore = dungeon->eventCount;
+
+    switch (GetMoveEffect(move))
+    {
+    case EFFECT_STAT_CHANGE:
+        if (GetMoveAdditionalEffectCount(move) > 0)
+        {
+            const struct AdditionalEffect *effect = GetMoveAdditionalEffectById(move, 0);
+            if (effect->moveEffect == STAT_CHANGE_EFFECT_PLUS)
+                ApplyStatChanges(dungeon, actorId, actorId, effect, FALSE);
+            else
+                ApplyStatChanges(dungeon, actorId, targetId, effect, TRUE);
+        }
+        break;
+    case EFFECT_NON_VOLATILE_STATUS:
+        TryApplyStatus(dungeon, actorId, targetId, MoveEffectToStatus(GetMoveNonVolatileStatus(move)));
+        break;
+    default:
+        break;
+    }
+    if (dungeon->eventCount == eventsBefore)
+        AddEvent(dungeon, DUNGEON_EVENT_NO_EFFECT, actorId, targetId, 0, move);
+}
+
+// Efeitos extras de golpes que causam dano: drenar HP, status e atributos com chance.
+static void DoSecondaryEffects(struct Dungeon *dungeon, u8 actorId, u8 targetId, u16 move, u32 damage)
+{
+    struct DungeonActor *actor = &dungeon->actors[actorId];
+    u32 i, count = GetMoveAdditionalEffectCount(move);
+
+    for (i = 0; i < count; i++)
+    {
+        const struct AdditionalEffect *effect = GetMoveAdditionalEffectById(move, i);
+        u8 affected = effect->self ? actorId : targetId;
+
+        switch (effect->moveEffect)
+        {
+        case MOVE_EFFECT_ABSORB:
+        {
+            u32 heal = damage * effect->argument.absorbPercentage / 100;
+            if (heal == 0)
+                heal = 1;
+            if (actor->hp + heal > actor->maxHp)
+                heal = actor->maxHp - actor->hp;
+            if (heal > 0)
+            {
+                actor->hp += heal;
+                AddEvent(dungeon, DUNGEON_EVENT_HEALED, actorId, actorId, heal, move);
+            }
+            break;
+        }
+        case MOVE_EFFECT_SLEEP:
+        case MOVE_EFFECT_POISON:
+        case MOVE_EFFECT_TOXIC:
+        case MOVE_EFFECT_BURN:
+        case MOVE_EFFECT_PARALYSIS:
+            if (dungeon->actors[affected].active && RollEffect(dungeon, effect->chance))
+                TryApplyStatus(dungeon, actorId, affected, MoveEffectToStatus(effect->moveEffect));
+            break;
+        case MOVE_EFFECT_STAT_MINUS:
+        case MOVE_EFFECT_STAT_PLUS:
+            if (dungeon->actors[affected].active && RollEffect(dungeon, effect->chance))
+                ApplyStatChanges(dungeon, actorId, affected, effect, effect->moveEffect == MOVE_EFFECT_STAT_MINUS);
+            break;
+        default:
+            break;
+        }
+    }
+}
+
 static void DoAttack(struct Dungeon *dungeon, u8 actorId, u8 dir, u8 moveSlot)
 {
     struct DungeonActor *actor = &dungeon->actors[actorId];
-    u16 move = actor->moves[moveSlot % DUNGEON_MAX_MOVES];
+    u8 slot = moveSlot % DUNGEON_MAX_MOVES;
+    u16 move = actor->moves[slot];
     u8 targetId = DUNGEON_MAX_ACTORS;
+    struct DungeonActor *target;
+    struct DungeonEvent *event;
     u32 damage;
+    bool32 critical = FALSE;
 
     actor->facing = dir;
+
+    // Sem PP no golpe escolhido: usa Struggle, como nas batalhas.
+    if (move == MOVE_NONE || actor->pp[slot] == 0)
+        move = MOVE_STRUGGLE;
+    else
+        actor->pp[slot]--;
+
+    if (IsSelfStatMove(move))
+    {
+        event = AddEvent(dungeon, DUNGEON_EVENT_ATTACK, actorId, actorId, 0, move);
+        if (event != NULL)
+            event->flags |= DUNGEON_EVENT_FLAG_STATUS_MOVE;
+        DoStatusMove(dungeon, actorId, actorId, move);
+        return;
+    }
+
     if (Dungeon_CanStep(dungeon, actor->x, actor->y, dir))
         targetId = Dungeon_GetActorAt(dungeon, actor->x + Dungeon_DirX(dir), actor->y + Dungeon_DirY(dir));
 
@@ -342,18 +664,101 @@ static void DoAttack(struct Dungeon *dungeon, u8 actorId, u8 dir, u8 moveSlot)
         AddEvent(dungeon, DUNGEON_EVENT_MISSED, actorId, actorId, 0, move);
         return;
     }
+    target = &dungeon->actors[targetId];
 
-    damage = Dungeon_CalcDamage(actor, &dungeon->actors[targetId], move);
-    if (damage >= dungeon->actors[targetId].hp)
-        dungeon->actors[targetId].hp = 0;
+    if (!RollHit(dungeon, Dungeon_CalcHitChance(actor, target, move)))
+    {
+        AddEvent(dungeon, DUNGEON_EVENT_MOVE_MISSED, actorId, targetId, 0, move);
+        return;
+    }
+
+    if (GetMoveCategory(move) == DAMAGE_CATEGORY_STATUS)
+    {
+        event = AddEvent(dungeon, DUNGEON_EVENT_ATTACK, actorId, targetId, 0, move);
+        if (event != NULL)
+            event->flags |= DUNGEON_EVENT_FLAG_STATUS_MOVE;
+        DoStatusMove(dungeon, actorId, targetId, move);
+        return;
+    }
+
+    damage = Dungeon_CalcDamage(actor, target, move);
+    if (damage > 0)
+    {
+        critical = RollCritical(dungeon);
+        if (critical)
+            damage = damage * 3 / 2;
+        damage = damage * RollDamagePercent(dungeon) / 100;
+        if (damage == 0)
+            damage = 1;
+    }
+    if (damage >= target->hp)
+        target->hp = 0;
     else
-        dungeon->actors[targetId].hp -= damage;
-    AddEvent(dungeon, DUNGEON_EVENT_ATTACK, actorId, targetId, damage, move);
-    if (dungeon->eventCount > 0 && dungeon->events[dungeon->eventCount - 1].type == DUNGEON_EVENT_ATTACK)
-        dungeon->events[dungeon->eventCount - 1].effectiveness = Dungeon_GetEffectiveness(&dungeon->actors[targetId], move);
+        target->hp -= damage;
 
-    if (dungeon->actors[targetId].hp == 0)
+    event = AddEvent(dungeon, DUNGEON_EVENT_ATTACK, actorId, targetId, damage, move);
+    if (event != NULL)
+    {
+        event->effectiveness = Dungeon_GetEffectiveness(target, move);
+        if (critical)
+            event->flags |= DUNGEON_EVENT_FLAG_CRITICAL;
+    }
+
+    if (damage > 0)
+        DoSecondaryEffects(dungeon, actorId, targetId, move, damage);
+    if (target->hp == 0 && target->active)
         Faint(dungeon, targetId, actorId);
+}
+
+// Sono e paralisia podem impedir a ação. Devolve TRUE se o ator pode agir.
+static bool32 CanAct(struct Dungeon *dungeon, u8 actorId)
+{
+    struct DungeonActor *actor = &dungeon->actors[actorId];
+
+    // Dorme por sleepTurns turnos; no turno seguinte acorda e já age.
+    if (actor->status == DUNGEON_STATUS_SLEEP)
+    {
+        if (actor->sleepTurns == 0)
+        {
+            actor->status = DUNGEON_STATUS_NONE;
+            AddEvent(dungeon, DUNGEON_EVENT_WOKE_UP, actorId, actorId, 0, 0);
+            return TRUE;
+        }
+        actor->sleepTurns--;
+        AddEvent(dungeon, DUNGEON_EVENT_ASLEEP, actorId, actorId, 0, 0);
+        return FALSE;
+    }
+    if (actor->status == DUNGEON_STATUS_PARALYSIS && RollFullParalysis(dungeon))
+    {
+        AddEvent(dungeon, DUNGEON_EVENT_PARALYZED, actorId, actorId, 0, 0);
+        return FALSE;
+    }
+    return TRUE;
+}
+
+// Veneno e queimadura tiram 1/8 do HP máximo no fim de cada turno.
+static void DoEndOfTurnStatus(struct Dungeon *dungeon)
+{
+    u32 i;
+
+    for (i = 0; i < DUNGEON_MAX_ACTORS; i++)
+    {
+        struct DungeonActor *actor = &dungeon->actors[i];
+        u32 damage;
+
+        if (!actor->active || (actor->status != DUNGEON_STATUS_POISON && actor->status != DUNGEON_STATUS_BURN))
+            continue;
+        damage = actor->maxHp / 8;
+        if (damage == 0)
+            damage = 1;
+        if (damage >= actor->hp)
+            actor->hp = 0;
+        else
+            actor->hp -= damage;
+        AddEvent(dungeon, DUNGEON_EVENT_STATUS_DAMAGE, i, i, damage, actor->status);
+        if (actor->hp == 0)
+            Faint(dungeon, i, DUNGEON_MAX_ACTORS);
+    }
 }
 
 static void DoThrowBall(struct Dungeon *dungeon, u8 actorId, u8 dir, u16 ballItem)
@@ -401,21 +806,44 @@ static u8 FindAdjacentFoe(const struct Dungeon *dungeon, u8 actorId)
     return DUNGEON_DIR_COUNT;
 }
 
+// Escolhe o golpe com mais dano (com PP). Sem golpe de dano útil, tenta um de status
+// que faça algo; sem PP em nada, fica no espaço 0 (vira Struggle).
 static u8 ChooseBestMove(const struct Dungeon *dungeon, u8 actorId, u8 targetId)
 {
     const struct DungeonActor *actor = &dungeon->actors[actorId];
-    u32 i, best = 0, bestDamage = 0;
+    const struct DungeonActor *target = &dungeon->actors[targetId];
+    u32 i, best = DUNGEON_MAX_MOVES, bestDamage = 0;
 
     for (i = 0; i < DUNGEON_MAX_MOVES; i++)
     {
-        u32 damage = Dungeon_CalcDamage(actor, &dungeon->actors[targetId], actor->moves[i]);
+        u32 damage;
+        if (actor->moves[i] == MOVE_NONE || actor->pp[i] == 0)
+            continue;
+        damage = Dungeon_CalcDamage(actor, target, actor->moves[i]);
         if (damage > bestDamage)
         {
             bestDamage = damage;
             best = i;
         }
     }
-    return best;
+    if (best < DUNGEON_MAX_MOVES)
+        return best;
+
+    for (i = 0; i < DUNGEON_MAX_MOVES; i++)
+    {
+        u16 move = actor->moves[i];
+        if (move == MOVE_NONE || actor->pp[i] == 0 || GetMoveCategory(move) != DAMAGE_CATEGORY_STATUS)
+            continue;
+        if (GetMoveEffect(move) == EFFECT_NON_VOLATILE_STATUS && target->status != DUNGEON_STATUS_NONE)
+            continue;
+        return i;
+    }
+    for (i = 0; i < DUNGEON_MAX_MOVES; i++)
+    {
+        if (actor->moves[i] != MOVE_NONE && actor->pp[i] > 0)
+            return i;
+    }
+    return 0;
 }
 
 // Busca de caminho: distância (em passos, com diagonais) de cada casa até o alvo,
@@ -562,7 +990,7 @@ enum DungeonOutcome Dungeon_DoTurn(struct Dungeon *dungeon, const struct Dungeon
     player = &dungeon->actors[playerId];
     dungeon->turn++;
 
-    switch (playerAction->type)
+    switch (CanAct(dungeon, playerId) ? playerAction->type : DUNGEON_ACTION_WAIT)
     {
     case DUNGEON_ACTION_MOVE:
         DoMove(dungeon, playerId, playerAction->dir);
@@ -585,17 +1013,22 @@ enum DungeonOutcome Dungeon_DoTurn(struct Dungeon *dungeon, const struct Dungeon
 
     for (i = 0; i < DUNGEON_MAX_ACTORS; i++)
     {
-        if (i != playerId && dungeon->actors[i].active && dungeon->actors[i].side == DUNGEON_SIDE_ALLY)
+        if (i != playerId && dungeon->actors[i].active && dungeon->actors[i].side == DUNGEON_SIDE_ALLY
+         && CanAct(dungeon, i))
             RunAllyAI(dungeon, i);
     }
     for (i = 0; i < DUNGEON_MAX_ACTORS; i++)
     {
         if (dungeon->actors[i].active && dungeon->actors[i].side == DUNGEON_SIDE_ENEMY)
         {
-            RunEnemyAI(dungeon, i);
+            if (CanAct(dungeon, i))
+                RunEnemyAI(dungeon, i);
             if (!player->active)
                 return DUNGEON_OUTCOME_DEFEATED;
         }
     }
+    DoEndOfTurnStatus(dungeon);
+    if (!player->active)
+        return DUNGEON_OUTCOME_DEFEATED;
     return DUNGEON_OUTCOME_CONTINUE;
 }

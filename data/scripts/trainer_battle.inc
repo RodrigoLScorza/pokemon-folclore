@@ -189,6 +189,16 @@ EventSnippet_EndTrainerBattle::
 	releaseall
 	end
 
+@ Pokémon: Folclore — o jogador ainda não tem Pokémon que possa lutar.
+EventSnippet_FolcloreNoPokemon::
+	msgbox EventSnippet_Text_FolcloreNoPokemon, MSGBOX_DEFAULT
+	release
+	end
+
+EventSnippet_Text_FolcloreNoPokemon:
+	.string "Você não tem nenhum Pokémon\n"
+	.string "para lutar! Volte depois.$"
+
 EventSnippet_NotEnoughMonsForDoubleBattle::
 	special ShowTrainerCantBattleSpeech
 	waitmessage

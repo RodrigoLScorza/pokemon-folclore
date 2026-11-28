@@ -441,6 +441,9 @@ bool8 CheckForTrainersWantingBattle(void)
 
     if (FlagGet(OW_FLAG_NO_TRAINER_SEE))
         return FALSE;
+    // Pokémon: Folclore — antes de ganhar o inicial, nenhum treinador desafia.
+    if (!FlagGet(FLAG_SYS_POKEMON_GET))
+        return FALSE;
 
     gNoOfApproachingTrainers = 0;
     gApproachingTrainerId = 0;

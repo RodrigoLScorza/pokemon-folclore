@@ -26,6 +26,7 @@ Na região de Ybyrá, a Mineradora Brasa tira Pedras-Fogo da Serra do Fogo e dei
 - [x] Ginásio 1 (Voador): líder Iracema com Pidgey, Taillow e Pidgeotto (níveis 12 a 15); seis criadores de aves no caminho; Insígnia Brisa. Sprite e foto da Winona por enquanto
 - [x] Todas as batalhas no motor da dungeon: treinadores, ginásios e selvagens viram uma arena no grid. O time do treinador entra inteiro; selvagem pode ser capturado; fugir só de selvagem; dinheiro, texto de derrota, insígnia e derrota (volta ao Centro) seguem o fluxo normal do jogo. Battle Frontier, link e Safari continuam clássicos (`FOLCLORE_ARENA_BATTLES` em include/config/folclore.h)
 - [x] Dificuldade das batalhas em START → Opções → BATALHA: Fácil (1 x 1, cada lado manda o próximo quando um cai), Médio (você e o parceiro; o adversário põe a mesma quantidade em campo; padrão) e Difícil (time inteiro contra time inteiro). Guardada em `VAR_FOLCLORE_BATTLE_MODE`
+- [x] Ajustes do primeiro teste no aparelho: mato em Vila Maré com Pokémon do nível 2 ao 5 (de dia: Pidgey, Zigzagoon, Wurmple, Taillow, Sentret; de noite: Hoothoot, Poochyena, Spinarak, Oddish, Zubat); sem batalha antes do inicial (mato e treinadores); topo da batalha em duas linhas com o nível e o HP do seu Pokémon e do inimigo da frente; andar contra um inimigo colado ataca; investida na animação de ataque
 - [ ] Trilha dos Pés Virados (3 andares)
 
 ## Testar a dungeon

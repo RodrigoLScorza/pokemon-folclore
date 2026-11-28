@@ -664,6 +664,10 @@ bool8 AreLegendariesInSootopolisPreventingEncounters(void)
 
 bool8 StandardWildEncounter(u16 curMetatileBehavior, u16 prevMetatileBehavior)
 {
+    // Pokémon: Folclore — antes de ganhar o inicial, o mato não tem encontros.
+    if (!FlagGet(FLAG_SYS_POKEMON_GET))
+        return FALSE;
+
     u32 headerId;
     enum TimeOfDay timeOfDay;
     struct Roamer *roamer;

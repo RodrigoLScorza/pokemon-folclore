@@ -1227,6 +1227,19 @@ static void BattleSetup_ConfigureApproachingTrainerBattle(TrainerBattleParameter
     return;
 }
 
+static bool32 HasUsablePartyMon(void)
+{
+    u32 i;
+    for (i = 0; i < PARTY_SIZE; i++)
+    {
+        struct Pokemon *mon = &gParties[B_TRAINER_PLAYER][i];
+        if (GetMonData(mon, MON_DATA_SPECIES) != SPECIES_NONE && !GetMonData(mon, MON_DATA_IS_EGG)
+         && GetMonData(mon, MON_DATA_HP) > 0)
+            return TRUE;
+    }
+    return FALSE;
+}
+
 static void BattleSetup_ConfigureTrainerBattle(TrainerBattleParameter *battleParams, struct ScriptStack *scrStack)
 {
     SetMapVarsToTrainerA();
@@ -1240,6 +1253,13 @@ static void BattleSetup_ConfigureTrainerBattle(TrainerBattleParameter *battlePar
     if ((isTrainerDefeated && !battleParams->params.isRematch)
     || (!IsTrainerReadyForRematch() && battleParams->params.isRematch)) {
         PUSH(EventSnippet_GotoPostBattleScript)
+        return;
+    }
+
+    // Pokémon: Folclore — sem Pokémon que possa lutar, o treinador só avisa.
+    if (!HasUsablePartyMon())
+    {
+        PUSH(EventSnippet_FolcloreNoPokemon)
         return;
     }
 

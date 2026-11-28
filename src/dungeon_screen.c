@@ -36,7 +36,8 @@
 //   B + direcional    só vira, sem gastar turno.
 //   A                 ataca a casa da frente com o golpe escolhido.
 //   R                 troca o golpe escolhido.
-//   L                 joga uma bola no Pokémon selvagem da frente (a bola mais simples da mochila).
+//   L                 abre o menu de bolas: escolha com as setas e A para jogar no Pokémon
+//                     selvagem da frente; B ou L fecham.
 //   SELECT            espera um turno.
 //   START             sai da dungeon.
 
@@ -49,12 +50,14 @@ enum
 {
     WIN_STATUS,
     WIN_MESSAGE,
+    WIN_BALL_MENU,
 };
 
 enum
 {
     STATE_FADE_IN,
     STATE_INPUT,
+    STATE_BALL_MENU,
     STATE_ANIM_STEP,
     STATE_EVENTS,
     STATE_WAIT_MESSAGE,
@@ -98,6 +101,9 @@ struct DungeonScreen
     u8 outcome;
     u8 flashActor;
     u16 shownHp;   // HP do jogador mostrado no topo, atualizado conforme as mensagens
+    u16 menuBalls[4];
+    u8 menuBallCount;
+    u8 menuCursor; // lembra a última bola escolhida
 };
 
 EWRAM_DATA static struct DungeonScreen sScreen = {0};
@@ -200,8 +206,9 @@ static const u8 sText_Defeated[] = _(" foi derrotado!");
 static const u8 sText_Stairs[] = _("Você achou a escada!");
 static const u8 sText_Exit[] = _("Você saiu da Trilha dos Pés Virados!");
 static const u8 sText_PlayerFainted[] = _(" desmaiou...\nVoltando para a entrada.");
-static const u8 sText_Ball[] = _("  L: ");
+static const u8 sText_Ball[] = _("  L: bolas ");
 static const u8 sText_Times[] = _(" x");
+static const u8 sText_ChooseBall[] = _("Qual bola? A: jogar  B: voltar");
 static const u8 sText_NoBalls[] = _("Você está sem Poké Balls.");
 static const u8 sText_Threw[] = _(" jogou ");
 static const u8 sText_Gotcha[] = _("Gotcha! ");
@@ -258,6 +265,15 @@ static const struct WindowTemplate sWindowTemplates[] =
         .height = 4,
         .paletteNum = 15,
         .baseBlock = 1 + 30 * 2,
+    },
+    [WIN_BALL_MENU] = {
+        .bg = 0,
+        .tilemapLeft = 17,
+        .tilemapTop = 7,
+        .width = 13,
+        .height = 8,
+        .paletteNum = 15,
+        .baseBlock = 1 + 30 * 2 + 30 * 4,
     },
     DUMMY_WIN_TEMPLATE,
 };
@@ -455,10 +471,11 @@ static void PrintStatus(void)
     str = StringAppend(str, GetMoveName(player->moves[sScreen.moveSlot]));
     if (GetBallToThrow() != ITEM_NONE)
     {
+        u32 i, total = 0;
+        for (i = 0; i < ARRAY_COUNT(sBallOrder); i++)
+            total += CountTotalItemQuantityInBag(sBallOrder[i]);
         str = StringAppend(str, sText_Ball);
-        str = StringAppend(str, GetItemName(GetBallToThrow()));
-        str = StringAppend(str, sText_Times);
-        ConvertIntToDecimalStringN(str, CountTotalItemQuantityInBag(GetBallToThrow()), STR_CONV_MODE_LEFT_ALIGN, 3);
+        ConvertIntToDecimalStringN(str, total, STR_CONV_MODE_LEFT_ALIGN, 3);
     }
     FillWindowPixelBuffer(WIN_STATUS, PIXEL_FILL(1));
     AddTextPrinterParameterized(WIN_STATUS, FONT_SMALL, gStringVar4, 4, 1, TEXT_SKIP_DRAW, NULL);
@@ -674,6 +691,98 @@ static void StartTurn(const struct DungeonAction *action)
     sScreen.state = STATE_ANIM_STEP;
 }
 
+// ---------------------------------------------------------------------------
+// Menu de bolas
+
+static bool32 HasWildMonInFront(void)
+{
+    struct DungeonActor *player = &gDungeon->actors[gDungeon->playerId];
+    u8 targetId;
+
+    if (!Dungeon_CanStep(gDungeon, player->x, player->y, player->facing))
+        return FALSE;
+    targetId = Dungeon_GetActorAt(gDungeon, player->x + Dungeon_DirX(player->facing), player->y + Dungeon_DirY(player->facing));
+    return targetId != DUNGEON_MAX_ACTORS && gDungeon->actors[targetId].side == DUNGEON_SIDE_ENEMY;
+}
+
+static void CloseBallMenu(void)
+{
+    ClearWindowTilemap(WIN_BALL_MENU);
+    CopyWindowToVram(WIN_BALL_MENU, COPYWIN_MAP);
+    sScreen.state = STATE_INPUT;
+}
+
+static void OpenBallMenu(void)
+{
+    u32 i;
+    u8 *str;
+
+    if (GetBallToThrow() == ITEM_NONE)
+    {
+        PlaySE(SE_FAILURE);
+        PrintMessage(sText_NoBalls);
+        return;
+    }
+    // Sem inimigo na casa da frente, nem abre: a bola não se perde à toa.
+    if (!HasWildMonInFront())
+    {
+        PlaySE(SE_FAILURE);
+        PrintMessage(sText_NoTarget);
+        return;
+    }
+
+    sScreen.menuBallCount = 0;
+    for (i = 0; i < ARRAY_COUNT(sBallOrder); i++)
+    {
+        if (CheckBagHasItem(sBallOrder[i], 1))
+            sScreen.menuBalls[sScreen.menuBallCount++] = sBallOrder[i];
+    }
+    if (sScreen.menuCursor >= sScreen.menuBallCount)
+        sScreen.menuCursor = 0;
+
+    FillWindowPixelBuffer(WIN_BALL_MENU, PIXEL_FILL(1));
+    for (i = 0; i < sScreen.menuBallCount; i++)
+    {
+        str = StringCopy(gStringVar4, GetItemName(sScreen.menuBalls[i]));
+        str = StringAppend(str, sText_Times);
+        ConvertIntToDecimalStringN(str, CountTotalItemQuantityInBag(sScreen.menuBalls[i]), STR_CONV_MODE_LEFT_ALIGN, 3);
+        AddTextPrinterParameterized(WIN_BALL_MENU, FONT_NORMAL, gStringVar4, 8, i * 16 + 1, TEXT_SKIP_DRAW, NULL);
+    }
+    PutWindowTilemap(WIN_BALL_MENU);
+    InitMenuInUpperLeftCornerNormal(WIN_BALL_MENU, sScreen.menuBallCount, sScreen.menuCursor);
+    CopyWindowToVram(WIN_BALL_MENU, COPYWIN_FULL);
+    PrintMessage(sText_ChooseBall);
+    PlaySE(SE_SELECT);
+    sScreen.state = STATE_BALL_MENU;
+}
+
+static void HandleBallMenuInput(void)
+{
+    s8 choice;
+    struct DungeonAction action = {0};
+
+    if (JOY_NEW(L_BUTTON))
+    {
+        PlaySE(SE_SELECT);
+        CloseBallMenu();
+        return;
+    }
+    choice = Menu_ProcessInput();
+    if (choice == MENU_NOTHING_CHOSEN)
+        return;
+    CloseBallMenu();
+    if (choice == MENU_B_PRESSED)
+        return;
+
+    sScreen.menuCursor = choice;
+    RemoveBagItem(sScreen.menuBalls[choice], 1);
+    PlaySE(SE_BALL_THROW);
+    action.type = DUNGEON_ACTION_THROW_BALL;
+    action.dir = gDungeon->actors[gDungeon->playerId].facing;
+    action.item = sScreen.menuBalls[choice];
+    StartTurn(&action);
+}
+
 static void HandleInput(void)
 {
     struct DungeonActor *player = &gDungeon->actors[gDungeon->playerId];
@@ -703,29 +812,7 @@ static void HandleInput(void)
     }
     if (JOY_NEW(L_BUTTON))
     {
-        u16 ball = GetBallToThrow();
-        u8 targetId;
-        if (ball == ITEM_NONE)
-        {
-            PlaySE(SE_FAILURE);
-            PrintMessage(sText_NoBalls);
-            return;
-        }
-        // Sem inimigo na casa da frente, não joga: a bola não se perde à toa.
-        if (!Dungeon_CanStep(gDungeon, player->x, player->y, player->facing)
-         || (targetId = Dungeon_GetActorAt(gDungeon, player->x + Dungeon_DirX(player->facing), player->y + Dungeon_DirY(player->facing))) == DUNGEON_MAX_ACTORS
-         || gDungeon->actors[targetId].side != DUNGEON_SIDE_ENEMY)
-        {
-            PlaySE(SE_FAILURE);
-            PrintMessage(sText_NoTarget);
-            return;
-        }
-        RemoveBagItem(ball, 1);
-        PlaySE(SE_BALL_THROW);
-        action.type = DUNGEON_ACTION_THROW_BALL;
-        action.dir = player->facing;
-        action.item = ball;
-        StartTurn(&action);
+        OpenBallMenu();
         return;
     }
     if (JOY_NEW(A_BUTTON))
@@ -900,6 +987,9 @@ static void Task_Dungeon(u8 taskId)
     case STATE_INPUT:
         HandleInput();
         break;
+    case STATE_BALL_MENU:
+        HandleBallMenuInput();
+        break;
     case STATE_ANIM_STEP:
         sScreen.timer++;
         PlaceAllActors(sScreen.timer);
@@ -1000,6 +1090,8 @@ void Dungeon_StartTestDungeon(MainCallback returnCallback)
         }
         if (!CheckBagHasItem(ITEM_POKE_BALL, 1))
             AddBagItem(ITEM_POKE_BALL, 10);
+        if (!CheckBagHasItem(ITEM_GREAT_BALL, 1))
+            AddBagItem(ITEM_GREAT_BALL, 3);
     }
     for (i = 0; i < DUNGEON_MAX_ACTORS; i++)
     {

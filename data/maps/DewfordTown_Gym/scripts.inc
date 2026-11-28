@@ -283,20 +283,16 @@ DewfordTown_Gym_EventScript_GymStatue::
 	end
 
 DewfordTown_Gym_Text_GymGuideAdvice:
-	.string "Hey, how's it going, CHAMPION-\n"
-	.string "bound {PLAYER}?\p"
-	.string "DEWFORD's GYM LEADER BRAWLY commands\n"
-	.string "FIGHTING-type POKéMON.\p"
-	.string "Going against him with NORMAL-type\n"
-	.string "POKéMON is asking for trouble.\p"
-	.string "FIGHTING POKéMON will lay a serious\n"
-	.string "smack down on NORMAL POKéMON,\l"
-	.string "so be careful!\p"
-	.string "What's worse, the GYM is as dark as\n"
-	.string "the ocean floor.\p"
-	.string "But it will get brighter after defeating\n"
-	.string "the TRAINERS in your way.\p"
-	.string "Hey, okay, go for it!$"
+	.string "E aí, {PLAYER}! Pronto para o primeiro\n"
+	.string "ginásio?\p"
+	.string "A líder de Vila Maré, IRACEMA, treina\n"
+	.string "Pokémon do tipo Voador.\p"
+	.string "Pokémon de Planta e de Inseto sofrem\n"
+	.string "contra eles. Elétrico e Pedra vão bem.\p"
+	.string "E o ginásio é escuro como o fundo do\n"
+	.string "mar. Ele clareia conforme você vence\l"
+	.string "os treinadores no caminho.\p"
+	.string "Vai lá!$"
 
 DewfordTown_Gym_Text_GymGuidePostVictory:
 	.string "Whoah! It's turned too bright in here!\p"
@@ -380,55 +376,49 @@ DewfordTown_Gym_Text_CristianPostBattle:
 	.string "Go after that BADGE!$"
 
 DewfordTown_Gym_Text_BrawlyIntro:
-	.string "I'm BRAWLY!\n"
-	.string "DEWFORD's GYM LEADER!\p"
-	.string "I've been churned in the rough waves\n"
-	.string "of these parts, and I've grown tough\l"
-	.string "in the pitch-black cave!\p"
-	.string "So you wanted to challenge me?\n"
-	.string "Let me see what you're made of!$"
+	.string "Eu sou IRACEMA, líder do ginásio\n"
+	.string "de Vila Maré!\p"
+	.string "Meus Pokémon voam com o vento do mar\n"
+	.string "desde que eu era pequena.\p"
+	.string "Quer a insígnia? Então mostre que\n"
+	.string "aguenta uma rajada!$"
 
 DewfordTown_Gym_Text_BrawlyDefeat:
-	.string "Whoah, wow! You made a much bigger\n"
-	.string "splash than I expected!\p"
-	.string "You swamped me!\p"
-	.string "Okay, you've got me.\n"
-	.string "Take this GYM BADGE!$"
+	.string "Que vento forte o seu!\n"
+	.string "Você me derrubou.\p"
+	.string "Tudo bem, você mereceu.\n"
+	.string "Leve esta insígnia!$"
 
 DewfordTown_Gym_Text_ReceivedKnuckleBadge:
-	.string "{PLAYER} received the KNUCKLE BADGE\n"
-	.string "from BRAWLY.$"
+	.string "{PLAYER} recebeu a INSÍGNIA BRISA\n"
+	.string "de IRACEMA.$"
 
 DewfordTown_Gym_Text_KnuckleBadgeInfoTakeThis:
-	.string "The KNUCKLE BADGE makes all POKéMON\n"
-	.string "up to Level 30, even those you get in\l"
-	.string "trades, obey without question.\p"
-	.string "And, you'll be able to use the HM move\n"
-	.string "FLASH outside of battle.\p"
-	.string "If you'd like, use this TECHNICAL\n"
-	.string "MACHINE, too.$"
+	.string "Com a INSÍGNIA BRISA, os Pokémon até o\n"
+	.string "nível 30 obedecem você sem reclamar.\p"
+	.string "E leve também esta MÁQUINA TÉCNICA.$"
 
 DewfordTown_Gym_Text_ExplainBulkUp:
-	.string "That TM08 contains BULK UP.\p"
-	.string "It's a move that raises both ATTACK\n"
-	.string "and DEFENSE stats.\p"
-	.string "… … … … … …$"
+	.string "Esse TM08 tem o golpe BULK UP.\p"
+	.string "Ele aumenta o Ataque e a Defesa\n"
+	.string "de quem usa.$"
 
 DewfordTown_Gym_Text_RegisteredBrawly:
-	.string "Registered GYM LEADER BRAWLY\n"
-	.string "in the POKéNAV.$"
+	.string "IRACEMA foi registrada\n"
+	.string "no POKéNAV.$"
 
 DewfordTown_Gym_Text_BrawlyPostBattle:
-	.string "I can see your talent becoming a giant\n"
-	.string "wave to cause a storm of astonishment\l"
-	.string "among TRAINERS one day!$"
+	.string "Ouvi dizer que a mineradora anda\n"
+	.string "mexendo na Serra do Fogo...\p"
+	.string "Até os Pokémon voadores estão\n"
+	.string "evitando passar por lá.$"
 
 DewfordTown_Gym_Text_GymStatue:
-	.string "DEWFORD TOWN POKéMON GYM$"
+	.string "GINÁSIO POKéMON DE VILA MARÉ$"
 
 DewfordTown_Gym_Text_GymStatueCertified:
-	.string "DEWFORD TOWN POKéMON GYM\p"
-	.string "BRAWLY'S CERTIFIED TRAINERS:\n"
+	.string "GINÁSIO POKéMON DE VILA MARÉ\p"
+	.string "TREINADORES CERTIFICADOS POR IRACEMA:\n"
 	.string "{PLAYER}$"
 
 DewfordTown_Gym_Text_BrawlyPreRematch:

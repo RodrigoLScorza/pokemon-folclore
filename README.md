@@ -22,8 +22,8 @@ Na região de Ybyrá, a Mineradora Brasa tira Pedras-Fogo da Serra do Fogo e dei
 - [x] Menu da dungeon (START): trocar Pokémon, sair ou voltar. A troca lista o time com nível e HP; o escolhido entra na mesma casa e o atual volta para a bola (se o escolhido é o parceiro, os dois trocam de papel). Gasta um turno. Menus do tamanho da lista
 - [x] Progresso na dungeon: XP pela fórmula da geração 3 (quem derrota ganha tudo, o outro em campo ganha metade), subir de nível com atributos recalculados, golpes novos do nível (aprende direto ou menu para esquecer um golpe), evolução ao sair da dungeon e mensagens de eficácia ("Super efetivo!", "Pouco efetivo.", "é imune!")
 - [x] Batalha completa na dungeon: PP (sem PP o golpe não é usado; sem PP em nada, Struggle), precisão com estágios de pontaria e esquiva, crítico (1 em 24, 1,5x), dano variável de 85% a 100%, golpes de atributo (Growl, Leer, Sand Attack, String Shot, Swords Dance...), status (veneno, queimadura, paralisia, sono) com imunidades de tipo, efeitos com chance (Poison Sting), drenar HP (Absorb, Mega Drain). PP e status voltam para o time ao sair. 31 testes
-- [ ] Vila Maré, laboratório e escolha do inicial
-- [ ] Ginásio 1
+- [x] Vila Maré (mapa de Dewford): o novo jogo começa na porta do laboratório, sem a cena do caminhão. A Profa. Jacira entrega o inicial (Squirtle, Cyndaquil ou Treecko, nível 5) e 5 Poké Balls. O guia no norte da vila leva à Trilha dos Pés Virados
+- [x] Ginásio 1 (Voador): líder Iracema com Pidgey, Taillow e Pidgeotto (níveis 12 a 15); seis criadores de aves no caminho; Insígnia Brisa. Sprite e foto da Winona por enquanto
 - [ ] Trilha dos Pés Virados (3 andares)
 
 ## Testar a dungeon

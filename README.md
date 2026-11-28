@@ -20,6 +20,7 @@ Na região de Ybyrá, a Mineradora Brasa tira Pedras-Fogo da Serra do Fogo e dei
 - [x] Tela da dungeon (`src/dungeon_screen.c`): andar desenhado com tiles próprios, sprites de mapa dos Pokémon com animação de passo, câmera seguindo o jogador, mensagens de ataque e dano, HP no topo e 3 andares de teste da Trilha dos Pés Virados
 - [x] Captura na dungeon: L abre um menu com as bolas da mochila (e a quantidade de cada); setas escolhem, A joga no Pokémon selvagem da frente, B ou L fecham. Chance pela fórmula oficial (HP, taxa de captura da espécie, Great Ball 1,5x, Ultra Ball 2x, Master Ball certa). O capturado vai para o time ou para o PC e conta na Pokédex. Sem Pokémon na frente, a bola não é jogada
 - [x] Menu da dungeon (START): trocar Pokémon, sair ou voltar. A troca lista o time com nível e HP; o escolhido entra na mesma casa e o atual volta para a bola (se o escolhido é o parceiro, os dois trocam de papel). Gasta um turno. Menus do tamanho da lista
+- [x] Progresso na dungeon: XP pela fórmula da geração 3 (quem derrota ganha tudo, o outro em campo ganha metade), subir de nível com atributos recalculados, golpes novos do nível (aprende direto ou menu para esquecer um golpe), evolução ao sair da dungeon e mensagens de eficácia ("Super efetivo!", "Pouco efetivo.", "é imune!")
 - [ ] Vila Maré, laboratório e escolha do inicial
 - [ ] Ginásio 1
 - [ ] Trilha dos Pés Virados (3 andares)

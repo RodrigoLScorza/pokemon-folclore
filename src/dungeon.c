@@ -53,6 +53,7 @@ static void AddEvent(struct Dungeon *dungeon, u8 type, u8 actor, u8 target, u16 
     event->target = target;
     event->value = value;
     event->value2 = value2;
+    event->effectiveness = DUNGEON_EFFECT_NORMAL;
 }
 
 void Dungeon_LoadFloor(struct Dungeon *dungeon, const char *const *rows, u8 height)
@@ -275,10 +276,35 @@ u32 Dungeon_CalcCatchOdds(const struct DungeonActor *target, u16 ballItem)
     return odds;
 }
 
-static void Faint(struct Dungeon *dungeon, u8 actorId)
+u8 Dungeon_GetEffectiveness(const struct DungeonActor *defender, u16 move)
+{
+    enum Type moveType = GetMoveType(move);
+    uq4_12_t modifier = UQ_4_12(1.0);
+
+    if (move == MOVE_NONE || GetMoveCategory(move) == DAMAGE_CATEGORY_STATUS)
+        return DUNGEON_EFFECT_NORMAL;
+    modifier = uq4_12_multiply(modifier, GetTypeModifier(moveType, defender->types[0]));
+    if (defender->types[1] != defender->types[0])
+        modifier = uq4_12_multiply(modifier, GetTypeModifier(moveType, defender->types[1]));
+    if (modifier == 0)
+        return DUNGEON_EFFECT_IMMUNE;
+    if (modifier > UQ_4_12(1.0))
+        return DUNGEON_EFFECT_SUPER;
+    if (modifier < UQ_4_12(1.0))
+        return DUNGEON_EFFECT_NOT_VERY;
+    return DUNGEON_EFFECT_NORMAL;
+}
+
+u32 Dungeon_CalcExpYield(const struct DungeonActor *defeated)
+{
+    u32 exp = gSpeciesInfo[defeated->species].expYield * defeated->level / 7;
+    return (exp == 0) ? 1 : exp;
+}
+
+static void Faint(struct Dungeon *dungeon, u8 actorId, u8 attackerId)
 {
     dungeon->actors[actorId].active = FALSE;
-    AddEvent(dungeon, DUNGEON_EVENT_FAINTED, actorId, actorId, 0, 0);
+    AddEvent(dungeon, DUNGEON_EVENT_FAINTED, actorId, attackerId, 0, 0);
 }
 
 static void DoMove(struct Dungeon *dungeon, u8 actorId, u8 dir)
@@ -323,9 +349,11 @@ static void DoAttack(struct Dungeon *dungeon, u8 actorId, u8 dir, u8 moveSlot)
     else
         dungeon->actors[targetId].hp -= damage;
     AddEvent(dungeon, DUNGEON_EVENT_ATTACK, actorId, targetId, damage, move);
+    if (dungeon->eventCount > 0 && dungeon->events[dungeon->eventCount - 1].type == DUNGEON_EVENT_ATTACK)
+        dungeon->events[dungeon->eventCount - 1].effectiveness = Dungeon_GetEffectiveness(&dungeon->actors[targetId], move);
 
     if (dungeon->actors[targetId].hp == 0)
-        Faint(dungeon, targetId);
+        Faint(dungeon, targetId, actorId);
 }
 
 static void DoThrowBall(struct Dungeon *dungeon, u8 actorId, u8 dir, u16 ballItem)

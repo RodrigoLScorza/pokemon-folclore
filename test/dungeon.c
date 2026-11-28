@@ -410,3 +410,45 @@ TEST("(Dungeon) Trocar pelo Pokémon do time mantém a posição e troca os dado
     EXPECT_EQ(gDungeon->actors[playerId].side, DUNGEON_SIDE_PLAYER);
     EXPECT_EQ(gDungeon->playerId, playerId);
 }
+
+TEST("(Dungeon) O ataque registra a eficácia do tipo")
+{
+    struct DungeonActor player = MakeActor(DUNGEON_SIDE_PLAYER, 1, 1, TYPE_WATER, MOVE_WATER_GUN);
+    struct DungeonActor fire = MakeActor(DUNGEON_SIDE_ENEMY, 2, 1, TYPE_FIRE, MOVE_EMBER);
+    struct DungeonActor grass = MakeActor(DUNGEON_SIDE_ENEMY, 2, 1, TYPE_GRASS, MOVE_TACKLE);
+    struct DungeonActor ghost = MakeActor(DUNGEON_SIDE_ENEMY, 2, 1, TYPE_GHOST, MOVE_TACKLE);
+    struct DungeonAction action = Attack(DUNGEON_DIR_EAST);
+
+    EXPECT_EQ(Dungeon_GetEffectiveness(&fire, MOVE_WATER_GUN), DUNGEON_EFFECT_SUPER);
+    EXPECT_EQ(Dungeon_GetEffectiveness(&grass, MOVE_WATER_GUN), DUNGEON_EFFECT_NOT_VERY);
+    EXPECT_EQ(Dungeon_GetEffectiveness(&ghost, MOVE_TACKLE), DUNGEON_EFFECT_IMMUNE);
+    EXPECT_EQ(Dungeon_GetEffectiveness(&ghost, MOVE_GROWL), DUNGEON_EFFECT_NORMAL);
+
+    LoadRoom();
+    Dungeon_AddActor(gDungeon, &player);
+    Dungeon_AddActor(gDungeon, &fire);
+    Dungeon_DoTurn(gDungeon, &action);
+    EXPECT_EQ(gDungeon->events[0].type, DUNGEON_EVENT_ATTACK);
+    EXPECT_EQ(gDungeon->events[0].effectiveness, DUNGEON_EFFECT_SUPER);
+}
+
+TEST("(Dungeon) O nocaute registra quem derrotou, e o XP segue a fórmula")
+{
+    struct DungeonActor player = MakeActor(DUNGEON_SIDE_PLAYER, 1, 1, TYPE_NORMAL, MOVE_TACKLE);
+    struct DungeonActor enemy = MakeActor(DUNGEON_SIDE_ENEMY, 2, 1, TYPE_BUG, MOVE_GROWL);
+    struct DungeonAction action = Attack(DUNGEON_DIR_EAST);
+    u8 playerId, enemyId;
+
+    ASSUME(gSpeciesInfo[SPECIES_CATERPIE].expYield == 39);
+    LoadRoom();
+    enemy.species = SPECIES_CATERPIE;
+    enemy.level = 3;
+    enemy.hp = 1;
+    playerId = Dungeon_AddActor(gDungeon, &player);
+    enemyId = Dungeon_AddActor(gDungeon, &enemy);
+    Dungeon_DoTurn(gDungeon, &action);
+    EXPECT_EQ(gDungeon->events[1].type, DUNGEON_EVENT_FAINTED);
+    EXPECT_EQ(gDungeon->events[1].actor, enemyId);
+    EXPECT_EQ(gDungeon->events[1].target, playerId);
+    EXPECT_EQ(Dungeon_CalcExpYield(&gDungeon->actors[enemyId]), 16); // 39 * 3 / 7
+}

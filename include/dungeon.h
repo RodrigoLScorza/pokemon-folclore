@@ -84,18 +84,27 @@ enum DungeonEventType
     DUNGEON_EVENT_BLOCKED,     // actor tentou andar e não conseguiu
     DUNGEON_EVENT_ATTACK,      // actor usou o golpe value2 em target, causando value de dano
     DUNGEON_EVENT_MISSED,      // actor atacou uma casa vazia
-    DUNGEON_EVENT_FAINTED,     // actor foi nocauteado
+    DUNGEON_EVENT_FAINTED,     // actor foi nocauteado por target
     DUNGEON_EVENT_STAIRS,      // o jogador chegou à escada
     DUNGEON_EVENT_CAUGHT,      // actor capturou target com a bola value2 (target sai do grid, mas os dados ficam)
     DUNGEON_EVENT_BALL_FAILED, // target escapou da bola value2
     DUNGEON_EVENT_BALL_MISSED, // a bola value2 caiu numa casa sem inimigo
 };
 
+enum DungeonEffectiveness
+{
+    DUNGEON_EFFECT_NORMAL,
+    DUNGEON_EFFECT_SUPER,      // mais de 1x
+    DUNGEON_EFFECT_NOT_VERY,   // menos de 1x
+    DUNGEON_EFFECT_IMMUNE,     // 0x
+};
+
 struct DungeonEvent
 {
-    u8 type;        // enum DungeonEventType
+    u8 type;          // enum DungeonEventType
     u8 actor;
     u8 target;
+    u8 effectiveness; // enum DungeonEffectiveness, só para ATTACK
     u16 value;
     u16 value2;
 };
@@ -150,6 +159,13 @@ u8 Dungeon_GetTile(const struct Dungeon *dungeon, s8 x, s8 y);
 u8 Dungeon_GetActorAt(const struct Dungeon *dungeon, s8 x, s8 y);  // DUNGEON_MAX_ACTORS se vazio
 bool32 Dungeon_CanStep(const struct Dungeon *dungeon, s8 x, s8 y, u8 dir);
 u32 Dungeon_CalcDamage(const struct DungeonActor *attacker, const struct DungeonActor *defender, u16 move);
+
+// Eficácia do tipo do golpe contra os tipos do alvo (golpes de status contam como normal).
+u8 Dungeon_GetEffectiveness(const struct DungeonActor *defender, u16 move);
+
+// XP por derrotar este Pokémon selvagem, pela fórmula da geração 3: XP base da espécie
+// vezes o nível, dividido por 7 (mínimo 1).
+u32 Dungeon_CalcExpYield(const struct DungeonActor *defeated);
 
 // Chance de captura de 0 a 255 (255 = certa), pela fórmula oficial: quanto menos HP
 // e maior a taxa de captura da espécie, maior a chance. Great Ball 1,5x, Ultra Ball 2x,

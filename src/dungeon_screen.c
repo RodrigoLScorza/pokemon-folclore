@@ -1,8 +1,10 @@
 #include "global.h"
+#include "battle.h"
 #include "bg.h"
 #include "dungeon.h"
 #include "dungeon_screen.h"
 #include "event_object_movement.h"
+#include "evolution_scene.h"
 #include "gpu_regs.h"
 #include "item.h"
 #include "pokeball.h"
@@ -64,6 +66,8 @@ enum
     STATE_DUNGEON_MENU,
     STATE_PARTY_MENU,
     STATE_SWAP_WAIT,
+    STATE_EXP,
+    STATE_LEARN_MENU,
     STATE_ANIM_STEP,
     STATE_EVENTS,
     STATE_WAIT_MESSAGE,
@@ -113,6 +117,20 @@ struct DungeonScreen
     u8 menuSlots[PARTY_SIZE];
     u8 menuSlotCount;
     u8 menuWindowId;
+    u8 afterWait;                         // estado depois de STATE_WAIT_MESSAGE
+    u16 expQueue[DUNGEON_MAX_ACTORS];     // XP a entregar para cada ator do time
+    u8 expActor;
+    u8 expStep;
+    bool8 learnFirst;
+    u8 leveledUpMask;                     // espaços do time que subiram de nível (para evoluir ao sair)
+    u16 moveToLearn;
+};
+
+enum
+{
+    EXP_STEP_PICK,
+    EXP_STEP_LEVEL,
+    EXP_STEP_LEARN,
 };
 
 EWRAM_DATA static struct DungeonScreen sScreen = {0};
@@ -238,6 +256,19 @@ static const u8 sText_Go[] = _("!\nVai, ");
 static const u8 sText_NowControl[] = _("Agora você controla ");
 static const u8 sText_Level[] = _(" Nv");
 static const u8 sText_Partner[] = _("  parceiro");
+static const u8 sText_Super[] = _("Super efetivo! ");
+static const u8 sText_NotVery[] = _("Pouco efetivo. ");
+static const u8 sText_Immune[] = _(" é imune!");
+static const u8 sText_Gained[] = _(" ganhou ");
+static const u8 sText_ExpDot[] = _(" de XP.");
+static const u8 sText_GrewTo[] = _(" subiu para o nível ");
+static const u8 sText_Learned[] = _(" aprendeu ");
+static const u8 sText_WantsLearn[] = _(" quer aprender ");
+static const u8 sText_ForgetWhich[] = _("!\nEsquecer qual golpe?");
+static const u8 sText_Forgot[] = _(" esqueceu ");
+static const u8 sText_AndLearned[] = _("\ne aprendeu ");
+static const u8 sText_StayedWithout[] = _(" ficou sem ");
+static const u8 sText_KeepMoves[] = _("Manter golpes");
 static const u8 sText_Welcome[] = _("Trilha dos Pés Virados\nA: atacar  R: golpe  L: bola");
 
 // ---------------------------------------------------------------------------
@@ -524,12 +555,24 @@ static void PrintAttackMessage(const struct DungeonEvent *event)
     {
         str = StringAppend(str, sText_Exclaim);
         str = StringAppend(str, sText_NewLine);
-        StringAppend(str, sText_NoEffect);
+        if (event->effectiveness == DUNGEON_EFFECT_IMMUNE)
+        {
+            str = StringAppend(str, GetSpeciesName(gDungeon->actors[event->target].species));
+            StringAppend(str, sText_Immune);
+        }
+        else
+        {
+            StringAppend(str, sText_NoEffect);
+        }
     }
     else
     {
         str = StringAppend(str, sText_Exclaim);
         str = StringAppend(str, sText_NewLine);
+        if (event->effectiveness == DUNGEON_EFFECT_SUPER)
+            str = StringAppend(str, sText_Super);
+        else if (event->effectiveness == DUNGEON_EFFECT_NOT_VERY)
+            str = StringAppend(str, sText_NotVery);
         str = StringAppend(str, GetSpeciesName(gDungeon->actors[event->target].species));
         str = StringAppend(str, sText_Lost);
         str = ConvertIntToDecimalStringN(str, event->value, STR_CONV_MODE_LEFT_ALIGN, 3);
@@ -1112,6 +1155,237 @@ static void GiveCaughtMon(const struct DungeonEvent *event)
     PrintMessage(gStringVar4);
 }
 
+// ---------------------------------------------------------------------------
+// XP, nível e golpes novos
+
+// Quem derrotou ganha o XP inteiro; os outros do time em campo ganham metade.
+static bool32 QueueExpForDefeat(const struct DungeonEvent *event)
+{
+    const struct DungeonActor *defeated = &gDungeon->actors[event->actor];
+    u32 i, exp;
+    bool32 queued = FALSE;
+
+    if (defeated->side != DUNGEON_SIDE_ENEMY)
+        return FALSE;
+    exp = Dungeon_CalcExpYield(defeated);
+    for (i = 0; i < DUNGEON_MAX_ACTORS; i++)
+    {
+        const struct DungeonActor *actor = &gDungeon->actors[i];
+        u32 share;
+        if (!actor->active || actor->side == DUNGEON_SIDE_ENEMY || sScreen.partySlot[i] >= PARTY_SIZE)
+            continue;
+        share = (i == event->target) ? exp : exp / 2;
+        if (share == 0)
+            share = 1;
+        sScreen.expQueue[i] += share;
+        queued = TRUE;
+    }
+    return queued;
+}
+
+static struct Pokemon *GetActorMon(u8 actorId)
+{
+    return &gParties[B_TRAINER_PLAYER][sScreen.partySlot[actorId]];
+}
+
+static void RefreshActorFromParty(u8 actorId)
+{
+    Dungeon_ReplaceActorFromMon(gDungeon, actorId, GetActorMon(actorId));
+    if (actorId == gDungeon->playerId)
+    {
+        sScreen.shownHp = gDungeon->actors[actorId].hp;
+        if (gDungeon->actors[actorId].moves[sScreen.moveSlot] == MOVE_NONE)
+            sScreen.moveSlot = 0;
+    }
+}
+
+static void WaitThen(u8 frames, u8 nextState)
+{
+    sScreen.timer = frames;
+    sScreen.afterWait = nextState;
+    sScreen.state = STATE_WAIT_MESSAGE;
+}
+
+static void OpenLearnMenu(void)
+{
+    struct Pokemon *mon = GetActorMon(sScreen.expActor);
+    u8 windowId = OpenMenuWindow(17, 12, MAX_MON_MOVES + 1);
+    u8 *str;
+    u32 i;
+
+    for (i = 0; i < MAX_MON_MOVES; i++)
+        AddTextPrinterParameterized(windowId, FONT_NORMAL, GetMoveName(GetMonData(mon, MON_DATA_MOVE1 + i)), 8, i * 16 + 1, TEXT_SKIP_DRAW, NULL);
+    AddTextPrinterParameterized(windowId, FONT_NORMAL, sText_KeepMoves, 8, MAX_MON_MOVES * 16 + 1, TEXT_SKIP_DRAW, NULL);
+    InitMenuInUpperLeftCornerNormal(windowId, MAX_MON_MOVES + 1, 0);
+    CopyWindowToVram(windowId, COPYWIN_FULL);
+
+    str = StringCopy(gStringVar4, GetSpeciesName(GetMonData(mon, MON_DATA_SPECIES)));
+    str = StringAppend(str, sText_WantsLearn);
+    str = StringAppend(str, GetMoveName(sScreen.moveToLearn));
+    StringAppend(str, sText_ForgetWhich);
+    PrintMessage(gStringVar4);
+    sScreen.state = STATE_LEARN_MENU;
+}
+
+static void HandleLearnMenuInput(void)
+{
+    struct Pokemon *mon = GetActorMon(sScreen.expActor);
+    const u8 *name = GetSpeciesName(GetMonData(mon, MON_DATA_SPECIES));
+    s8 choice = Menu_ProcessInput();
+    u8 *str;
+
+    if (choice == MENU_NOTHING_CHOSEN)
+        return;
+    CloseMenuWindow();
+    if (choice >= 0 && choice < MAX_MON_MOVES)
+    {
+        u16 oldMove = GetMonData(mon, MON_DATA_MOVE1 + choice);
+        SetMonMoveSlot(mon, sScreen.moveToLearn, choice);
+        RefreshActorFromParty(sScreen.expActor);
+        str = StringCopy(gStringVar4, name);
+        str = StringAppend(str, sText_Forgot);
+        str = StringAppend(str, GetMoveName(oldMove));
+        str = StringAppend(str, sText_AndLearned);
+        str = StringAppend(str, GetMoveName(sScreen.moveToLearn));
+        StringAppend(str, sText_Exclaim);
+        PlaySE(SE_SUCCESS);
+    }
+    else
+    {
+        str = StringCopy(gStringVar4, name);
+        str = StringAppend(str, sText_StayedWithout);
+        str = StringAppend(str, GetMoveName(sScreen.moveToLearn));
+        StringAppend(str, sText_Exclaim);
+    }
+    PrintMessage(gStringVar4);
+    PrintStatus();
+    sScreen.expStep = EXP_STEP_LEARN;
+    WaitThen(40, STATE_EXP);
+}
+
+// Entrega o XP da fila, um ator de cada vez: mensagem de XP, cada nível ganho
+// e os golpes daquele nível (aprende direto ou pergunta qual esquecer).
+static void ProcessExp(void)
+{
+    struct Pokemon *mon;
+    u8 *str;
+
+    switch (sScreen.expStep)
+    {
+    case EXP_STEP_PICK:
+    {
+        u32 i, exp;
+        u16 hp;
+
+        for (i = sScreen.expActor; i < DUNGEON_MAX_ACTORS; i++)
+        {
+            if (sScreen.expQueue[i] > 0 && gDungeon->actors[i].active)
+                break;
+            sScreen.expQueue[i] = 0;
+        }
+        if (i >= DUNGEON_MAX_ACTORS)
+        {
+            sScreen.state = STATE_EVENTS;
+            return;
+        }
+        sScreen.expActor = i;
+        mon = GetActorMon(i);
+        hp = gDungeon->actors[i].hp;
+        SetMonData(mon, MON_DATA_HP, &hp);
+        exp = GetMonData(mon, MON_DATA_EXP) + sScreen.expQueue[i];
+        SetMonData(mon, MON_DATA_EXP, &exp);
+
+        str = StringCopy(gStringVar4, GetSpeciesName(gDungeon->actors[i].species));
+        str = StringAppend(str, sText_Gained);
+        str = ConvertIntToDecimalStringN(str, sScreen.expQueue[i], STR_CONV_MODE_LEFT_ALIGN, 5);
+        StringAppend(str, sText_ExpDot);
+        PrintMessage(gStringVar4);
+        sScreen.expQueue[i] = 0;
+        sScreen.expStep = EXP_STEP_LEVEL;
+        WaitThen(30, STATE_EXP);
+        break;
+    }
+    case EXP_STEP_LEVEL:
+        mon = GetActorMon(sScreen.expActor);
+        if (!TryIncrementMonLevel(mon))
+        {
+            sScreen.expStep = EXP_STEP_PICK;
+            break;
+        }
+        CalculateMonStats(mon);
+        sScreen.leveledUpMask |= 1u << sScreen.partySlot[sScreen.expActor];
+        RefreshActorFromParty(sScreen.expActor);
+        PrintStatus();
+        str = StringCopy(gStringVar4, GetSpeciesName(GetMonData(mon, MON_DATA_SPECIES)));
+        str = StringAppend(str, sText_GrewTo);
+        str = ConvertIntToDecimalStringN(str, GetMonData(mon, MON_DATA_LEVEL), STR_CONV_MODE_LEFT_ALIGN, 3);
+        StringAppend(str, sText_Exclaim);
+        PrintMessage(gStringVar4);
+        PlayFanfare(MUS_LEVEL_UP);
+        sScreen.learnFirst = TRUE;
+        sScreen.expStep = EXP_STEP_LEARN;
+        WaitThen(60, STATE_EXP);
+        break;
+    case EXP_STEP_LEARN:
+    {
+        u32 result;
+
+        mon = GetActorMon(sScreen.expActor);
+        result = MonTryLearningNewMove(mon, sScreen.learnFirst);
+        sScreen.learnFirst = FALSE;
+        if (result == MOVE_NONE)
+        {
+            sScreen.expStep = EXP_STEP_LEVEL;
+        }
+        else if (result == MON_HAS_MAX_MOVES)
+        {
+            sScreen.moveToLearn = gMoveToLearn;
+            OpenLearnMenu();
+        }
+        else if (result != MON_ALREADY_KNOWS_MOVE)
+        {
+            RefreshActorFromParty(sScreen.expActor);
+            PrintStatus();
+            str = StringCopy(gStringVar4, GetSpeciesName(GetMonData(mon, MON_DATA_SPECIES)));
+            str = StringAppend(str, sText_Learned);
+            str = StringAppend(str, GetMoveName(result));
+            StringAppend(str, sText_Exclaim);
+            PrintMessage(gStringVar4);
+            PlaySE(SE_SUCCESS);
+            WaitThen(40, STATE_EXP);
+        }
+        break;
+    }
+    }
+}
+
+// Ao sair da dungeon, evolui (um por vez) quem subiu de nível e pode evoluir.
+static void CB2_DungeonEvolutions(void)
+{
+    u32 i;
+
+    for (i = 0; i < PARTY_SIZE; i++)
+    {
+        struct Pokemon *mon = &gParties[B_TRAINER_PLAYER][i];
+        bool32 canStopEvo = TRUE;
+        enum Species target;
+
+        if (!(sScreen.leveledUpMask & (1u << i)))
+            continue;
+        sScreen.leveledUpMask &= ~(1u << i);
+        target = GetEvolutionTargetSpecies(mon, EVO_MODE_NORMAL, ITEM_NONE, NULL, &canStopEvo, CHECK_EVO);
+        if (target != SPECIES_NONE)
+        {
+            GetEvolutionTargetSpecies(mon, EVO_MODE_NORMAL, ITEM_NONE, NULL, &canStopEvo, DO_EVO);
+            gCB2_AfterEvolution = CB2_DungeonEvolutions;
+            BeginEvolutionScene(mon, target, canStopEvo, i);
+            return;
+        }
+    }
+    SetMainCallback2(sScreen.returnCallback);
+}
+
+
 static void ProcessNextEvent(void)
 {
     const struct DungeonEvent *event;
@@ -1123,6 +1397,7 @@ static void ProcessNextEvent(void)
     }
     event = &gDungeon->events[sScreen.eventIndex++];
     sScreen.flashActor = DUNGEON_MAX_ACTORS;
+    sScreen.afterWait = STATE_EVENTS;
     switch (event->type)
     {
     case DUNGEON_EVENT_ATTACK:
@@ -1157,6 +1432,12 @@ static void ProcessNextEvent(void)
         {
             DestroySprite(&gSprites[sScreen.spriteIds[event->actor]]);
             sScreen.spriteIds[event->actor] = SPRITE_NONE;
+        }
+        if (QueueExpForDefeat(event))
+        {
+            sScreen.expActor = 0;
+            sScreen.expStep = EXP_STEP_PICK;
+            sScreen.afterWait = STATE_EXP;
         }
         sScreen.timer = 24;
         sScreen.state = STATE_WAIT_MESSAGE;
@@ -1220,6 +1501,12 @@ static void Task_Dungeon(u8 taskId)
     case STATE_PARTY_MENU:
         HandlePartyMenuInput();
         break;
+    case STATE_EXP:
+        ProcessExp();
+        break;
+    case STATE_LEARN_MENU:
+        HandleLearnMenuInput();
+        break;
     case STATE_SWAP_WAIT:
         // A troca gasta um turno: depois da mensagem, os outros agem.
         if (sScreen.timer > 0)
@@ -1251,7 +1538,7 @@ static void Task_Dungeon(u8 taskId)
         FlashActor();
         if (sScreen.timer == 0)
         {
-            sScreen.state = STATE_EVENTS;
+            sScreen.state = sScreen.afterWait;
             break;
         }
         sScreen.timer--;
@@ -1308,7 +1595,7 @@ static void Task_Dungeon(u8 taskId)
             DestroyActorSprites();
             FreeAllWindowBuffers();
             DestroyTask(taskId);
-            SetMainCallback2(sScreen.returnCallback);
+            SetMainCallback2(CB2_DungeonEvolutions);
         }
         break;
     }
@@ -1320,13 +1607,21 @@ void Dungeon_StartTestDungeon(MainCallback returnCallback)
 
     sScreen.returnCallback = returnCallback;
     sScreen.menuWindowId = WINDOW_NONE;
+    sScreen.leveledUpMask = 0;
+    for (i = 0; i < DUNGEON_MAX_ACTORS; i++)
+        sScreen.expQueue[i] = 0;
     if (FOLCLORE_BOOT_INTO_TEST_DUNGEON)
     {
         // Ligado direto na dungeon, o jogo ainda não tem time nem mochila.
         if (GetMonData(&gParties[B_TRAINER_PLAYER][0], MON_DATA_SPECIES) == SPECIES_NONE)
         {
             struct Pokemon *mon = AllocZeroed(sizeof(struct Pokemon));
-            CreateRandomMon(mon, SPECIES_TREECKO, 5);
+            u32 exp;
+            // Nível 8, a poucos pontos do 9 (quando aprende Mega Drain com 4 golpes já
+            // conhecidos): serve para testar subir de nível e o menu de esquecer golpe.
+            CreateRandomMon(mon, SPECIES_TREECKO, 8);
+            exp = gExperienceTables[gSpeciesInfo[SPECIES_TREECKO].growthRate][9] - 5;
+            SetMonData(mon, MON_DATA_EXP, &exp);
             GiveCapturedMonToPlayer(mon);
             CalculatePlayerPartyCount();
             Free(mon);

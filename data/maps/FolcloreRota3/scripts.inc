@@ -51,3 +51,23 @@ FolcloreRota3_Text_Menino:
 FolcloreRota3_Text_Placa:
 	.string "ROTA 3\n"
 	.string "Sul: VILA MARÉ$"
+@ --- pós-jogo ---
+FolcloreRota3_EventScript_Barqueiro::
+	lock
+	faceplayer
+	msgbox FolcloreRota3_Text_Barqueiro, MSGBOX_YESNO
+	goto_if_eq VAR_RESULT, NO, FolcloreRota3_EventScript_BarqueiroNao
+	closemessage
+	warp MAP_FOLCLORE_ILHA_GRANDE, 14, 19
+	waitstate
+	release
+	end
+
+FolcloreRota3_EventScript_BarqueiroNao::
+	release
+	end
+
+FolcloreRota3_Text_Barqueiro:
+	.string "Quer ir pra ILHA GRANDE? Lá\n"
+	.string "tem praia, mergulho e Pokémon\l"
+	.string "de água raros!$"

@@ -549,6 +549,7 @@ def usina():
     m = Map(w, h)
     m.b = L.paint(mask, w, h, seed=3, deny={0x22F, 0x2D7, 0x23E, 0x23F})
     m.set(14, 2, USINA_EXIT); m.set(15, 2, USINA_EXIT)
+    m.set(8, 15, USINA_EXIT)        # escada escondida para o Laboratório Abandonado
     return m
 
 
@@ -560,6 +561,7 @@ def rota_9():
     # vale com neblina: a trilha se divide e volta a se juntar
     m.path(14, 30, 2, 10); m.path(6, 30, 10, 2); m.path(18, 30, 4, 2); m.path(6, 18, 2, 14); m.path(20, 18, 2, 14)
     m.path(6, 18, 16, 2); m.path(14, 0, 2, 20)
+    m.clear_trees(0, 24, 6, 2); m.path(0, 24, 6, 2)      # desvio para a Lagoa Escura
     m.paths_now()
     m.forest(9, 21, 10, 8); m.forest(4, 4, 8, 10); m.forest(17, 6, 7, 9)
     m.rect(8, 32, 14, 5, TALL); m.rect(4, 20, 2, 10, TALL); m.rect(22, 20, 2, 10, TALL); m.rect(12, 3, 2, 12, TALL)
@@ -909,6 +911,64 @@ def liga():
             if x != 5:
                 coluna(x, y)
     m.stamp(GYMRB, 5, 19, 2, 1, 5, 39)
+    return m
+
+
+# Pendências e pós-jogo ------------------------------------------------------------
+@build('LAYOUT_FOLCLORE_GINASIO_IPE', 'FolcloreGinasioIpe', 'gTileset_Building', 'gTileset_RustboroGym')
+def ginasio_ipe():
+    m = Map(11, 18, fill=W(0x201))
+    m.stamp(GYMRB, 0, 0, 11, 4, 0, 0)
+    for y in range(4, 18):
+        m.set(0, y, W(0x216))
+
+    def coluna(x, y):
+        m.stamp(GYMRB, 2, 17, 1, 2, x, y)
+    # colunas como penas: duas fileiras abertas nas pontas
+    for x in range(1, 9): coluna(x, 13)
+    for x in range(3, 11): coluna(x, 8)
+    m.stamp(GYMRB, 5, 19, 2, 1, 5, 17)
+    return m
+
+
+@build('LAYOUT_FOLCLORE_LAGOA_ESCURA', 'FolcloreLagoaEscura', 'gTileset_General', 'gTileset_Fallarbor')
+def lagoa_escura():
+    m = Map(28, 24)
+    m.forest(0, 0, 28, 2); m.forest(0, 22, 28, 2); m.forest(0, 0, 2, 24); m.forest(26, 0, 2, 24)
+    m.clear_trees(26, 10, 2, 2)
+    m.path(16, 10, 12, 2); m.path(16, 4, 2, 16); m.path(4, 18, 14, 2); m.path(4, 4, 14, 2)
+    m.paths_now()
+    m.rect(5, 7, 9, 9, 0x1170)          # a lagoa escura
+    m.rect(19, 3, 6, 6, TALL); m.rect(19, 13, 6, 7, TALL); m.rect(2, 2, 2, 20, TALL)
+    m.set(18, 12, SIGN)
+    return m.finish()
+
+
+@build('LAYOUT_FOLCLORE_ILHA_GRANDE', 'FolcloreIlhaGrande', 'gTileset_General', 'gTileset_Dewford')
+def ilha_grande():
+    m = Map(30, 26, fill=SAND)
+    m.rect(0, 0, 30, 3, 0x1170); m.rect(0, 23, 30, 3, 0x1170); m.rect(0, 0, 3, 26, 0x1170); m.rect(27, 0, 3, 26, 0x1170)
+    praia_arvores(m, 5, 4, 6, 4); praia_arvores(m, 19, 5, 6, 5); praia_arvores(m, 8, 15, 4, 5)
+    m.rect(14, 10, 4, 4, TALL); m.rect(20, 15, 5, 5, TALL); m.rect(4, 10, 4, 4, TALL)
+    return m
+
+
+@build('LAYOUT_FOLCLORE_ILHA_SACI', 'FolcloreIlhaSaci', 'gTileset_General', 'gTileset_Petalburg')
+def ilha_saci():
+    m = Map(30, 26)
+    m.rect(0, 0, 30, 2, 0x1170); m.rect(0, 24, 30, 2, 0x1170); m.rect(0, 0, 2, 26, 0x1170); m.rect(28, 0, 2, 26, 0x1170)
+    m.path(14, 4, 2, 19); m.path(5, 12, 20, 2)
+    m.paths_now()
+    m.forest(3, 3, 9, 7); m.forest(18, 3, 9, 7); m.forest(3, 16, 8, 6); m.forest(19, 16, 8, 6)
+    m.rect(11, 15, 3, 7, TALL); m.rect(16, 15, 3, 7, TALL); m.rect(3, 10, 2, 2, TALL)
+    return m.finish()
+
+
+@build('LAYOUT_FOLCLORE_LABORATORIO', 'FolcloreLaboratorio', 'gTileset_General', 'gTileset_BikeShop')
+def laboratorio():
+    rooms = [(3, 2, 6, 5), (3, 7, 3, 10), (3, 15, 24, 4), (22, 2, 5, 13), (12, 6, 10, 4), (12, 10, 3, 5)]
+    m = cave_from_rooms(30, 22, rooms, [NM], {0x22F, 0x2D7, 0x23E, 0x23F}, 11)
+    m.set(5, 2, USINA_EXIT); m.set(6, 2, USINA_EXIT)
     return m
 
 

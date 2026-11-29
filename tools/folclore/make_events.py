@@ -160,7 +160,7 @@ add(mapjson('FolcloreCidadeIpe', IPE, 'LAYOUT_FOLCLORE_CIDADE_IPE', 'MUS_RUSTBOR
              obj('OBJ_EVENT_GFX_OLD_WOMAN', 20, 22, 'FolcloreCidadeIpe_EventScript_Contadora', move='MOVEMENT_TYPE_FACE_UP'),
              obj('OBJ_EVENT_GFX_BOY_2', 25, 14, 'FolcloreCidadeIpe_EventScript_Fa', move='MOVEMENT_TYPE_FACE_UP')],
             [warp(16, 11, SC, 0), warp(17, 11, SC, 1), warp(7, 11, PC, 0), warp(7, 18, MART, 0),
-             warp(27, 12, 'MAP_DEWFORD_TOWN_GYM', 0)],
+             warp(27, 12, 'MAP_FOLCLORE_CIDADE_IPE_GYM', 0)],
             [sign(15, 25, 'FolcloreCidadeIpe_EventScript_Placa'), sign(23, 12, 'FolcloreCidadeIpe_EventScript_PlacaGinasio'),
              sign(8, 24, 'FolcloreCidadeIpe_EventScript_PortaFechada'), sign(26, 23, 'FolcloreCidadeIpe_EventScript_PortaFechada')],
             conns=[conn(R1, 'down', 4), conn(R2, 'right', 6)],
@@ -622,8 +622,113 @@ add(mapjson('FolcloreLiga', LIGA, 'LAYOUT_FOLCLORE_LIGA', 'MUS_VICTORY_ROAD', 'M
              obj('OBJ_EVENT_GFX_LASS', 5, 2, 'FolcloreLiga_EventScript_Campea', move='MOVEMENT_TYPE_FACE_DOWN')],
             [warp(5, 39, PLAN, 0), warp(6, 39, PLAN, 0)], [], running=False))
 
+# Pendências e pós-jogo ------------------------------------------------------------
+LAGOA = 'MAP_FOLCLORE_LAGOA_ESCURA'
+ILHAG = 'MAP_FOLCLORE_ILHA_GRANDE'
+ILHAS = 'MAP_FOLCLORE_ILHA_SACI'
+LAB = 'MAP_FOLCLORE_LABORATORIO'
+GYM1 = 'MAP_FOLCLORE_CIDADE_IPE_GYM'
+
+add(mapjson('FolcloreCidadeIpe_Gym', GYM1, 'LAYOUT_FOLCLORE_GINASIO_IPE', 'MUS_GYM', 'MAPSEC_RUSTBORO_CITY', 'MAP_TYPE_INDOOR',
+            [obj('OBJ_EVENT_GFX_WOMAN_5', 5, 2, 'FolcloreCidadeIpe_Gym_EventScript_Lider'),
+             trainer('OBJ_EVENT_GFX_BUG_CATCHER', 9, 15, 'FolcloreCidadeIpe_Gym_EventScript_Bia', 'MOVEMENT_TYPE_FACE_LEFT', 4),
+             trainer('OBJ_EVENT_GFX_YOUNGSTER', 2, 11, 'FolcloreCidadeIpe_Gym_EventScript_Joca', 'MOVEMENT_TYPE_FACE_RIGHT', 5),
+             trainer('OBJ_EVENT_GFX_BUG_CATCHER', 8, 6, 'FolcloreCidadeIpe_Gym_EventScript_Beto', 'MOVEMENT_TYPE_FACE_LEFT', 5),
+             obj('OBJ_EVENT_GFX_MAN_2', 7, 16, 'FolcloreCidadeIpe_Gym_EventScript_Guia', move='MOVEMENT_TYPE_FACE_DOWN')],
+            [warp(5, 17, IPE, 4), warp(6, 17, IPE, 4)], running=False))
+
+add(mapjson('FolcloreLagoaEscura', LAGOA, 'LAYOUT_FOLCLORE_LAGOA_ESCURA', 'MUS_ROUTE120', 'MAPSEC_ROUTE_120', 'MAP_TYPE_ROUTE',
+            [obj('OBJ_EVENT_GFX_OLD_MAN', 18, 6, 'FolcloreLagoaEscura_EventScript_Contador', move='MOVEMENT_TYPE_FACE_LEFT'),
+             trainer('OBJ_EVENT_GFX_HEX_MANIAC', 6, 18, 'FolcloreLagoaEscura_EventScript_Bruxa', 'MOVEMENT_TYPE_FACE_RIGHT', 4)],
+            [], [sign(18, 12, 'FolcloreLagoaEscura_EventScript_Placa')],
+            conns=[conn(R9, 'right', -14)], weather='WEATHER_FOG_HORIZONTAL'))
+
+add(mapjson('FolcloreIlhaGrande', ILHAG, 'LAYOUT_FOLCLORE_ILHA_GRANDE', 'MUS_ROUTE104', 'MAPSEC_ROUTE_131', 'MAP_TYPE_ROUTE',
+            [obj('OBJ_EVENT_GFX_SAILOR', 14, 20, 'FolcloreIlhaGrande_EventScript_Barqueiro', move='MOVEMENT_TYPE_FACE_UP'),
+             trainer('OBJ_EVENT_GFX_SWIMMER_M', 22, 12, 'FolcloreIlhaGrande_EventScript_Mergulhador', 'MOVEMENT_TYPE_FACE_LEFT', 4),
+             trainer('OBJ_EVENT_GFX_PICNICKER', 6, 18, 'FolcloreIlhaGrande_EventScript_Banhista', 'MOVEMENT_TYPE_FACE_RIGHT', 4)],
+            [], []))
+
+add(mapjson('FolcloreIlhaSaci', ILHAS, 'LAYOUT_FOLCLORE_ILHA_SACI', 'MUS_ROUTE119', 'MAPSEC_ROUTE_131', 'MAP_TYPE_ROUTE',
+            [obj('OBJ_EVENT_GFX_SAILOR', 14, 22, 'FolcloreIlhaSaci_EventScript_Barqueiro', move='MOVEMENT_TYPE_FACE_UP'),
+             obj('OBJ_EVENT_GFX_NINJA_BOY', 7, 13, 'FolcloreIlhaSaci_EventScript_Menino', move='MOVEMENT_TYPE_WANDER_AROUND', rx=2, ry=1)],
+            [], []))
+
+add(mapjson('FolcloreLaboratorio', LAB, 'LAYOUT_FOLCLORE_LABORATORIO', 'MUS_ABANDONED_SHIP', 'MAPSEC_NEW_MAUVILLE', 'MAP_TYPE_INDOOR',
+            [obj('OBJ_EVENT_GFX_SCIENTIST_1', 4, 5, 'FolcloreLaboratorio_EventScript_Pesquisador', move='MOVEMENT_TYPE_FACE_DOWN')],
+            [warp(5, 2, USINA, 2), warp(6, 2, USINA, 2)],
+            [sign(4, 10, 'FolcloreLaboratorio_EventScript_Diario1'), sign(13, 7, 'FolcloreLaboratorio_EventScript_Diario2'),
+             sign(20, 16, 'FolcloreLaboratorio_EventScript_Diario3'), sign(23, 8, 'FolcloreLaboratorio_EventScript_Diario4')]))
+
+# (mapa, x, y, grupo): altares das Lendas de Pindorama; a posição é ajustada para a casa
+# livre mais próxima (fora das trilhas) quando o lugar pedido estiver ocupado.
+ALTARES = [('FolcloreRota2', 12, 4, 0), ('FolcloreMonteBrasa', 17, 2, 1), ('FolcloreCidadeIpe', 9, 5, 2),
+           ('FolcloreRota6', 8, 9, 3), ('FolcloreCidadeTupa', 27, 14, 4), ('FolcloreRota9', 10, 16, 5),
+           ('FolcloreVilaCandeia', 18, 6, 6), ('FolcloreLagoaEscura', 9, 6, 7), ('FolcloreItapua', 24, 21, 8),
+           ('FolcloreCidadeJaci', 26, 21, 9), ('FolcloreIlhaGrande', 15, 8, 10), ('FolcloreIlhaSaci', 13, 8, 11),
+           ('FolclorePlanalto', 6, 8, 12), ('FolcloreLaboratorio', 24, 4, 13)]
+EXTRAS = {
+    'FolcloreRota3': dict(objects=[('OBJ_EVENT_GFX_SAILOR', 20, 12, 'FolcloreRota3_EventScript_Barqueiro')]),
+    'FolclorePlanalto': dict(objects=[('OBJ_EVENT_GFX_SAILOR', 7, 18, 'FolclorePlanalto_EventScript_Barqueiro'),
+                                      ('OBJ_EVENT_GFX_EXPERT_M', 24, 18, 'FolclorePlanalto_EventScript_Torre')]),
+    'FolcloreScorza1F': dict(objects=[('OBJ_EVENT_GFX_SCIENTIST_2', 12, 4, 'FolcloreScorza1F_EventScript_Lendas')]),
+}
+
+
+def _blocks(layout_id):
+    import struct
+    for l in json.load(open(os.path.join(ROOT, 'data/layouts/layouts.json')))['layouts']:
+        if l.get('id') == layout_id:
+            raw = open(os.path.join(ROOT, l['blockdata_filepath']), 'rb').read()
+            return list(struct.unpack('<%dH' % (len(raw) // 2), raw)), l['width'], l['height']
+
+
+def _free_spot(m, x, y):
+    b, w, h = _blocks(m['layout'])
+    busy = {(o['x'], o['y']) for o in m['object_events'] + m['warp_events'] + m.get('bg_events', []) + m.get('coord_events', [])}
+    best = None
+    for r in range(0, 12):
+        for dy in range(-r, r + 1):
+            for dx in range(-r, r + 1):
+                if max(abs(dx), abs(dy)) != r:
+                    continue
+                xx, yy = x + dx, y + dy
+                if not (1 <= xx < w - 1 and 1 <= yy < h - 1) or (xx, yy) in busy:
+                    continue
+                v = b[yy * w + xx]
+                if (v >> 10) & 3 or 0x1D0 <= (v & 0x3FF) <= 0x1E2 or (v & 0x3FF) == 0x170:
+                    continue
+                return xx, yy
+    return x, y
+
+
+def apply_posjogo():
+    by = {m['name']: m for m in MAPS}
+    for name, x, y, grupo in ALTARES:
+        m = by[name]
+        xx, yy = _free_spot(m, x, y)
+        m['object_events'].append(obj('OBJ_EVENT_GFX_DEOXYS_TRIANGLE', xx, yy, 'Folclore_EventScript_Altar%d' % grupo, move='MOVEMENT_TYPE_FACE_DOWN'))
+    for name, extra in EXTRAS.items():
+        m = by[name]
+        for gfx, x, y, script in extra['objects']:
+            xx, yy = _free_spot(m, x, y)
+            m['object_events'].append(obj(gfx, xx, yy, script, move='MOVEMENT_TYPE_FACE_DOWN'))
+    # Rota 9: desvio para a Lagoa Escura
+    by['FolcloreRota9']['connections'].append(conn(LAGOA, 'left', 14))
+    # Usina: escada para o Laboratório Abandonado, guardada até o fim da Liga
+    u = by['FolcloreUsina']
+    u['warp_events'].append(warp(8, 15, LAB, 0))
+    u['object_events'].append(obj('OBJ_EVENT_GFX_SCIENTIST_1', 8, 16, 'FolcloreUsina_EventScript_Lacrado', move='MOVEMENT_TYPE_FACE_DOWN',
+                                  flag='FLAG_SYS_GAME_CLEAR'))
+    # Rota 2: 1ª viagem do Celebi
+    r2 = by['FolcloreRota2']
+    r2['object_events'].append(obj('OBJ_EVENT_GFX_SPECIES(CELEBI)', 33, 8, 'FolcloreRota10_EventScript_Nada', move='MOVEMENT_TYPE_FACE_LEFT',
+                                   flag='FLAG_HIDE_FOLCLORE_PASSADO', local_id='LOCALID_FOLCLORE_CELEBI_R2'))
+    r2['coord_events'] += [coord(30, y, 'VAR_FOLCLORE_CELEBI', 0, 'FolcloreRota2_EventScript_Celebi') for y in (8, 9)]
+
 
 def main():
+    apply_posjogo()
     names = []
     for m in MAPS:
         d = os.path.join(ROOT, 'data/maps', m['name'])

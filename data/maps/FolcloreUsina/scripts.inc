@@ -144,3 +144,15 @@ FolcloreUsina_Text_R3Depois:
 	.string "Desliguei as luzes de emergência.\n"
 	.string "Ninguém vai saber que a gente\l"
 	.string "esteve aqui.$"
+@ --- pós-jogo ---
+FolcloreUsina_EventScript_Lacrado::
+	msgbox FolcloreUsina_Text_Lacrado, MSGBOX_NPC
+	end
+
+FolcloreUsina_Text_Lacrado:
+	.string "Esta escada desce pra uma\n"
+	.string "parte da usina que ninguém\l"
+	.string "conhece.\p"
+	.string "Está lacrada. Só a SCORZA pode\n"
+	.string "abrir, depois que a LIGA tiver\l"
+	.string "um novo campeão.$"

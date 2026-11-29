@@ -73,6 +73,33 @@
       "trainer_sight_or_berry_tree_id": "0",
       "script": "FolcloreRota2_EventScript_Menino",
       "flag": "0"
+    },
+    {
+      "graphics_id": "OBJ_EVENT_GFX_DEOXYS_TRIANGLE",
+      "x": 10,
+      "y": 6,
+      "elevation": 3,
+      "movement_type": "MOVEMENT_TYPE_FACE_DOWN",
+      "movement_range_x": 0,
+      "movement_range_y": 0,
+      "trainer_type": "TRAINER_TYPE_NONE",
+      "trainer_sight_or_berry_tree_id": "0",
+      "script": "Folclore_EventScript_Altar0",
+      "flag": "0"
+    },
+    {
+      "local_id": "LOCALID_FOLCLORE_CELEBI_R2",
+      "graphics_id": "OBJ_EVENT_GFX_SPECIES(CELEBI)",
+      "x": 33,
+      "y": 8,
+      "elevation": 3,
+      "movement_type": "MOVEMENT_TYPE_FACE_LEFT",
+      "movement_range_x": 0,
+      "movement_range_y": 0,
+      "trainer_type": "TRAINER_TYPE_NONE",
+      "trainer_sight_or_berry_tree_id": "0",
+      "script": "FolcloreRota10_EventScript_Nada",
+      "flag": "FLAG_HIDE_FOLCLORE_PASSADO"
     }
   ],
   "warp_events": [],
@@ -94,6 +121,24 @@
       "var": "VAR_FOLCLORE_CAIO",
       "var_value": "0",
       "script": "FolcloreRota2_EventScript_Caio"
+    },
+    {
+      "type": "trigger",
+      "x": 30,
+      "y": 8,
+      "elevation": 3,
+      "var": "VAR_FOLCLORE_CELEBI",
+      "var_value": "0",
+      "script": "FolcloreRota2_EventScript_Celebi"
+    },
+    {
+      "type": "trigger",
+      "x": 30,
+      "y": 9,
+      "elevation": 3,
+      "var": "VAR_FOLCLORE_CELEBI",
+      "var_value": "0",
+      "script": "FolcloreRota2_EventScript_Celebi"
     }
   ],
   "bg_events": [

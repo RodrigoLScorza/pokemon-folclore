@@ -640,3 +640,6 @@ gSpecials::
 	def_special CheckAddCoins
 	def_special StartFolcloreTestDungeon
 	def_special ChooseStarterFolclore
+	def_special StartFolcloreTowerDungeon
+	def_special Folclore_ProximaLenda
+	def_special Folclore_PrepararLenda

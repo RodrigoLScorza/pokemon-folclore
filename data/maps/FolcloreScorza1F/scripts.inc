@@ -102,3 +102,32 @@ FolcloreScorza1F_Text_Maquina:
 FolcloreScorza1F_Text_Estante:
 	.string "Relatório: “Pegadas invertidas\n"
 	.string "vistas na TRILHA DOS PÉS VIRADOS.”$"
+@ --- pós-jogo ---
+FolcloreScorza1F_EventScript_Lendas::
+	lock
+	faceplayer
+	goto_if_unset FLAG_SYS_GAME_CLEAR, FolcloreScorza1F_EventScript_LendasAntes
+	msgbox FolcloreScorza1F_Text_Lendas, MSGBOX_DEFAULT
+	setvar VAR_0x8004, 15
+	goto Folclore_EventScript_AltarLiberado
+
+FolcloreScorza1F_EventScript_LendasAntes::
+	msgbox FolcloreScorza1F_Text_LendasAntes, MSGBOX_DEFAULT
+	release
+	end
+
+FolcloreScorza1F_Text_Lendas:
+	.string "Campeão! Eu cuido do CADERNO\n"
+	.string "DE LENDAS da SCORZA.\p"
+	.string "Cada lugar de Pindorama tem\n"
+	.string "uma pedra antiga onde as\l"
+	.string "lendas aparecem.\p"
+	.string "E a cada 25 espécies que você\n"
+	.string "registrar, eu abro o caminho\l"
+	.string "de uma ilha secreta. Vamos\l"
+	.string "ver...$"
+
+FolcloreScorza1F_Text_LendasAntes:
+	.string "Estou montando o CADERNO DE\n"
+	.string "LENDAS da SCORZA. Volte quando\l"
+	.string "for campeão da LIGA!$"

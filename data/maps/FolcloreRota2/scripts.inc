@@ -1,6 +1,7 @@
 @ Pokémon: Folclore — Rota 2 (bosque): primeira batalha contra o Caio e entrada da Trilha.
 
 FolcloreRota2_MapScripts::
+	map_script MAP_SCRIPT_ON_TRANSITION, FolcloreRota2_OnTransition
 	.byte 0
 
 @ Caio, o outro estagiário, desafia o jogador na entrada da rota.
@@ -185,3 +186,45 @@ FolcloreRota2_Text_Menino:
 FolcloreRota2_Text_Placa:
 	.string "TRILHA DOS PÉS VIRADOS\n"
 	.string "Fale com o guia antes de entrar.$"
+
+FolcloreRota2_OnTransition:
+	setflag FLAG_HIDE_FOLCLORE_PASSADO
+	end
+
+@ 1ª viagem do Celebi: um brilho leva o jogador ao passado da mata.
+FolcloreRota2_EventScript_Celebi::
+	lockall
+	clearflag FLAG_HIDE_FOLCLORE_PASSADO
+	addobject LOCALID_FOLCLORE_CELEBI_R2
+	playmoncry SPECIES_CELEBI, CRY_MODE_NORMAL
+	msgbox FolcloreRota2_Text_CelebiBrilho, MSGBOX_DEFAULT
+	waitmoncry
+	closemessage
+	fadescreen FADE_TO_WHITE
+	removeobject LOCALID_FOLCLORE_CELEBI_R2
+	msgbox FolcloreRota2_Text_CelebiVisao, MSGBOX_DEFAULT
+	closemessage
+	fadescreen FADE_FROM_WHITE
+	setflag FLAG_HIDE_FOLCLORE_PASSADO
+	msgbox FolcloreRota2_Text_CelebiVolta, MSGBOX_DEFAULT
+	setvar VAR_FOLCLORE_CELEBI, 1
+	releaseall
+	end
+FolcloreRota2_Text_CelebiBrilho:
+	.string "Um brilho verde passa voando\n"
+	.string "entre as árvores...\p"
+	.string "Uma criaturinha olha pra você\n"
+	.string "e some num clarão!$"
+FolcloreRota2_Text_CelebiVisao:
+	.string "Por um instante, você vê a\n"
+	.string "mata de outro tempo: homens\l"
+	.string "derrubando árvores...\p"
+	.string "...e um menino de pés virados\n"
+	.string "pra trás espantando todos com\l"
+	.string "um assobio. É o CURUPIRA!$"
+FolcloreRota2_Text_CelebiVolta:
+	.string "O brilho some. Tudo voltou ao\n"
+	.string "normal.\p"
+	.string "Que visão foi aquela? Melhor\n"
+	.string "contar pra DRA. JACIRA\l"
+	.string "depois...$"

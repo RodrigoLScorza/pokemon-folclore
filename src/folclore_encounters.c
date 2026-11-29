@@ -2,6 +2,7 @@
 #include "battle.h"
 #include "event_data.h"
 #include "folclore_encounters.h"
+#include "folclore_lendas.h"
 #include "pokemon.h"
 #include "random.h"
 #include "constants/pokemon.h"
@@ -251,6 +252,10 @@ static const struct FolcloreMapBiome sMapBiomes[] =
     { MAP_KEY(MAP_FOLCLORE_ROTA_9), BIOME_VALE, 23, 29 },
     { MAP_KEY(MAP_FOLCLORE_ROTA_10), BIOME_CAMPO, 26, 32 },
     { MAP_KEY(MAP_FOLCLORE_ROTA_11), BIOME_CANAVIAL, 28, 34 },
+    { MAP_KEY(MAP_FOLCLORE_LAGOA_ESCURA), BIOME_VALE, 26, 32 },
+    { MAP_KEY(MAP_FOLCLORE_ILHA_GRANDE), BIOME_LITORAL, 45, 55 },
+    { MAP_KEY(MAP_FOLCLORE_ILHA_SACI), BIOME_MATA, 55, 62 },
+    { MAP_KEY(MAP_FOLCLORE_PLANALTO), BIOME_CAMPO, 55, 65 },
     { MAP_KEY(MAP_FOLCLORE_ROTA_12), BIOME_CERRADO, 31, 37 },
     { MAP_KEY(MAP_FOLCLORE_MONTE_BRASA), BIOME_CANAVIAL, 33, 39 },
     { MAP_KEY(MAP_FOLCLORE_ROTA_13), BIOME_LITORAL, 33, 39 },
@@ -442,6 +447,18 @@ void Folclore_RollWildMon(u8 biome, u8 timeOfDay, struct FolcloreWildRoll *roll)
     if (i >= count)
         i = count - 1;
 
+    {
+        // Errantes (Raikou, Entei, Latias, Latios) depois da 6ª insígnia.
+        u16 errante = Folclore_SortearErrante();
+        if (errante != SPECIES_NONE)
+        {
+            roll->species = errante;
+            roll->rarity = RARITY_LEGENDARY;
+            level = (entryMap != NULL ? entryMap->maxLevel : regionLevel) + 5;
+            roll->level = level > 100 ? 100 : level;
+            return;
+        }
+    }
     roll->species = sCandidates[i].species;
     roll->rarity = sCandidates[i].rarity;
     if (entryMap != NULL)

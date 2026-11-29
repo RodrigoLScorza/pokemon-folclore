@@ -56,6 +56,10 @@
 #define LUNGE_FRAMES     12   // investida de quem ataca: avança e volta
 #define SPRITE_Y_OFFSET  (-4)
 #define TEST_FLOOR_COUNT 3
+#define TOWER_FLOOR_COUNT 20
+// Torre do Tempo (pós-jogo): 20 andares sorteados entre os modelos da Trilha.
+static bool8 sTowerMode;
+#define FLOOR_COUNT (sTowerMode ? TOWER_FLOOR_COUNT : TEST_FLOOR_COUNT)
 
 enum
 {
@@ -1153,9 +1157,9 @@ static void PrintStatus(void)
     else
     {
         str = StringCopy(str, sText_Floor);
-        str = ConvertIntToDecimalStringN(str, sScreen.floor + 1, STR_CONV_MODE_LEFT_ALIGN, 1);
+        str = ConvertIntToDecimalStringN(str, sScreen.floor + 1, STR_CONV_MODE_LEFT_ALIGN, 2);
         str = StringAppend(str, sText_Slash);
-        ConvertIntToDecimalStringN(str, TEST_FLOOR_COUNT, STR_CONV_MODE_LEFT_ALIGN, 1);
+        ConvertIntToDecimalStringN(str, FLOOR_COUNT, STR_CONV_MODE_LEFT_ALIGN, 2);
     }
     AddTextPrinterParameterized(WIN_STATUS, FONT_SMALL, gStringVar4,
                                 GetStringRightAlignXOffset(FONT_SMALL, gStringVar4, 30 * 8 - 4), 1, TEXT_SKIP_DRAW, NULL);
@@ -1516,7 +1520,7 @@ static void SetUpArena(void)
 
 static void SetUpFloor(u8 floorId)
 {
-    const struct DungeonFloorTemplate *floor = &sTestFloors[floorId];
+    const struct DungeonFloorTemplate *floor = &sTestFloors[sTowerMode ? Random() % TEST_FLOOR_COUNT : floorId];
     struct Pokemon *tempMon = AllocZeroed(sizeof(struct Pokemon));
     u32 i;
     u8 id;
@@ -1558,7 +1562,7 @@ static void SetUpFloor(u8 floorId)
         u32 personality = Random32();
         if (floor->enemies[i].species == SPECIES_NONE)
             continue;
-        Folclore_RollWildMon(BIOME_MATA, GetTimeOfDay(), &roll);
+        Folclore_RollWildMon(sTowerMode ? 1 + Random() % (BIOME_COUNT - 1) : BIOME_MATA, GetTimeOfDay(), &roll);
         if (roll.species == SPECIES_NONE)
         {
             roll.species = floor->enemies[i].species;
@@ -3843,7 +3847,7 @@ static void Task_Dungeon(u8 taskId)
         else if (sScreen.outcome == DUNGEON_OUTCOME_STAIRS)
         {
             sScreen.floor++;
-            if (sScreen.floor >= TEST_FLOOR_COUNT)
+            if (sScreen.floor >= FLOOR_COUNT)
             {
                 gSpecialVar_Result = TRUE;
                 PrintMessage(sText_Exit);
@@ -4027,6 +4031,15 @@ void Dungeon_StartTestDungeon(MainCallback returnCallback)
 
 void StartFolcloreTestDungeon(void)
 {
+    sTowerMode = FALSE;
     gSpecialVar_Result = FALSE; // vira TRUE se o jogador chegar ao fim da Trilha
+    Dungeon_StartTestDungeon(CB2_ReturnToFieldContinueScriptPlayMapMusic);
+}
+
+// Torre do Tempo: mesma regra da Trilha, com 20 andares e Pokémon de todos os biomas.
+void StartFolcloreTowerDungeon(void)
+{
+    sTowerMode = TRUE;
+    gSpecialVar_Result = FALSE;
     Dungeon_StartTestDungeon(CB2_ReturnToFieldContinueScriptPlayMapMusic);
 }

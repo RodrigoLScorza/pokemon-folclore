@@ -9785,6 +9785,61 @@
       "border_filepath": "data/layouts/FolcloreLiga/border.bin",
       "blockdata_filepath": "data/layouts/FolcloreLiga/map.bin",
       "layout_version": "emerald"
+    },
+    {
+      "id": "LAYOUT_FOLCLORE_GINASIO_IPE",
+      "name": "FolcloreGinasioIpe_Layout",
+      "width": 11,
+      "height": 18,
+      "primary_tileset": "gTileset_Building",
+      "secondary_tileset": "gTileset_RustboroGym",
+      "border_filepath": "data/layouts/FolcloreGinasioIpe/border.bin",
+      "blockdata_filepath": "data/layouts/FolcloreGinasioIpe/map.bin",
+      "layout_version": "emerald"
+    },
+    {
+      "id": "LAYOUT_FOLCLORE_LAGOA_ESCURA",
+      "name": "FolcloreLagoaEscura_Layout",
+      "width": 28,
+      "height": 24,
+      "primary_tileset": "gTileset_General",
+      "secondary_tileset": "gTileset_Fallarbor",
+      "border_filepath": "data/layouts/FolcloreLagoaEscura/border.bin",
+      "blockdata_filepath": "data/layouts/FolcloreLagoaEscura/map.bin",
+      "layout_version": "emerald"
+    },
+    {
+      "id": "LAYOUT_FOLCLORE_ILHA_GRANDE",
+      "name": "FolcloreIlhaGrande_Layout",
+      "width": 30,
+      "height": 26,
+      "primary_tileset": "gTileset_General",
+      "secondary_tileset": "gTileset_Dewford",
+      "border_filepath": "data/layouts/FolcloreIlhaGrande/border.bin",
+      "blockdata_filepath": "data/layouts/FolcloreIlhaGrande/map.bin",
+      "layout_version": "emerald"
+    },
+    {
+      "id": "LAYOUT_FOLCLORE_ILHA_SACI",
+      "name": "FolcloreIlhaSaci_Layout",
+      "width": 30,
+      "height": 26,
+      "primary_tileset": "gTileset_General",
+      "secondary_tileset": "gTileset_Petalburg",
+      "border_filepath": "data/layouts/FolcloreIlhaSaci/border.bin",
+      "blockdata_filepath": "data/layouts/FolcloreIlhaSaci/map.bin",
+      "layout_version": "emerald"
+    },
+    {
+      "id": "LAYOUT_FOLCLORE_LABORATORIO",
+      "name": "FolcloreLaboratorio_Layout",
+      "width": 30,
+      "height": 22,
+      "primary_tileset": "gTileset_General",
+      "secondary_tileset": "gTileset_BikeShop",
+      "border_filepath": "data/layouts/FolcloreLaboratorio/border.bin",
+      "blockdata_filepath": "data/layouts/FolcloreLaboratorio/map.bin",
+      "layout_version": "emerald"
     }
   ]
 }

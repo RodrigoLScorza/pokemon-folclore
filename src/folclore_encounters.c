@@ -143,20 +143,34 @@ struct FolcloreMapBiome
 {
     u16 mapGroupNum; // (grupo << 8) | número
     u8 biome;
+    u8 minLevel;     // faixa de nível dos selvagens nesse lugar
+    u8 maxLevel;
 };
 
 #define MAP_KEY(map) ((MAP_GROUP(map) << 8) | MAP_NUM(map))
 
 static const struct FolcloreMapBiome sMapBiomes[] =
 {
-    { MAP_KEY(MAP_DEWFORD_TOWN), BIOME_LITORAL },
-    { MAP_KEY(MAP_FOLCLORE_ROTA_1), BIOME_CAMPO },
-    { MAP_KEY(MAP_FOLCLORE_ROTA_2), BIOME_MATA },
-    { MAP_KEY(MAP_FOLCLORE_ROTA_3), BIOME_LITORAL },
-    { MAP_KEY(MAP_FOLCLORE_ROTA_4), BIOME_LITORAL },
-    { MAP_KEY(MAP_FOLCLORE_ROTA_5), BIOME_CAMPO },
-    { MAP_KEY(MAP_FOLCLORE_ROTA_6), BIOME_CERRADO },
+    { MAP_KEY(MAP_DEWFORD_TOWN), BIOME_LITORAL, 5, 11 },
+    { MAP_KEY(MAP_FOLCLORE_ROTA_1), BIOME_CAMPO, 2, 6 },
+    { MAP_KEY(MAP_FOLCLORE_ROTA_2), BIOME_MATA, 3, 8 },
+    { MAP_KEY(MAP_FOLCLORE_ROTA_3), BIOME_LITORAL, 5, 11 },
+    { MAP_KEY(MAP_FOLCLORE_ROTA_4), BIOME_LITORAL, 7, 13 },
+    { MAP_KEY(MAP_FOLCLORE_ROTA_5), BIOME_CAMPO, 9, 15 },
+    { MAP_KEY(MAP_FOLCLORE_ROTA_6), BIOME_CERRADO, 11, 18 },
 };
+
+static const struct FolcloreMapBiome *GetMapEntry(void)
+{
+    u16 key = (gSaveBlock1Ptr->location.mapGroup << 8) | gSaveBlock1Ptr->location.mapNum;
+    u32 i;
+    for (i = 0; i < ARRAY_COUNT(sMapBiomes); i++)
+    {
+        if (sMapBiomes[i].mapGroupNum == key)
+            return &sMapBiomes[i];
+    }
+    return NULL;
+}
 
 u8 Folclore_GetMapBiome(void)
 {
@@ -282,6 +296,7 @@ void Folclore_RollWildMon(u8 biome, u8 timeOfDay, struct FolcloreWildRoll *roll)
     u8 regionLevel;
     u32 i, count = 0, total = 0, pick, day, badges = CountBadges();
     s32 level;
+    const struct FolcloreMapBiome *entryMap;
 
     roll->species = SPECIES_NONE;
     roll->level = 1;
@@ -290,7 +305,11 @@ void Folclore_RollWildMon(u8 biome, u8 timeOfDay, struct FolcloreWildRoll *roll)
     if (biome == BIOME_NONE || biome >= BIOME_COUNT)
         return;
     info = &sBiomes[biome];
-    regionLevel = Folclore_GetWildBaseLevel() + info->levelBonus;
+    entryMap = GetMapEntry();
+    if (entryMap != NULL)
+        regionLevel = entryMap->minLevel;
+    else
+        regionLevel = Folclore_GetWildBaseLevel() + info->levelBonus;
     RtcCalcLocalTime();
     day = (u16)gLocalTime.days;
 
@@ -323,7 +342,19 @@ void Folclore_RollWildMon(u8 biome, u8 timeOfDay, struct FolcloreWildRoll *roll)
 
     roll->species = sCandidates[i].species;
     roll->rarity = sCandidates[i].rarity;
-    level = regionLevel + sRarityLevelBonus[roll->rarity] + Random() % 3;
+    if (entryMap != NULL)
+    {
+        // Sorteio na faixa da rota, puxado para baixo (menor de dois sorteios).
+        u32 span = entryMap->maxLevel - entryMap->minLevel + 1;
+        u32 a = Random() % span, b = Random() % span;
+        level = entryMap->minLevel + (a < b ? a : b) + sRarityLevelBonus[roll->rarity];
+        if (level > entryMap->maxLevel)
+            level = entryMap->maxLevel;
+    }
+    else
+    {
+        level = regionLevel + sRarityLevelBonus[roll->rarity] + Random() % 3;
+    }
     if (level < sCandidates[i].minLevel)
         level = sCandidates[i].minLevel;
     if (roll->rarity == RARITY_LEGENDARY && level < regionLevel + 10)
@@ -365,7 +396,7 @@ void Folclore_CreateHordeExtras(const struct FolcloreWildRoll *roll)
         }
         if (other.rarity == RARITY_LEGENDARY)
             other.species = roll->species;
-        level = roll->level - 1 - (s32)(Random() % 2);
+        level = roll->level - 1 - (s32)(Random() % 3);
         if (level < 2)
             level = 2;
         CreateMonWithIVs(mon, other.species, level, Random32(), OTID_STRUCT_PLAYER_ID, USE_RANDOM_IVS);

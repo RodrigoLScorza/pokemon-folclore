@@ -3979,7 +3979,9 @@ void Dungeon_StartBattleArena(void)
     }
     else if (sScreen.arenaMode == ARENA_MODE_HARD)
     {
-        AdjustEnemyLevels(2);
+        // +2 só para treinadores: o nível dos selvagens já vem da faixa da rota.
+        if (sScreen.mode == MODE_ARENA_TRAINER)
+            AdjustEnemyLevels(2);
         Dungeon_SetAiLevel(2);
     }
     else

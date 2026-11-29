@@ -298,6 +298,39 @@ def vila_mare():
     return m
 
 
+# Ginásio da Vila Maré (Janaína, Água) -------------------------------------------
+GYMRB = 'LAYOUT_RUSTBORO_CITY_GYM'
+
+
+@build('LAYOUT_FOLCLORE_GINASIO_MARE', 'FolcloreGinasioMare', 'gTileset_Building', 'gTileset_RustboroGym')
+def ginasio_mare():
+    m = Map(11, 17, fill=W(0x201))
+    m.stamp(GYMRB, 0, 0, 11, 4, 0, 0)                  # palco da líder
+    for y in range(4, 17):
+        m.set(0, y, W(0x216))
+    m.stamp(GYMRB, 2, 17, 1, 2, 2, 13)                 # estátuas
+    m.stamp(GYMRB, 8, 17, 1, 2, 8, 13)
+    m.stamp(GYMRB, 5, 19, 2, 1, 5, 16)                 # tapete (saída 5,16 e 6,16)
+    return m
+
+
+# Rota 4 (mangue) -------------------------------------------------------------------
+@build('LAYOUT_FOLCLORE_ROTA_4', 'FolcloreRota4', 'gTileset_General', 'gTileset_Dewford')
+def rota_4():
+    m = Map(30, 30, fill=SAND)
+    praia_arvores(m, 0, 0, 4, 30)
+    praia_arvores(m, 4, 0, 10, 3); praia_arvores(m, 16, 0, 5, 3)
+    praia_arvores(m, 4, 27, 10, 3); praia_arvores(m, 16, 27, 5, 3)
+    praia_mar(m, 21)
+    # braços de água do mangue entrando na areia
+    m.pattern(DW, 12, 8, 1, 1, 14, 9, 7, 2)
+    m.pattern(DW, 12, 8, 1, 1, 6, 18, 9, 2)
+    m.rect(4, 4, 8, 4, TALL); m.rect(16, 13, 5, 4, TALL); m.rect(5, 21, 8, 4, TALL); m.rect(16, 21, 5, 4, TALL)
+    praia_arvores(m, 8, 12, 4, 3); praia_arvores(m, 15, 4, 3, 2)
+    m.set(13, 3, SIGN)
+    return m
+
+
 def run(render_dir=None):
     for name, (lid, prim, sec, fn) in MAPS.items():
         m = fn()

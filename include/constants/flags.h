@@ -54,7 +54,7 @@
 #define FLAG_HIDE_FOLCLORE_PAI_2F    0x20 // Folclore: o pai já desceu do quarto
 #define FLAG_HIDE_FOLCLORE_CAIO_ROTA2    0x21 // Folclore: o Caio já foi embora da Rota 2
 #define FLAG_FOLCLORE_TRILHA_OK    0x22 // Folclore: o jogador atravessou a Trilha dos Pés Virados
-#define FLAG_UNUSED_0x023    0x23 // Unused Flag
+#define FLAG_FOLCLORE_IARA_ROTA4    0x23 // Folclore: a Iara ferida já fugiu da Rota 4
 #define FLAG_UNUSED_0x024    0x24 // Unused Flag
 #define FLAG_UNUSED_0x025    0x25 // Unused Flag
 #define FLAG_UNUSED_0x026    0x26 // Unused Flag

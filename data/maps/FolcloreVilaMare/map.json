@@ -18,6 +18,11 @@
       "map": "MAP_FOLCLORE_ROTA_3",
       "offset": 0,
       "direction": "up"
+    },
+    {
+      "map": "MAP_FOLCLORE_ROTA_4",
+      "offset": 0,
+      "direction": "down"
     }
   ],
   "object_events": [
@@ -71,7 +76,7 @@
       "trainer_type": "TRAINER_TYPE_NONE",
       "trainer_sight_or_berry_tree_id": "0",
       "script": "FolcloreVilaMare_EventScript_Mangue",
-      "flag": "0"
+      "flag": "FLAG_BADGE01_GET"
     }
   ],
   "warp_events": [
@@ -80,6 +85,13 @@
       "y": 7,
       "elevation": 0,
       "dest_map": "MAP_FOLCLORE_VILA_MARE_POKEMON_CENTER_1F",
+      "dest_warp_id": "0"
+    },
+    {
+      "x": 11,
+      "y": 21,
+      "elevation": 0,
+      "dest_map": "MAP_FOLCLORE_VILA_MARE_GYM",
       "dest_warp_id": "0"
     }
   ],
@@ -100,14 +112,6 @@
       "elevation": 0,
       "player_facing_dir": "BG_EVENT_PLAYER_FACING_ANY",
       "script": "FolcloreVilaMare_EventScript_PlacaGinasio"
-    },
-    {
-      "type": "sign",
-      "x": 11,
-      "y": 21,
-      "elevation": 0,
-      "player_facing_dir": "BG_EVENT_PLAYER_FACING_ANY",
-      "script": "FolcloreVilaMare_EventScript_GinasioFechado"
     },
     {
       "type": "sign",

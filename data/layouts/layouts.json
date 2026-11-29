@@ -9422,6 +9422,28 @@
       "border_filepath": "data/layouts/FolcloreVilaMare/border.bin",
       "blockdata_filepath": "data/layouts/FolcloreVilaMare/map.bin",
       "layout_version": "emerald"
+    },
+    {
+      "id": "LAYOUT_FOLCLORE_GINASIO_MARE",
+      "name": "FolcloreGinasioMare_Layout",
+      "width": 11,
+      "height": 17,
+      "primary_tileset": "gTileset_Building",
+      "secondary_tileset": "gTileset_RustboroGym",
+      "border_filepath": "data/layouts/FolcloreGinasioMare/border.bin",
+      "blockdata_filepath": "data/layouts/FolcloreGinasioMare/map.bin",
+      "layout_version": "emerald"
+    },
+    {
+      "id": "LAYOUT_FOLCLORE_ROTA_4",
+      "name": "FolcloreRota4_Layout",
+      "width": 30,
+      "height": 30,
+      "primary_tileset": "gTileset_General",
+      "secondary_tileset": "gTileset_Dewford",
+      "border_filepath": "data/layouts/FolcloreRota4/border.bin",
+      "blockdata_filepath": "data/layouts/FolcloreRota4/map.bin",
+      "layout_version": "emerald"
     }
   ]
 }

@@ -59,7 +59,8 @@ FolcloreVilaMare_Text_Mulher:
 FolcloreVilaMare_Text_Mangue:
 	.string "O mangue lá pro sul está secando,\n"
 	.string "e ninguém sabe por quê.\p"
-	.string "Melhor não passar por enquanto.$"
+	.string "Só deixo passar quem tiver a\n"
+	.string "INSÍGNIA da JANAÍNA.$"
 
 FolcloreVilaMare_Text_Placa:
 	.string "VILA MARÉ\n"

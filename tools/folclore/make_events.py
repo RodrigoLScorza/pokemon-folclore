@@ -64,6 +64,8 @@ R2 = 'MAP_FOLCLORE_ROTA_2'
 R3 = 'MAP_FOLCLORE_ROTA_3'
 VM = 'MAP_FOLCLORE_VILA_MARE'
 VMPC = 'MAP_FOLCLORE_VILA_MARE_POKEMON_CENTER_1F'
+GYM2 = 'MAP_FOLCLORE_VILA_MARE_GYM'
+R4 = 'MAP_FOLCLORE_ROTA_4'
 
 # Casa do protagonista ---------------------------------------------------------
 add(mapjson('FolcloreCasa2F', C2, 'LAYOUT_FOLCLORE_CASA_2F', 'MUS_LITTLEROOT', 'MAPSEC_LITTLEROOT_TOWN', 'MAP_TYPE_INDOOR',
@@ -171,18 +173,46 @@ add(mapjson('FolcloreVilaMare', VM, 'LAYOUT_FOLCLORE_VILA_MARE', 'MUS_DEWFORD', 
             [obj('OBJ_EVENT_GFX_OLD_WOMAN', 13, 12, 'FolcloreVilaMare_EventScript_Contadora', move='MOVEMENT_TYPE_FACE_DOWN'),
              obj('OBJ_EVENT_GFX_FISHERMAN', 23, 12, 'FolcloreVilaMare_EventScript_Pescador', move='MOVEMENT_TYPE_FACE_RIGHT'),
              obj('OBJ_EVENT_GFX_WOMAN_1', 9, 9, 'FolcloreVilaMare_EventScript_Mulher', move='MOVEMENT_TYPE_WANDER_AROUND', rx=2, ry=1),
-             obj('OBJ_EVENT_GFX_SAILOR', 14, 23, 'FolcloreVilaMare_EventScript_Mangue', move='MOVEMENT_TYPE_FACE_UP')],
-            [warp(5, 7, VMPC, 0)],
+             obj('OBJ_EVENT_GFX_SAILOR', 14, 23, 'FolcloreVilaMare_EventScript_Mangue', move='MOVEMENT_TYPE_FACE_UP', flag='FLAG_BADGE01_GET')],
+            [warp(5, 7, VMPC, 0), warp(11, 21, GYM2, 0)],
             [sign(12, 9, 'FolcloreVilaMare_EventScript_Placa'), sign(14, 21, 'FolcloreVilaMare_EventScript_PlacaGinasio'),
-             sign(11, 21, 'FolcloreVilaMare_EventScript_GinasioFechado'), sign(17, 7, 'FolcloreVilaMare_EventScript_PortaFechada'),
+             sign(17, 7, 'FolcloreVilaMare_EventScript_PortaFechada'),
              sign(5, 15, 'FolcloreVilaMare_EventScript_PortaFechada'), sign(16, 17, 'FolcloreVilaMare_EventScript_PortaFechada')],
-            conns=[conn(R3, 'up', 0)]))
+            conns=[conn(R3, 'up', 0), conn(R4, 'down', 0)]))
 
 add(mapjson('FolcloreVilaMare_PokemonCenter_1F', VMPC, 'LAYOUT_POKEMON_CENTER_1F', 'MUS_POKE_CENTER', 'MAPSEC_DEWFORD_TOWN', 'MAP_TYPE_INDOOR',
             [obj('OBJ_EVENT_GFX_NURSE', 7, 2, 'FolcloreVilaMare_PokemonCenter_1F_EventScript_Nurse', local_id='LOCALID_FOLCLORE_MARE_NURSE'),
              obj('OBJ_EVENT_GFX_SAILOR', 10, 6, 'FolcloreVilaMare_PokemonCenter_1F_EventScript_Marinheiro', move='MOVEMENT_TYPE_FACE_RIGHT')],
             [warp(7, 8, VM, 0, 3), warp(6, 8, VM, 0, 3)],
             running=False))
+
+
+def trainer(gfx, x, y, script, move, sight):
+    o = obj(gfx, x, y, script, move=move)
+    o['trainer_type'] = 'TRAINER_TYPE_NORMAL'
+    o['trainer_sight_or_berry_tree_id'] = str(sight)
+    return o
+
+
+add(mapjson('FolcloreVilaMare_Gym', GYM2, 'LAYOUT_FOLCLORE_GINASIO_MARE', 'MUS_GYM', 'MAPSEC_DEWFORD_TOWN', 'MAP_TYPE_INDOOR',
+            [obj('OBJ_EVENT_GFX_SWIMMER_F', 5, 2, 'FolcloreVilaMare_Gym_EventScript_Janaina'),
+             trainer('OBJ_EVENT_GFX_TUBER_F', 2, 11, 'FolcloreVilaMare_Gym_EventScript_Boia1', 'MOVEMENT_TYPE_FACE_RIGHT', 4),
+             trainer('OBJ_EVENT_GFX_SAILOR', 9, 8, 'FolcloreVilaMare_Gym_EventScript_Marujo', 'MOVEMENT_TYPE_FACE_LEFT', 4),
+             trainer('OBJ_EVENT_GFX_TUBER_M', 3, 5, 'FolcloreVilaMare_Gym_EventScript_Boia2', 'MOVEMENT_TYPE_FACE_RIGHT', 3),
+             obj('OBJ_EVENT_GFX_MAN_2', 4, 14, 'FolcloreVilaMare_Gym_EventScript_Guia', move='MOVEMENT_TYPE_FACE_DOWN')],
+            [warp(5, 16, VM, 1), warp(6, 16, VM, 1)],
+            [sign(2, 14, 'FolcloreVilaMare_Gym_EventScript_Estatua'), sign(8, 14, 'FolcloreVilaMare_Gym_EventScript_Estatua')],
+            running=False))
+
+add(mapjson('FolcloreRota4', R4, 'LAYOUT_FOLCLORE_ROTA_4', 'MUS_ROUTE110', 'MAPSEC_ROUTE_104', 'MAP_TYPE_ROUTE',
+            [obj('OBJ_EVENT_GFX_SPECIES(SUICUNE)', 19, 11, 'FolcloreRota4_EventScript_IaraFala', move='MOVEMENT_TYPE_FACE_LEFT',
+                 flag='FLAG_FOLCLORE_IARA_ROTA4', local_id='LOCALID_FOLCLORE_IARA'),
+             obj('OBJ_EVENT_GFX_FISHERMAN', 13, 16, 'FolcloreRota4_EventScript_Pescador', move='MOVEMENT_TYPE_FACE_UP'),
+             obj('OBJ_EVENT_GFX_HIKER', 14, 27, 'FolcloreRota4_EventScript_Bloqueio', move='MOVEMENT_TYPE_FACE_UP')],
+            [],
+            [sign(13, 3, 'FolcloreRota4_EventScript_Placa')],
+            conns=[conn(VM, 'up', 0)],
+            coords=[coord(x, 12, 'VAR_FOLCLORE_IARA', 0, 'FolcloreRota4_EventScript_Iara') for x in range(12, 21)]))
 
 
 def main():

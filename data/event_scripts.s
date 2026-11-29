@@ -211,6 +211,8 @@ gStdScripts_End::
 	.include "data/maps/FolcloreRota3/scripts.inc"
 	.include "data/maps/FolcloreVilaMare/scripts.inc"
 	.include "data/maps/FolcloreVilaMare_PokemonCenter_1F/scripts.inc"
+	.include "data/maps/FolcloreVilaMare_Gym/scripts.inc"
+	.include "data/maps/FolcloreRota4/scripts.inc"
 	.include "data/maps/DewfordTown_PokemonCenter_1F/scripts.inc"
 	.include "data/maps/DewfordTown_PokemonCenter_2F/scripts.inc"
 	.include "data/maps/DewfordTown_Gym/scripts.inc"

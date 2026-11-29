@@ -132,6 +132,7 @@ static const struct FolcloreMapBiome sMapBiomes[] =
     { MAP_KEY(MAP_FOLCLORE_ROTA_1), BIOME_CAMPO },
     { MAP_KEY(MAP_FOLCLORE_ROTA_2), BIOME_MATA },
     { MAP_KEY(MAP_FOLCLORE_ROTA_3), BIOME_LITORAL },
+    { MAP_KEY(MAP_FOLCLORE_ROTA_4), BIOME_LITORAL },
 };
 
 u8 Folclore_GetMapBiome(void)

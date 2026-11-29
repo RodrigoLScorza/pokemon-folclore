@@ -229,6 +229,7 @@ EWRAM_DATA static u8 sReach[DUNGEON_MAX_HEIGHT][DUNGEON_MAX_WIDTH] = {0};
 EWRAM_DATA static u32 sHpBarTiles[DUNGEON_MAX_ACTORS][16] = {0};
 EWRAM_DATA static u8 sHpBarSpriteIds[DUNGEON_MAX_ACTORS] = {0};
 static void CreateHpBarSprite(u8 actorId);
+static void SetWindowShown(u8 windowId, bool32 shown);
 static void UpdateHpBars(void);
 
 // Menus fechados com B voltam para a entrada do jogador (Trilha) ou para o passo
@@ -322,30 +323,30 @@ static const struct DungeonFloorTemplate sTestFloors[TEST_FLOOR_COUNT] =
 
 static const char *const sArenaRows[] =
 {
-    "#############",
-    "#...........#",
-    "#...........#",
-    "#..#.....#..#",
-    "#...........#",
-    "#...........#",
-    "#...........#",
-    "#############",
+    "#################",
+    "#...............#",
+    "#...............#",
+    "#....#.....#....#",
+    "#...............#",
+    "#..#.........#..#",
+    "#...............#",
+    "#....#.....#....#",
+    "#...............#",
+    "#...............#",
+    "#################",
 };
-
-#define ARENA_PLAYER_X 6
-#define ARENA_PLAYER_Y 5
 
 // Onde os Pokémon do jogador entram (o primeiro é o controlado).
 static const s8 sArenaPlayerSpots[][2] =
 {
-    {6, 5}, {7, 5}, {5, 5}, {8, 5}, {6, 6}, {7, 6},
+    {8, 8}, {9, 8}, {7, 8}, {10, 8}, {8, 9}, {9, 9},
 };
 
 // Onde os Pokémon do adversário entram, na ordem do time.
 static const s8 sArenaEnemySpots[][2] =
 {
-    {6, 2}, {4, 2}, {8, 2}, {5, 1}, {7, 1}, {3, 1},
-    {9, 1}, {2, 2}, {10, 2}, {1, 1}, {11, 1}, {6, 1},
+    {8, 2}, {6, 2}, {10, 2}, {7, 1}, {9, 1}, {5, 1},
+    {11, 1}, {4, 2}, {12, 2}, {3, 1}, {13, 1}, {8, 1},
 };
 
 // ---------------------------------------------------------------------------
@@ -437,16 +438,13 @@ static const u8 *const sStatNames[DUNGEON_STAT_COUNT] =
     [DUNGEON_STAT_EVASION] = COMPOUND_STRING("Esquiva"),
 };
 static const u8 sText_Foes[] = _("Rivais ");
-static const u8 sText_YourTurn[] = _("Sua vez! A: escolher  SELECT: passar");
+static const u8 sText_YourTurn[] = _("Sua vez!");
 static const u8 sText_FoeTurnOf[] = _("Vez de ");
 static const u8 sText_FoeTurnWild[] = _("Vez do Pokémon selvagem!");
 static const u8 sText_YouStart[] = _(" é mais rápido: você começa!");
 static const u8 sText_FoeStarts[] = _(" é mais rápido e começa!");
-static const u8 sText_ChooseDest[] = _("Para onde? (casas azuis)");
-static const u8 sText_ChooseTarget[] = _("Escolha o alvo  R: golpe");
 static const u8 sText_ChooseBallTarget[] = _("Em quem jogar a bola?");
-static const u8 sText_NoTargetInRange[] = _("Sem alvo para ");
-static const u8 sText_NoTargetHelp[] = _("  R: golpe");
+static const u8 sText_NoTargetShort[] = _("  sem alvo");
 static const u8 sText_NoBallTarget[] = _("Precisa estar colado num Pokémon\nselvagem para jogar a bola.");
 static const u8 sText_AlreadyActed[] = _("Esse Pokémon já jogou nesta vez.");
 static const u8 sText_ActAttack[] = _("Atacar");
@@ -982,7 +980,9 @@ static void PrintStatus(void)
             shownId = under;
         showMove = (sScreen.state == STATE_T_SELECT_TARGET && sScreen.targetMode == TARGET_MODE_ATTACK);
     }
-    if (shownId >= DUNGEON_MAX_ACTORS)
+    if (IS_TACTICS())
+        SetWindowShown(WIN_STATUS, showMove);
+    if (shownId >= DUNGEON_MAX_ACTORS || (IS_TACTICS() && !showMove))
     {
         CopyWindowToVram(WIN_STATUS, COPYWIN_GFX);
         return;
@@ -1018,6 +1018,8 @@ static void PrintStatus(void)
         }
         str = StringAppend(str, sText_Space);
         str = ConvertIntToDecimalStringN(str, shown->pp[slot], STR_CONV_MODE_LEFT_ALIGN, 2);
+        if (IS_TACTICS() && sScreen.targetCount == 0)
+            str = StringAppend(str, sText_NoTargetShort);
         if (!IS_TACTICS() && GetBallToThrow() != ITEM_NONE)
         {
             u32 i, total = 0;
@@ -1054,9 +1056,28 @@ static void PrintStatus(void)
     CopyWindowToVram(WIN_STATUS, COPYWIN_GFX);
 }
 
+// Na batalha tática as caixas de texto só aparecem quando precisam: o resto do
+// tempo a tela inteira é tabuleiro.
+static void SetWindowShown(u8 windowId, bool32 shown)
+{
+    if (shown)
+        PutWindowTilemap(windowId);
+    else
+        ClearWindowTilemap(windowId);
+    CopyBgTilemapBufferToVram(0);
+}
+
+static void HideMessage(void)
+{
+    if (IS_TACTICS())
+        SetWindowShown(WIN_MESSAGE, FALSE);
+}
+
 static void PrintMessage(const u8 *text)
 {
     PrintToWindow(WIN_MESSAGE, text);
+    if (IS_TACTICS())
+        SetWindowShown(WIN_MESSAGE, TRUE);
 }
 
 // Texto longo (com \p e \l), escrito letra a letra; A avança. Use com STATE_WAIT_TEXT.
@@ -1067,6 +1088,8 @@ static void PrintLongMessage(const u8 *text)
     gTextFlags.autoScroll = FALSE;
     AddTextPrinterParameterized(WIN_MESSAGE, FONT_NORMAL, text, 4, 1, GetPlayerTextSpeedDelay(), NULL);
     CopyWindowToVram(WIN_MESSAGE, COPYWIN_FULL);
+    if (IS_TACTICS())
+        SetWindowShown(WIN_MESSAGE, TRUE);
 }
 
 static void PrintAttackMessage(const struct DungeonEvent *event)
@@ -2887,7 +2910,7 @@ static void BeginDestSelect(void)
     sScreen.showCursor = TRUE;
     sScreen.camFollow = DUNGEON_MAX_ACTORS;
     PutCursorOn(id);
-    PrintMessage(sText_ChooseDest);
+    HideMessage();
     RefreshBoard();
     sScreen.state = STATE_T_SELECT_DEST;
 }
@@ -2926,6 +2949,10 @@ static void SelectUnit(u8 id)
 static void HandleSelectUnitInput(void)
 {
     u8 under;
+
+    // A mensagem ("Sua vez!", o último ataque...) some no primeiro botão.
+    if (JOY_NEW(A_BUTTON | B_BUTTON | DPAD_ANY | L_BUTTON | R_BUTTON | SELECT_BUTTON | START_BUTTON))
+        HideMessage();
 
     if (MoveCursor())
     {
@@ -3134,14 +3161,14 @@ static void ShowTargets(void)
         sScreen.showCursor = TRUE;
         if (t != sScreen.selActor)
             sScreen.focusEnemy = t;
-        PrintMessage(sScreen.targetMode == TARGET_MODE_BALL ? sText_ChooseBallTarget : sText_ChooseTarget);
+        if (sScreen.targetMode == TARGET_MODE_BALL)
+            PrintMessage(sText_ChooseBallTarget);
+        else
+            HideMessage();
     }
     else
     {
-        u8 *str = StringCopy(gStringVar4, sText_NoTargetInRange);
-        str = StringAppend(str, GetMoveName(gDungeon->actors[sScreen.selActor].moves[sScreen.unitMoveSlot[sScreen.selActor]]));
-        StringAppend(str, sText_NoTargetHelp);
-        PrintMessage(gStringVar4);
+        HideMessage(); // o topo mostra "sem alvo"
         sScreen.showCursor = FALSE;
     }
     sScreen.highlight = HIGHLIGHT_ATTACK;

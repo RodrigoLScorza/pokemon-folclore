@@ -8,7 +8,8 @@
 //   - espécie, pela raridade (estágio de evolução) e pelo período do dia;
 //   - "destaque do dia": 3 espécies do grupo aparecem 4x mais naquele dia;
 //   - nível pelas insígnias e pelo progresso da história (VAR_FOLCLORE_PROGRESS);
-//   - de vez em quando, um bando (2 ou 3 da mesma espécie);
+//   - de vez em quando, um bando (2 ou 3 da mesma espécie) e, bem raro, um
+//     bando enorme (4 a 8);
 //   - shiny com chance de 1 em 512 (SHINY_ODDS em include/constants/pokemon.h).
 
 enum FolcloreBiome
@@ -37,7 +38,9 @@ enum FolcloreRarity
 #define TIMES_ALL     (TIMES_MORNING | TIMES_DAY | TIMES_EVENING | TIMES_NIGHT)
 #define TIMES_LIGHT   (TIMES_MORNING | TIMES_DAY | TIMES_EVENING)
 
-#define FOLCLORE_HORDE_CHANCE 4   // em 100
+#define FOLCLORE_HORDE_CHANCE      40   // em 1000: bando de 2 ou 3
+#define FOLCLORE_BIG_HORDE_CHANCE   5   // em 1000: bando enorme de 4 a 8
+#define FOLCLORE_MAX_HORDE          8
 
 struct FolcloreWildRoll
 {
@@ -52,7 +55,8 @@ u8 Folclore_GetMapBiome(void);
 u8 Folclore_GetWildBaseLevel(void);
 // Sorteia um selvagem do bioma no período `timeOfDay` (enum TimeOfDay).
 void Folclore_RollWildMon(u8 biome, u8 timeOfDay, struct FolcloreWildRoll *roll);
-// Completa o bando no time do adversário (espaços 1 e 2), depois de CreateWildMon.
+// Completa o bando no time do adversário depois de CreateWildMon: espaços 1 a 5
+// do time A e, a partir do 7º, os do time B.
 void Folclore_CreateHordeExtras(const struct FolcloreWildRoll *roll);
 
 #endif // GUARD_FOLCLORE_ENCOUNTERS_H

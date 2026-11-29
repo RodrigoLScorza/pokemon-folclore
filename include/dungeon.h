@@ -10,7 +10,7 @@
 
 #define DUNGEON_MAX_WIDTH    32
 #define DUNGEON_MAX_HEIGHT   24
-#define DUNGEON_MAX_ACTORS   12
+#define DUNGEON_MAX_ACTORS   14   // na arena: até 8 selvagens de um bando + 6 do jogador
 #define DUNGEON_MAX_EVENTS   48
 #define DUNGEON_SIGHT_RANGE  5    // distância (em casas) em que um inimigo percebe o jogador
 #define DUNGEON_MAX_MOVES    4

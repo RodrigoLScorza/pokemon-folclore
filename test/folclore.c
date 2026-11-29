@@ -77,3 +77,24 @@ TEST("(Folclore) De noite aparecem os Pokémon da noite")
         EXPECT_NE(roll.species, SPECIES_PIDGEY);
     }
 }
+
+TEST("(Folclore) Bando vai de 2 a 8, e o enorme (4 a 8) é raro")
+{
+    struct FolcloreWildRoll roll;
+    u32 i, maxSize = 1, big = 0, small = 0;
+    VarSet(VAR_FOLCLORE_PROGRESS, 0);
+    for (i = 0; i < 5000; i++)
+    {
+        Folclore_RollWildMon(BIOME_LITORAL, TIME_DAY, &roll);
+        EXPECT_LE(roll.hordeSize, FOLCLORE_MAX_HORDE);
+        if (roll.hordeSize > maxSize)
+            maxSize = roll.hordeSize;
+        if (roll.hordeSize >= 4)
+            big++;
+        else if (roll.hordeSize >= 2)
+            small++;
+    }
+    EXPECT_GT(big, 0);
+    EXPECT_GT(small, big);       // bando comum é bem mais frequente que o enorme
+    EXPECT_LT(big, 5000 / 50);   // enorme: menos de 2%
+}

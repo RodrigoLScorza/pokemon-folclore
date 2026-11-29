@@ -353,6 +353,7 @@ static const s8 sArenaEnemySpots[][2] =
 {
     {8, 3}, {6, 3}, {10, 3}, {7, 2}, {9, 2}, {5, 2},
     {11, 2}, {4, 3}, {12, 3}, {3, 2}, {13, 2}, {8, 2},
+    {6, 1}, {10, 1},
 };
 
 // ---------------------------------------------------------------------------
@@ -469,6 +470,8 @@ static const u8 sText_WildA[] = _("Um ");
 static const u8 sText_WildAppeared[] = _(" selvagem apareceu!");
 static const u8 sText_WildShinyAppeared[] = _(" brilhante apareceu!");
 static const u8 sText_HordeOf[] = _("Um bando de ");
+static const u8 sText_BigHordeOf[] = _("Um bando enorme de ");
+static const u8 sText_HordeAppeared[] = _(" apareceu!");
 static const u8 sText_FaintedArena[] = _(" desmaiou!");
 static const u8 sText_MenuFlee[] = _("Fugir");
 static const u8 sText_CantFlee[] = _("Não dá para fugir de uma batalha\ncontra treinador!");
@@ -1234,9 +1237,10 @@ static u8 GetEnemySlotCount(void)
 {
     if (sScreen.mode == MODE_ARENA_WILD)
     {
-        // Um selvagem, dois na grama dupla, ou o bando inteiro (até 3).
+        // Um selvagem, dois na grama dupla, ou o bando inteiro (até 8: o time A
+        // inteiro e, depois, o começo do time B).
         u32 count = 1;
-        while (count < 3 && GetMonData(&gParties[B_TRAINER_OPPONENT_A][count], MON_DATA_SPECIES) != SPECIES_NONE)
+        while (count < FOLCLORE_MAX_HORDE && GetMonData(GetEnemyMon(count), MON_DATA_SPECIES) != SPECIES_NONE)
             count++;
         if (WILD_DOUBLE_BATTLE && count < 2)
             count = 2;
@@ -1615,7 +1619,9 @@ static void CB2_InitDungeon(void)
         else
         {
             struct Pokemon *wild = &gParties[B_TRAINER_OPPONENT_A][0];
-            if (GetEnemySlotCount() >= 2 && GetMonData(&gParties[B_TRAINER_OPPONENT_A][1], MON_DATA_SPECIES) == GetMonData(wild, MON_DATA_SPECIES))
+            if (GetEnemySlotCount() >= 4)
+                str = StringCopy(gStringVar4, sText_BigHordeOf);
+            else if (GetEnemySlotCount() >= 2 && GetMonData(&gParties[B_TRAINER_OPPONENT_A][1], MON_DATA_SPECIES) == GetMonData(wild, MON_DATA_SPECIES))
                 str = StringCopy(gStringVar4, sText_HordeOf);
             else
                 str = StringCopy(gStringVar4, sText_WildA);
@@ -1624,6 +1630,10 @@ static void CB2_InitDungeon(void)
             {
                 StringAppend(str, sText_WildShinyAppeared);
                 PlaySE(SE_SHINY);
+            }
+            else if (GetEnemySlotCount() >= 2)
+            {
+                StringAppend(str, sText_HordeAppeared); // sem "selvagem": cabe na linha
             }
             else
             {

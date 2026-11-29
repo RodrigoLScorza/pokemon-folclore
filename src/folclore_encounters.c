@@ -278,20 +278,27 @@ void Folclore_RollWildMon(u8 biome, u8 timeOfDay, struct FolcloreWildRoll *roll)
         level = regionLevel + 10;
     roll->level = level > 100 ? 100 : (level < 1 ? 1 : level);
 
-    // Bando: só da forma inicial (comum).
-    if (roll->rarity == RARITY_COMMON && Random() % 100 < FOLCLORE_HORDE_CHANCE)
-        roll->hordeSize = 2 + Random() % 2;
+    // Bando: só da forma inicial (comum). O enorme vai de 4 a 8.
+    if (roll->rarity == RARITY_COMMON)
+    {
+        u32 r = Random() % 1000;
+        if (r < FOLCLORE_BIG_HORDE_CHANCE)
+            roll->hordeSize = 4 + Random() % (FOLCLORE_MAX_HORDE - 3);
+        else if (r < FOLCLORE_BIG_HORDE_CHANCE + FOLCLORE_HORDE_CHANCE)
+            roll->hordeSize = 2 + Random() % 2;
+    }
 }
 
 void Folclore_CreateHordeExtras(const struct FolcloreWildRoll *roll)
 {
     u32 i;
-    for (i = 1; i < roll->hordeSize && i < PARTY_SIZE; i++)
+    for (i = 1; i < roll->hordeSize && i < FOLCLORE_MAX_HORDE; i++)
     {
+        struct Pokemon *mon = &gParties[B_TRAINER_OPPONENT_A + i / PARTY_SIZE][i % PARTY_SIZE];
         s32 level = roll->level - 1 - (s32)(Random() % 2);
         if (level < 2)
             level = 2;
-        CreateMonWithIVs(&gParties[B_TRAINER_OPPONENT_A][i], roll->species, level, Random32(), OTID_STRUCT_PLAYER_ID, USE_RANDOM_IVS);
-        GiveMonInitialMoveset(&gParties[B_TRAINER_OPPONENT_A][i]);
+        CreateMonWithIVs(mon, roll->species, level, Random32(), OTID_STRUCT_PLAYER_ID, USE_RANDOM_IVS);
+        GiveMonInitialMoveset(mon);
     }
 }

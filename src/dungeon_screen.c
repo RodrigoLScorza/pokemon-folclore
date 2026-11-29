@@ -3942,9 +3942,8 @@ static void AdjustEnemyLevels(s32 delta)
 
 void Dungeon_StartBattleArena(void)
 {
-    sScreen.arenaMode = VarGet(VAR_FOLCLORE_BATTLE_MODE);
-    if (sScreen.arenaMode > ARENA_MODE_HARD)
-        sScreen.arenaMode = ARENA_MODE_NORMAL;
+    // Pedido do Rodrigo: sem opção no menu, as batalhas são sempre no Difícil.
+    sScreen.arenaMode = ARENA_MODE_HARD;
     ResetScreenState(gMain.savedCallback, (gBattleTypeFlags & BATTLE_TYPE_TRAINER) ? MODE_ARENA_TRAINER : MODE_ARENA_WILD);
     gBattleOutcome = 0;
     Dungeon_ResetField();

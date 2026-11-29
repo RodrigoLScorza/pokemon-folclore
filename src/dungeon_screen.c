@@ -1209,28 +1209,36 @@ static u8 CountSideActive(bool32 enemy)
     return count;
 }
 
+static u8 GetEnemySlotCount(void);
+static struct Pokemon *GetEnemyMon(u8 slot);
+
+// Adversários que ainda podem lutar: os que estão em campo e os que ainda não entraram.
+static u8 CountEnemyRemaining(void)
+{
+    u32 slot, count = CountSideActive(TRUE);
+    for (slot = 0; slot < GetEnemySlotCount(); slot++)
+    {
+        if (!(sScreen.enemyEntered & (1u << slot)) && IsUsableMon(GetEnemyMon(slot)))
+            count++;
+    }
+    return count;
+}
+
+// Regra do Rodrigo: o adversário põe o time inteiro em campo, e o jogador entra com a
+// mesma quantidade (limitado ao que tiver). No Difícil, o jogador entra com um a menos.
 static u8 GetPlayerFieldTarget(void)
 {
-    switch (sScreen.arenaMode)
-    {
-    case ARENA_MODE_EASY: return 1;
-    case ARENA_MODE_HARD: return PARTY_SIZE;
-    default:              return 2;
-    }
+    u8 enemies = CountEnemyRemaining();
+    if (enemies == 0)
+        enemies = 1;
+    if (sScreen.arenaMode == ARENA_MODE_HARD && enemies > 1)
+        enemies--;
+    return enemies;
 }
 
 static u8 GetEnemyFieldTarget(void)
 {
-    u8 players;
-    switch (sScreen.arenaMode)
-    {
-    case ARENA_MODE_EASY: return 1;
-    case ARENA_MODE_HARD: return DUNGEON_MAX_ACTORS;
-    default:
-        // Médio: a mesma quantidade que o jogador tem em campo.
-        players = CountSideActive(FALSE);
-        return players == 0 ? 1 : players;
-    }
+    return DUNGEON_MAX_ACTORS;
 }
 
 static u8 GetEnemySlotCount(void)
@@ -2192,6 +2200,8 @@ static bool32 QueueExpForDefeat(const struct DungeonEvent *event)
     exp = Dungeon_CalcExpYield(defeated);
     if (sScreen.mode == MODE_ARENA_TRAINER)
         exp = exp * 3 / 2; // como nas batalhas contra treinador
+    if (sScreen.arenaMode == ARENA_MODE_EASY && sScreen.mode != MODE_TRAIL)
+        exp = exp * 5 / 4; // Fácil: +25% de experiência
     for (i = 0; i < DUNGEON_MAX_ACTORS; i++)
     {
         const struct DungeonActor *actor = &gDungeon->actors[i];
@@ -2940,7 +2950,7 @@ static void StartPhase(void)
         u32 i, bestSpeed = 0;
         u8 fastest = DUNGEON_MAX_ACTORS;
         sScreen.phaseCount = 1;
-        sScreen.enemyPhase = Dungeon_EnemyStarts(gDungeon);
+        sScreen.enemyPhase = (sScreen.arenaMode == ARENA_MODE_EASY) ? FALSE : Dungeon_EnemyStarts(gDungeon);
         for (i = 0; i < DUNGEON_MAX_ACTORS; i++)
         {
             const struct DungeonActor *actor = &gDungeon->actors[i];
@@ -3795,6 +3805,29 @@ bool32 Dungeon_ShouldUseArena(void)
     return TRUE;
 }
 
+// Sobe ou desce o nível de todos os Pokémon do adversário (selvagens e treinadores).
+static void AdjustEnemyLevels(s32 delta)
+{
+    u32 i;
+    for (i = 0; i < DUNGEON_MAX_ACTORS; i++)
+    {
+        struct Pokemon *mon = &gParties[B_TRAINER_OPPONENT_A + i / PARTY_SIZE][i % PARTY_SIZE];
+        u16 species = GetMonData(mon, MON_DATA_SPECIES);
+        s32 level;
+        u32 exp;
+        if (i >= PARTY_SIZE * 2 || species == SPECIES_NONE || GetMonData(mon, MON_DATA_IS_EGG))
+            continue;
+        level = GetMonData(mon, MON_DATA_LEVEL) + delta;
+        if (level < 2)
+            level = 2;
+        if (level > MAX_LEVEL)
+            level = MAX_LEVEL;
+        exp = gExperienceTables[gSpeciesInfo[species].growthRate][level];
+        SetMonData(mon, MON_DATA_EXP, &exp);
+        CalculateMonStats(mon);
+    }
+}
+
 void Dungeon_StartBattleArena(void)
 {
     sScreen.arenaMode = VarGet(VAR_FOLCLORE_BATTLE_MODE);
@@ -3802,6 +3835,21 @@ void Dungeon_StartBattleArena(void)
         sScreen.arenaMode = ARENA_MODE_NORMAL;
     ResetScreenState(gMain.savedCallback, (gBattleTypeFlags & BATTLE_TYPE_TRAINER) ? MODE_ARENA_TRAINER : MODE_ARENA_WILD);
     gBattleOutcome = 0;
+    // Dificuldade: nível dos adversários e inteligência deles.
+    if (sScreen.arenaMode == ARENA_MODE_EASY)
+    {
+        AdjustEnemyLevels(-2);
+        Dungeon_SetAiLevel(0);
+    }
+    else if (sScreen.arenaMode == ARENA_MODE_HARD)
+    {
+        AdjustEnemyLevels(2);
+        Dungeon_SetAiLevel(2);
+    }
+    else
+    {
+        Dungeon_SetAiLevel(1);
+    }
     SetMainCallback2(CB2_InitDungeon);
 }
 

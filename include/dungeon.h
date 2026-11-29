@@ -296,5 +296,6 @@ struct DungeonTacticsPlan
     u8 targetId;   // DUNGEON_MAX_ACTORS = só anda
 };
 void Dungeon_PlanEnemyUnit(const struct Dungeon *dungeon, u8 actorId, struct DungeonTacticsPlan *plan);
+void Dungeon_SetAiLevel(u8 level); // 0 = fácil, 1 = médio, 2 = difícil
 
 #endif // GUARD_DUNGEON_H

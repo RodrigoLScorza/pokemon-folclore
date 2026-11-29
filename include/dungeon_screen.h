@@ -20,9 +20,9 @@ void StartFolcloreTestDungeon(void);
 // Dificuldade das batalhas, escolhida em Opções (guardada em VAR_FOLCLORE_BATTLE_MODE).
 enum ArenaMode
 {
-    ARENA_MODE_NORMAL, // Médio: você e o parceiro; o adversário põe a mesma quantidade em campo
-    ARENA_MODE_EASY,   // Fácil: 1 x 1; cada lado manda o próximo quando o anterior cai
-    ARENA_MODE_HARD,   // Difícil: o time inteiro de cada lado de uma vez
+    ARENA_MODE_NORMAL, // Médio: o adversário põe o time inteiro; você entra com a mesma quantidade
+    ARENA_MODE_EASY,   // Fácil: igual ao Médio, inimigos 2 níveis abaixo, IA simples, você começa, +25% XP
+    ARENA_MODE_HARD,   // Difícil: inimigos 2 níveis acima, IA esperta, você entra com 1 a menos
 };
 
 bool32 Dungeon_ShouldUseArena(void);

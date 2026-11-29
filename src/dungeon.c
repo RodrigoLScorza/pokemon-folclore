@@ -1422,9 +1422,26 @@ bool32 Dungeon_EnemyStarts(const struct Dungeon *dungeon)
 
 // Nota de um ataque para a IA: dano esperado (com a chance de acerto); derrubar o
 // alvo vale muito mais. Golpes de status valem pouco, e nada se não fizerem efeito.
+// Inteligência do adversário (0 = fácil, 1 = médio, 2 = difícil). Ver Dungeon_SetAiLevel.
+static u8 sAiLevel = 1;
+
+void Dungeon_SetAiLevel(u8 level)
+{
+    sAiLevel = level;
+}
+
 static s32 ScoreAttack(const struct DungeonActor *attacker, const struct DungeonActor *target, u16 move)
 {
     s32 damage;
+
+    if (sAiLevel == 0)
+    {
+        // Fácil: qualquer golpe que funcione serve, escolhido no sorteio.
+        if (GetMoveCategory(move) == DAMAGE_CATEGORY_STATUS && GetMoveEffect(move) == EFFECT_NON_VOLATILE_STATUS
+         && target->status != DUNGEON_STATUS_NONE)
+            return 0;
+        return 1 + Random() % 100;
+    }
 
     if (GetMoveCategory(move) == DAMAGE_CATEGORY_STATUS)
     {
@@ -1435,6 +1452,14 @@ static s32 ScoreAttack(const struct DungeonActor *attacker, const struct Dungeon
     damage = Dungeon_CalcDamage(attacker, target, move) * Dungeon_CalcHitChance(attacker, target, move) / 100;
     if (damage <= 0)
         return 0;
+    if (sAiLevel >= 2)
+    {
+        // Difícil: mira em quem vai sofrer mais (proporção do HP que resta) e fecha a conta.
+        s32 score = damage * 100 / (target->hp ? target->hp : 1);
+        if (damage >= target->hp)
+            score += 1000;
+        return score + 10;
+    }
     if (damage >= target->hp)
         damage += 1000;
     return damage + 10;

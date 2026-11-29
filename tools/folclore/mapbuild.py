@@ -90,6 +90,13 @@ class Map:
                     continue
                 self.set(dx + xx, dy + yy, v)
 
+    def pattern(self, layout_id, sx, sy, sw, sh, x, y, w, h):
+        """Preenche o retângulo repetindo um recorte do tileset (árvores da praia, mar...)."""
+        lw, lh, src = read_blocks(layout_id)
+        for yy in range(h):
+            for xx in range(w):
+                self.set(x + xx, y + yy, src[(sy + yy % sh) * lw + sx + xx % sw])
+
     def ledge(self, x, y, n):
         self.set(x, y, B(0x0D5))
         for i in range(1, n - 1):

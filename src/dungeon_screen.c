@@ -3702,6 +3702,7 @@ static void Task_Dungeon(u8 taskId)
             sScreen.floor++;
             if (sScreen.floor >= TEST_FLOOR_COUNT)
             {
+                gSpecialVar_Result = TRUE;
                 PrintMessage(sText_Exit);
                 sScreen.timer = 60;
                 sScreen.state = STATE_EXIT_MESSAGE;
@@ -3840,5 +3841,6 @@ void Dungeon_StartTestDungeon(MainCallback returnCallback)
 
 void StartFolcloreTestDungeon(void)
 {
+    gSpecialVar_Result = FALSE; // vira TRUE se o jogador chegar ao fim da Trilha
     Dungeon_StartTestDungeon(CB2_ReturnToFieldContinueScriptPlayMapMusic);
 }

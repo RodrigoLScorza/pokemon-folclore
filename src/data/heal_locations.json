@@ -367,6 +367,14 @@
       "y": 12,
       "respawn_map": "MAP_FOLCLORE_CIDADE_IPE_POKEMON_CENTER_1F",
       "respawn_npc": "LOCALID_FOLCLORE_IPE_NURSE"
+    },
+    {
+      "id": "HEAL_LOCATION_FOLCLORE_VILA_MARE",
+      "map": "MAP_FOLCLORE_VILA_MARE",
+      "x": 5,
+      "y": 8,
+      "respawn_map": "MAP_FOLCLORE_VILA_MARE_POKEMON_CENTER_1F",
+      "respawn_npc": "LOCALID_FOLCLORE_MARE_NURSE"
     }
   ]
 }

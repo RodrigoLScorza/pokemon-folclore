@@ -60,6 +60,10 @@ IPE = 'MAP_FOLCLORE_CIDADE_IPE'
 SC = 'MAP_FOLCLORE_SCORZA_1F'
 PC = 'MAP_FOLCLORE_CIDADE_IPE_POKEMON_CENTER_1F'
 MART = 'MAP_FOLCLORE_CIDADE_IPE_MART'
+R2 = 'MAP_FOLCLORE_ROTA_2'
+R3 = 'MAP_FOLCLORE_ROTA_3'
+VM = 'MAP_FOLCLORE_VILA_MARE'
+VMPC = 'MAP_FOLCLORE_VILA_MARE_POKEMON_CENTER_1F'
 
 # Casa do protagonista ---------------------------------------------------------
 add(mapjson('FolcloreCasa2F', C2, 'LAYOUT_FOLCLORE_CASA_2F', 'MUS_LITTLEROOT', 'MAPSEC_LITTLEROOT_TOWN', 'MAP_TYPE_INDOOR',
@@ -101,8 +105,7 @@ add(mapjson('FolcloreRota1', R1, 'LAYOUT_FOLCLORE_ROTA_1', 'MUS_ROUTE101', 'MAPS
 
 # Cidade Ipê -----------------------------------------------------------------------
 add(mapjson('FolcloreCidadeIpe', IPE, 'LAYOUT_FOLCLORE_CIDADE_IPE', 'MUS_RUSTBORO', 'MAPSEC_RUSTBORO_CITY', 'MAP_TYPE_CITY',
-            [obj('OBJ_EVENT_GFX_HIKER', 31, 14, 'FolcloreCidadeIpe_EventScript_Guia', move='MOVEMENT_TYPE_FACE_LEFT'),
-             obj('OBJ_EVENT_GFX_SCIENTIST_1', 19, 13, 'FolcloreCidadeIpe_EventScript_Funcionario', move='MOVEMENT_TYPE_FACE_DOWN'),
+            [obj('OBJ_EVENT_GFX_SCIENTIST_1', 19, 13, 'FolcloreCidadeIpe_EventScript_Funcionario', move='MOVEMENT_TYPE_FACE_DOWN'),
              obj('OBJ_EVENT_GFX_WOMAN_2', 26, 17, 'FolcloreCidadeIpe_EventScript_Moradora', move='MOVEMENT_TYPE_WANDER_AROUND', rx=1, ry=1),
              obj('OBJ_EVENT_GFX_OLD_WOMAN', 20, 22, 'FolcloreCidadeIpe_EventScript_Contadora', move='MOVEMENT_TYPE_FACE_UP'),
              obj('OBJ_EVENT_GFX_BOY_2', 25, 14, 'FolcloreCidadeIpe_EventScript_Fa', move='MOVEMENT_TYPE_FACE_UP')],
@@ -110,7 +113,7 @@ add(mapjson('FolcloreCidadeIpe', IPE, 'LAYOUT_FOLCLORE_CIDADE_IPE', 'MUS_RUSTBOR
              warp(27, 12, 'MAP_DEWFORD_TOWN_GYM', 0)],
             [sign(15, 25, 'FolcloreCidadeIpe_EventScript_Placa'), sign(23, 12, 'FolcloreCidadeIpe_EventScript_PlacaGinasio'),
              sign(8, 24, 'FolcloreCidadeIpe_EventScript_PortaFechada'), sign(26, 23, 'FolcloreCidadeIpe_EventScript_PortaFechada')],
-            conns=[conn(R1, 'down', 4)]))
+            conns=[conn(R1, 'down', 4), conn(R2, 'right', 6)]))
 
 add(mapjson('FolcloreScorza1F', SC, 'LAYOUT_FOLCLORE_SCORZA_1F', 'MUS_BIRCH_LAB', 'MAPSEC_RUSTBORO_CITY', 'MAP_TYPE_INDOOR',
             [obj('OBJ_EVENT_GFX_WOMAN_2', 7, 5, 'FolcloreScorza1F_EventScript_Jacira', local_id='LOCALID_FOLCLORE_JACIRA'),
@@ -134,6 +137,51 @@ add(mapjson('FolcloreCidadeIpe_PokemonCenter_1F', PC, 'LAYOUT_POKEMON_CENTER_1F'
 add(mapjson('FolcloreCidadeIpe_Mart', MART, 'LAYOUT_MART', 'MUS_POKE_MART', 'MAPSEC_RUSTBORO_CITY', 'MAP_TYPE_INDOOR',
             [obj('OBJ_EVENT_GFX_MART_EMPLOYEE', 1, 3, 'FolcloreCidadeIpe_Mart_EventScript_Clerk', move='MOVEMENT_TYPE_FACE_RIGHT')],
             [warp(3, 7, IPE, 3), warp(4, 7, IPE, 3)],
+            running=False))
+
+
+def coord(x, y, var, value, script):
+    return {'type': 'trigger', 'x': x, 'y': y, 'elevation': 3, 'var': var, 'var_value': str(value), 'script': script}
+
+
+# Rota 2 -----------------------------------------------------------------------------
+add(mapjson('FolcloreRota2', R2, 'LAYOUT_FOLCLORE_ROTA_2', 'MUS_ROUTE104', 'MAPSEC_ROUTE_102', 'MAP_TYPE_ROUTE',
+            [obj('OBJ_EVENT_GFX_WALLY', 5, 8, 'FolcloreRota2_EventScript_CaioFala', move='MOVEMENT_TYPE_FACE_LEFT',
+                 flag='FLAG_HIDE_FOLCLORE_CAIO_ROTA2', local_id='LOCALID_FOLCLORE_CAIO'),
+             obj('OBJ_EVENT_GFX_SCIENTIST_1', 9, 7, 'FolcloreRota2_EventScript_Assistente', move='MOVEMENT_TYPE_FACE_DOWN'),
+             obj('OBJ_EVENT_GFX_HIKER', 39, 8, 'FolcloreRota2_EventScript_Guia', move='MOVEMENT_TYPE_FACE_LEFT'),
+             obj('OBJ_EVENT_GFX_BUG_CATCHER', 24, 9, 'FolcloreRota2_EventScript_Menino', move='MOVEMENT_TYPE_WANDER_LEFT_AND_RIGHT', rx=2)],
+            [],
+            [sign(37, 7, 'FolcloreRota2_EventScript_Placa')],
+            conns=[conn(IPE, 'left', -6)],
+            coords=[coord(3, 8, 'VAR_FOLCLORE_CAIO', 0, 'FolcloreRota2_EventScript_Caio'),
+                    coord(3, 9, 'VAR_FOLCLORE_CAIO', 0, 'FolcloreRota2_EventScript_Caio')]))
+
+# Rota 3 (praia) --------------------------------------------------------------------
+add(mapjson('FolcloreRota3', R3, 'LAYOUT_FOLCLORE_ROTA_3', 'MUS_ROUTE110', 'MAPSEC_ROUTE_103', 'MAP_TYPE_ROUTE',
+            [obj('OBJ_EVENT_GFX_HIKER', 15, 3, 'FolcloreRota3_EventScript_Guia', move='MOVEMENT_TYPE_FACE_DOWN'),
+             obj('OBJ_EVENT_GFX_FISHERMAN', 20, 9, 'FolcloreRota3_EventScript_Pescador', move='MOVEMENT_TYPE_FACE_RIGHT'),
+             obj('OBJ_EVENT_GFX_BOY_2', 12, 19, 'FolcloreRota3_EventScript_Menino', move='MOVEMENT_TYPE_WANDER_AROUND', rx=2, ry=2)],
+            [],
+            [sign(13, 4, 'FolcloreRota3_EventScript_Placa')],
+            conns=[conn(VM, 'down', 0)]))
+
+# Vila Maré -------------------------------------------------------------------------
+add(mapjson('FolcloreVilaMare', VM, 'LAYOUT_FOLCLORE_VILA_MARE', 'MUS_DEWFORD', 'MAPSEC_DEWFORD_TOWN', 'MAP_TYPE_TOWN',
+            [obj('OBJ_EVENT_GFX_OLD_WOMAN', 13, 12, 'FolcloreVilaMare_EventScript_Contadora', move='MOVEMENT_TYPE_FACE_DOWN'),
+             obj('OBJ_EVENT_GFX_FISHERMAN', 23, 12, 'FolcloreVilaMare_EventScript_Pescador', move='MOVEMENT_TYPE_FACE_RIGHT'),
+             obj('OBJ_EVENT_GFX_WOMAN_1', 9, 9, 'FolcloreVilaMare_EventScript_Mulher', move='MOVEMENT_TYPE_WANDER_AROUND', rx=2, ry=1),
+             obj('OBJ_EVENT_GFX_SAILOR', 14, 23, 'FolcloreVilaMare_EventScript_Mangue', move='MOVEMENT_TYPE_FACE_UP')],
+            [warp(5, 7, VMPC, 0)],
+            [sign(12, 9, 'FolcloreVilaMare_EventScript_Placa'), sign(14, 21, 'FolcloreVilaMare_EventScript_PlacaGinasio'),
+             sign(11, 21, 'FolcloreVilaMare_EventScript_GinasioFechado'), sign(17, 7, 'FolcloreVilaMare_EventScript_PortaFechada'),
+             sign(5, 15, 'FolcloreVilaMare_EventScript_PortaFechada'), sign(16, 17, 'FolcloreVilaMare_EventScript_PortaFechada')],
+            conns=[conn(R3, 'up', 0)]))
+
+add(mapjson('FolcloreVilaMare_PokemonCenter_1F', VMPC, 'LAYOUT_POKEMON_CENTER_1F', 'MUS_POKE_CENTER', 'MAPSEC_DEWFORD_TOWN', 'MAP_TYPE_INDOOR',
+            [obj('OBJ_EVENT_GFX_NURSE', 7, 2, 'FolcloreVilaMare_PokemonCenter_1F_EventScript_Nurse', local_id='LOCALID_FOLCLORE_MARE_NURSE'),
+             obj('OBJ_EVENT_GFX_SAILOR', 10, 6, 'FolcloreVilaMare_PokemonCenter_1F_EventScript_Marinheiro', move='MOVEMENT_TYPE_FACE_RIGHT')],
+            [warp(7, 8, VM, 0, 3), warp(6, 8, VM, 0, 3)],
             running=False))
 
 

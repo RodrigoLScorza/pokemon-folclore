@@ -32,7 +32,8 @@ Na região de Ybyrá, a Mineradora Brasa tira Pedras-Fogo da Serra do Fogo e dei
 - [x] Encontros dinâmicos (src/folclore_encounters.c): cada mapa com mato tem um bioma (Vila Maré = litoral; Trilha = mata) com famílias de Pokémon e períodos do dia. A raridade vem do estágio de evolução (1º comum, 2º incomum, 3º raro; lendário mais raro ainda, só com 6 insígnias); formas evoluídas só aparecem perto do nível de evolução. Nível pelas insígnias e progresso (`VAR_FOLCLORE_PROGRESS`). Destaque do dia (3 famílias 4x mais comuns), bando de 2 ou 3 (4%) ou bando enorme de 4 a 8 (0,5%) e shiny 1 em 512 (cores shiny, som e estrela na barra)
 - [x] Tela inicial: Celebi no centro, Iara (Suicune) e Boitatá (Moltres) em silhueta com contorno pulsando; faixa FOLCLORE e APERTE START (gerados por tools/folclore/make_title.py)
 - [x] Ato 1 com mapas novos (desenhados do zero com os tiles do Emerald por `tools/folclore/build_maps.py`; eventos em `tools/folclore/make_events.py`): o jogo começa de manhã no quarto da casa na Vila Aurora (sem ginásio); o pai, Rodrigo, acorda o jovem e dá os Tênis de Corrida. Rota 1 com mato do bioma de campo e saliências; Cidade Ipê com a sede da Scorza Corporation (a Dra. Jacira entrega o inicial), Centro Pokémon, loja, o ginásio da Iracema e o guia da Trilha na saída leste. Ao cruzar a divisa entre mapas de tilesets diferentes a tela é redesenhada (src/overworld.c)
-- [ ] Rota 2, Rota 3 e Vila Maré nos mapas novos; rival Caio
+- [x] Rota 2 (bosque) com a primeira batalha contra o rival Caio (time conforme o seu inicial) e o guia da Trilha; quem chega ao fim da Trilha sai na Rota 3 (praia), que leva à nova Vila Maré (Centro Pokémon, píer, contadora da lenda da Iara; ginásio da Janaína ainda fechado)
+- [ ] Ginásio 2 (Água, Janaína) e Rota 4 (mangue)
 - [ ] Trilha dos Pés Virados (3 andares)
 
 ## Testar a dungeon

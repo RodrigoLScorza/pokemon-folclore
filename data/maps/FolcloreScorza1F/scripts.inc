@@ -66,8 +66,8 @@ FolcloreScorza1F_Text_JaciraEscolha:
 FolcloreScorza1F_Text_JaciraMissao:
 	.string "Sua primeira missão: catalogar os\n"
 	.string "Pokémon da TRILHA DOS PÉS VIRADOS.\p"
-	.string "O guia da trilha espera na saída\n"
-	.string "leste da cidade.\p"
+	.string "O guia da trilha espera no fim\n"
+	.string "da ROTA 2, a leste da cidade.\p"
 	.string "Dizem que lá as pegadas andam ao\n"
 	.string "contrário... Mas isso é só lenda.\l"
 	.string "Eu acho.$"

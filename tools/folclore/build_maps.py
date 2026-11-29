@@ -226,6 +226,78 @@ def scorza_1f():
     return m
 
 
+# Rota 2 (bosque) ---------------------------------------------------------------
+@build('LAYOUT_FOLCLORE_ROTA_2', 'FolcloreRota2', 'gTileset_General', 'gTileset_Petalburg')
+def rota_2():
+    m = Map(44, 18)
+    m.forest(0, 0, 44, 6)
+    m.forest(0, 14, 44, 4)
+    m.forest(40, 6, 4, 8)
+    m.forest(14, 6, 4, 2); m.forest(26, 12, 4, 2); m.forest(32, 6, 2, 2)
+    # entrada da Trilha dos Pés Virados (mata fechada a leste)
+    m.clear_trees(40, 8, 4, 2)
+    m.path(0, 8, 12, 2)
+    m.path(10, 10, 2, 2); m.path(10, 12, 10, 1)
+    m.path(18, 8, 2, 4); m.path(18, 8, 12, 2)
+    m.path(28, 10, 2, 2); m.path(28, 11, 16, 1)
+    m.path(38, 8, 6, 2); m.path(38, 10, 2, 1)
+    m.paths_now()
+    m.rect(4, 10, 5, 4, TALL); m.rect(12, 6, 2, 6, TALL); m.rect(20, 6, 6, 2, TALL)
+    m.rect(22, 10, 5, 2, TALL); m.rect(30, 12, 8, 2, TALL); m.rect(34, 6, 4, 4, TALL)
+    m.set(37, 7, SIGN)
+    for (x, y) in [(1, 11), (2, 12), (25, 9), (31, 9)]:
+        m.set(x, y, FLOWER)
+    return m.finish()
+
+
+# Praia (tileset Dewford) --------------------------------------------------------
+DW = 'LAYOUT_DEWFORD_TOWN'
+SAND = W(0x124)
+
+
+def praia_mar(m, x0):
+    """Mar do lado direito, a partir da coluna x0 (borda de areia em x0)."""
+    m.pattern(DW, 11, 8, 1, 1, x0, 0, 1, m.h)          # borda areia/mar
+    m.pattern(DW, 12, 8, 1, 1, x0 + 1, 0, m.w - x0 - 1, m.h)
+
+
+def praia_arvores(m, x, y, w, h):
+    m.pattern(DW, 14, 0, 6, 6, x, y, w, h)
+
+
+@build('LAYOUT_FOLCLORE_ROTA_3', 'FolcloreRota3', 'gTileset_General', 'gTileset_Dewford')
+def rota_3():
+    m = Map(30, 28, fill=SAND)
+    praia_arvores(m, 0, 0, 30, 3)
+    praia_arvores(m, 0, 0, 4, 28)
+    praia_arvores(m, 18, 0, 3, 8)
+    m.rect(14, 0, 2, 3, SAND)                          # saída da Trilha
+    praia_mar(m, 21)
+    m.rect(5, 6, 5, 5, TALL); m.rect(10, 14, 6, 4, TALL); m.rect(4, 20, 6, 4, TALL); m.rect(16, 21, 4, 3, TALL)
+    praia_arvores(m, 8, 11, 2, 2); praia_arvores(m, 16, 10, 3, 2)
+    m.set(13, 4, SIGN)
+    return m
+
+
+@build('LAYOUT_FOLCLORE_VILA_MARE', 'FolcloreVilaMare', 'gTileset_General', 'gTileset_Dewford')
+def vila_mare():
+    m = Map(30, 26, fill=SAND)
+    praia_arvores(m, 0, 0, 3, 26)
+    praia_arvores(m, 0, 23, 22, 3)
+    praia_arvores(m, 3, 0, 11, 2); praia_arvores(m, 16, 0, 5, 2)
+    m.rect(14, 23, 2, 3, SAND)                         # saída sul (mangue)
+    praia_mar(m, 21)
+    m.stamp(DW, 11, 9, 3, 2, 21, 12)                   # píer
+    m.stamp(DW, 1, 7, 4, 4, 4, 4)                      # Centro Pokémon (porta 5,7)
+    m.stamp(DW, 1, 0, 5, 4, 15, 4)                     # casa do pescador (porta 17,7)
+    m.stamp(DW, 7, 5, 4, 4, 4, 12)                     # casa (porta 5,15)
+    m.stamp(DW, 16, 11, 4, 4, 15, 14)                  # casa (porta 16,17)
+    m.stamp(DW, 5, 13, 6, 5, 8, 17)                    # ginásio da Janaína (porta 11,21)
+    m.set(12, 9, SIGN); m.set(14, 21, SIGN)
+    praia_arvores(m, 10, 11, 2, 2)
+    return m
+
+
 def run(render_dir=None):
     for name, (lid, prim, sec, fn) in MAPS.items():
         m = fn()

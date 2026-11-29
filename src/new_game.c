@@ -1,5 +1,6 @@
 #include "global.h"
 #include "fake_rtc.h"
+void Folclore_SortearIniciais(void);
 #include "constants/heal_locations.h"
 #include "clock.h"
 #include "new_game.h"
@@ -148,6 +149,7 @@ static void WarpToTruck(void)
         // Vila Aurora. O pai (Rodrigo) sobe para acordar o jovem e dá os Tênis de Corrida.
         SetWarpDestination(MAP_GROUP(MAP_FOLCLORE_CASA_2F), MAP_NUM(MAP_FOLCLORE_CASA_2F), WARP_ID_NONE, FOLCLORE_START_X, FOLCLORE_START_Y);
         SetLastHealLocationWarp(HEAL_LOCATION_FOLCLORE_CASA);
+        Folclore_SortearIniciais(); // um inicial de Planta, um de Fogo e um de Água, de qualquer geração
 #if OW_USE_FAKE_RTC
         FakeRtc_Reset();
         FakeRtc_ForwardTimeTo(7, 0, 0);

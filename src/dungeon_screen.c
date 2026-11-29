@@ -3915,6 +3915,8 @@ bool32 Dungeon_ShouldUseArena(void)
     return TRUE;
 }
 
+void Folclore_AjustarTimeDoRival(void);
+
 // Sobe ou desce o nível de todos os Pokémon do adversário (selvagens e treinadores).
 static void AdjustEnemyLevels(s32 delta)
 {
@@ -3946,6 +3948,7 @@ void Dungeon_StartBattleArena(void)
     ResetScreenState(gMain.savedCallback, (gBattleTypeFlags & BATTLE_TYPE_TRAINER) ? MODE_ARENA_TRAINER : MODE_ARENA_WILD);
     gBattleOutcome = 0;
     Dungeon_ResetField();
+    Folclore_AjustarTimeDoRival();
     // Dificuldade: nível dos adversários e inteligência deles.
     if (sScreen.arenaMode == ARENA_MODE_EASY)
     {

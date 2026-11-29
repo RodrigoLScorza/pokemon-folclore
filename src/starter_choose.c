@@ -347,10 +347,17 @@ static const struct SpriteTemplate sSpriteTemplate_StarterCircle =
 };
 
 // .text
+u16 Folclore_GetInicial(u16 index);
+
 u16 GetStarterPokemon(u16 chosenStarterId)
 {
+    u16 sorteado;
     if (chosenStarterId > STARTER_MON_COUNT)
         chosenStarterId = 0;
+    // Pokémon: Folclore — trio sorteado no jogo novo (ver folclore_specials.c).
+    sorteado = Folclore_GetInicial(chosenStarterId);
+    if (sorteado != SPECIES_NONE)
+        return sorteado;
     return sStarterMon[chosenStarterId];
 }
 

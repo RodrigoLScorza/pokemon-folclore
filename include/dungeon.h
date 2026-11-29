@@ -233,4 +233,68 @@ u32 Dungeon_CalcCatchOdds(const struct DungeonActor *target, u16 ballItem);
 s8 Dungeon_DirX(u8 dir);
 s8 Dungeon_DirY(u8 dir);
 
+// ---------------------------------------------------------------------------
+// Batalha tática (arena): cada lado joga a sua vez inteira, um Pokémon por vez.
+// Cada Pokémon anda até Dungeon_GetMoveDistance casas e depois ataca dentro do
+// alcance do golpe. A tela controla a ordem; o motor resolve regras e a IA.
+
+#define DUNGEON_UNREACHABLE 0xFF
+
+enum DungeonRangeKind
+{
+    DUNGEON_RANGE_SELF,   // só em quem usa (Harden, Rest, Bulk Up...)
+    DUNGEON_RANGE_LINE,   // em linha reta, nas 8 direções, até `distance` casas
+    DUNGEON_RANGE_AREA,   // todas as casas em volta de quem usa (Growl, Surf...)
+};
+
+struct DungeonMoveRange
+{
+    u8 kind;      // enum DungeonRangeKind
+    u8 distance;  // LINE: 1 = colado (contato), 2 ou 3 = à distância
+};
+
+// Alcance do golpe: contato 1; especial sem contato 3; físico sem contato 2;
+// status no inimigo 2; golpes que pegam os dois adversários = área; em si = SELF.
+void Dungeon_GetMoveRange(u16 move, struct DungeonMoveRange *range);
+
+// Casas que o Pokémon anda por vez, pela Velocidade base da espécie:
+// até 49 = 2, 50 a 79 = 3, 80 a 109 = 4, 110 ou mais = 5. Paralisia tira 1 e
+// cada 2 estágios de Velocidade somam ou tiram 1 (mínimo 1).
+u8 Dungeon_GetMoveDistance(const struct DungeonActor *actor);
+
+// Distância (em passos) de cada casa que o ator alcança nesta vez, ou
+// DUNGEON_UNREACHABLE. Passa por aliados, não por inimigos; a diagonal não corta
+// quina. Casas com outro Pokémon aparecem (dá para passar), mas não dá para parar.
+void Dungeon_ComputeReach(const struct Dungeon *dungeon, u8 actorId, u8 dist[DUNGEON_MAX_HEIGHT][DUNGEON_MAX_WIDTH]);
+// Caminho até (tx, ty) dentro do alcance: grava as direções em `dirs` e devolve o
+// número de passos (0 = já está lá), ou DUNGEON_UNREACHABLE.
+u8 Dungeon_GetPathTo(const struct Dungeon *dungeon, u8 actorId, s8 tx, s8 ty, u8 *dirs, u8 maxSteps);
+
+// O golpe `move`, usado da casa (fromX, fromY), acerta `targetId`? Em linha, o tiro
+// para na parede e no primeiro Pokémon do caminho. `dir` recebe a direção.
+bool32 Dungeon_CanTarget(const struct Dungeon *dungeon, u8 attackerId, s8 fromX, s8 fromY, u16 move, u8 targetId, u8 *dir);
+// A casa (x, y) está no alcance do golpe usado de onde o ator está? (casas vermelhas)
+bool32 Dungeon_MoveCoversCell(const struct Dungeon *dungeon, u8 attackerId, u16 move, s8 x, s8 y);
+
+// Ações da vez de um Pokémon. Os eventos se acumulam; Dungeon_ClearEvents limpa.
+void Dungeon_ClearEvents(struct Dungeon *dungeon);
+bool32 Dungeon_TacticsBeginUnit(struct Dungeon *dungeon, u8 actorId);   // sono e paralisia; FALSE = perde a vez
+void Dungeon_TacticsMoveActor(struct Dungeon *dungeon, u8 actorId, s8 x, s8 y, u8 facing);
+void Dungeon_TacticsAttack(struct Dungeon *dungeon, u8 actorId, u8 moveSlot, u8 targetId);
+void Dungeon_TacticsThrowBall(struct Dungeon *dungeon, u8 actorId, u8 targetId, u16 ballItem);
+void Dungeon_TacticsEndPhase(struct Dungeon *dungeon, bool32 enemySide); // veneno e queimadura do lado que jogou
+
+// Quem começa: o lado com o Pokémon mais rápido em campo (empate = jogador).
+bool32 Dungeon_EnemyStarts(const struct Dungeon *dungeon);
+
+// IA da vez de um inimigo: para onde ir e o que fazer.
+struct DungeonTacticsPlan
+{
+    s8 x;
+    s8 y;
+    u8 moveSlot;
+    u8 targetId;   // DUNGEON_MAX_ACTORS = só anda
+};
+void Dungeon_PlanEnemyUnit(const struct Dungeon *dungeon, u8 actorId, struct DungeonTacticsPlan *plan);
+
 #endif // GUARD_DUNGEON_H

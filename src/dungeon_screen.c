@@ -63,7 +63,7 @@ enum
 
 // Menus (bolas, START, time) usam uma janela criada na hora, do tamanho da lista,
 // logo acima da janela de mensagens. Só um menu fica aberto por vez.
-#define MENU_BASE_BLOCK (1 + 30 * 4 + 30 * 4)
+#define MENU_BASE_BLOCK (1 + 30 * 2 + 30 * 4)
 
 enum
 {
@@ -82,6 +82,21 @@ enum
     STATE_AFTER_TURN,
     STATE_WAIT_TEXT,
     STATE_ARENA_END,
+    // Batalha tática (arena)
+    STATE_T_PHASE_START,
+    STATE_T_SELECT_UNIT,
+    STATE_T_SELECT_DEST,
+    STATE_T_WALK,
+    STATE_T_ACTION_MENU,
+    STATE_T_SELECT_TARGET,
+    STATE_T_UNIT_DONE,
+    STATE_T_END_PHASE,
+    STATE_T_AFTER_END_PHASE,
+    STATE_T_ENEMY_NEXT,
+    STATE_T_ENEMY_ACT,
+    STATE_T_ENEMY_DONE,
+    STATE_T_BEGIN_DEST,
+    STATE_T_ENEMY_PLAN,
     STATE_EXIT_MESSAGE,
     STATE_EXIT_FADE,
     STATE_EXIT,
@@ -95,6 +110,7 @@ enum
 };
 
 #define IS_ARENA()      (sScreen.mode != MODE_TRAIL)
+#define IS_TACTICS()    IS_ARENA()
 #define NO_ENEMY_SLOT   0xFF
 
 struct DungeonEnemySpawn
@@ -155,6 +171,49 @@ struct DungeonScreen
     s8 lungeDx;
     s8 lungeDy;
     bool8 lungeDone;                      // a investida do evento atual já foi mostrada
+    // Batalha tática
+    bool8 enemyPhase;
+    u16 actedMask;                        // atores que já jogaram nesta vez
+    s8 cursorX;
+    s8 cursorY;
+    u8 camFollow;                         // ator que a câmera segue; DUNGEON_MAX_ACTORS = cursor
+    u8 selActor;
+    s8 originX;
+    s8 originY;
+    u8 originFacing;
+    u8 pathDirs[8];
+    u8 pathLen;
+    u8 pathStep;
+    u8 walkActor;
+    u8 afterWalk;
+    u8 tAfterEvents;                      // estado depois dos eventos de uma ação
+    u8 tReturnState;                      // para onde os menus voltam com B
+    u8 highlight;                         // HIGHLIGHT_*
+    u8 targets[DUNGEON_MAX_ACTORS];
+    u8 targetCount;
+    u8 targetIndex;
+    u8 targetMode;                        // TARGET_MODE_*
+    u8 focusEnemy;                        // inimigo mostrado na 2ª linha do topo
+    u8 unitMoveSlot[DUNGEON_MAX_ACTORS];  // golpe escolhido por Pokémon
+    struct DungeonTacticsPlan plan;
+    bool8 showCursor;
+    u16 begunMask;                        // já testou sono/paralisia nesta vez
+    u8 phaseCount;
+    u8 actionItems[4];
+    u8 actionCount;
+};
+
+enum
+{
+    HIGHLIGHT_NONE,
+    HIGHLIGHT_MOVE,
+    HIGHLIGHT_ATTACK,
+};
+
+enum
+{
+    TARGET_MODE_ATTACK,
+    TARGET_MODE_BALL,
 };
 
 enum
@@ -166,6 +225,18 @@ enum
 
 EWRAM_DATA static struct DungeonScreen sScreen = {0};
 EWRAM_DATA static u16 sTilemap[64 * 64] = {0};
+EWRAM_DATA static u8 sReach[DUNGEON_MAX_HEIGHT][DUNGEON_MAX_WIDTH] = {0};
+EWRAM_DATA static u32 sHpBarTiles[DUNGEON_MAX_ACTORS][16] = {0};
+EWRAM_DATA static u8 sHpBarSpriteIds[DUNGEON_MAX_ACTORS] = {0};
+static void CreateHpBarSprite(u8 actorId);
+static void UpdateHpBars(void);
+
+// Menus fechados com B voltam para a entrada do jogador (Trilha) ou para o passo
+// da vez em que estavam (batalha tática).
+static void BackToInput(void)
+{
+    sScreen.state = IS_TACTICS() ? sScreen.tReturnState : STATE_INPUT;
+}
 
 static const u32 sDungeonTilesGfx[] = INCBIN_U32("graphics/folclore/dungeon_tiles.4bpp");
 static const u16 sDungeonTilesPal[] = INCBIN_U16("graphics/folclore/dungeon_tiles.gbapal");
@@ -366,12 +437,32 @@ static const u8 *const sStatNames[DUNGEON_STAT_COUNT] =
     [DUNGEON_STAT_EVASION] = COMPOUND_STRING("Esquiva"),
 };
 static const u8 sText_Foes[] = _("Rivais ");
+static const u8 sText_YourTurn[] = _("Sua vez! A: escolher  SELECT: passar");
+static const u8 sText_FoeTurnOf[] = _("Vez de ");
+static const u8 sText_FoeTurnWild[] = _("Vez do Pokémon selvagem!");
+static const u8 sText_YouStart[] = _(" é mais rápido: você começa!");
+static const u8 sText_FoeStarts[] = _(" é mais rápido e começa!");
+static const u8 sText_ChooseDest[] = _("Para onde? (casas azuis)");
+static const u8 sText_ChooseTarget[] = _("Escolha o alvo  R: golpe");
+static const u8 sText_ChooseBallTarget[] = _("Em quem jogar a bola?");
+static const u8 sText_NoTargetInRange[] = _("Sem alvo para ");
+static const u8 sText_NoTargetHelp[] = _("  R: golpe");
+static const u8 sText_NoBallTarget[] = _("Precisa estar colado num Pokémon\nselvagem para jogar a bola.");
+static const u8 sText_AlreadyActed[] = _("Esse Pokémon já jogou nesta vez.");
+static const u8 sText_ActAttack[] = _("Atacar");
+static const u8 sText_ActBall[] = _("Bola");
+static const u8 sText_ActSwap[] = _("Trocar");
+static const u8 sText_ActWait[] = _("Esperar");
+static const u8 sText_RangeSelf[] = _(" (em si)");
+static const u8 sText_RangeArea[] = _(" (em volta)");
+static const u8 sText_RangeLine[] = _(" alc.");
+static const u8 sText_UseSwapAction[] = _("Para trocar, escolha um Pokémon\ne use Trocar.");
 static const u8 sText_FoeFront[] = _("Na frente: ");
 static const u8 sText_FoeNear[] = _("Mais perto: ");
 static const u8 sText_NoFoeNear[] = _("Nenhum inimigo por perto");
-static const u8 sText_WantsToBattle[] = _(" quer lutar!\nA: atacar  R: golpe  START: trocar");
+static const u8 sText_WantsToBattle[] = _(" quer lutar!");
 static const u8 sText_WildA[] = _("Um ");
-static const u8 sText_WildAppeared[] = _(" selvagem apareceu!\nA: atacar  R: golpe  L: bola");
+static const u8 sText_WildAppeared[] = _(" selvagem apareceu!");
 static const u8 sText_FaintedArena[] = _(" desmaiou!");
 static const u8 sText_MenuFlee[] = _("Fugir");
 static const u8 sText_CantFlee[] = _("Não dá para fugir de uma batalha\ncontra treinador!");
@@ -419,7 +510,7 @@ static const struct WindowTemplate sWindowTemplates[] =
         .tilemapLeft = 0,
         .tilemapTop = 0,
         .width = 30,
-        .height = 4,
+        .height = 2,
         .paletteNum = 15,
         .baseBlock = 1,
     },
@@ -430,7 +521,7 @@ static const struct WindowTemplate sWindowTemplates[] =
         .width = 30,
         .height = 4,
         .paletteNum = 15,
-        .baseBlock = 1 + 30 * 4,
+        .baseBlock = 1 + 30 * 2,
     },
     DUMMY_WIN_TEMPLATE,
 };
@@ -442,6 +533,59 @@ static u32 TilemapIndex(u32 tx, u32 ty)
 {
     // BG de 64x64 tiles = quatro blocos de 32x32 (cima-esq, cima-dir, baixo-esq, baixo-dir).
     return ((tx / 32) + (ty / 32) * 2) * 1024 + (ty % 32) * 32 + (tx % 32);
+}
+
+// Paletas do chão: 0 normal, 1 azul (pode andar), 2 vermelho (alcance do golpe),
+// 3 amarelo (cursor ou alvo escolhido).
+static u32 GetCellPalette(s32 x, s32 y)
+{
+    if (!IS_TACTICS() || Dungeon_GetTile(gDungeon, x, y) == DUNGEON_TILE_WALL)
+        return 0;
+    if (sScreen.showCursor && x == sScreen.cursorX && y == sScreen.cursorY)
+        return 3;
+    if (sScreen.highlight == HIGHLIGHT_MOVE && sScreen.selActor < DUNGEON_MAX_ACTORS
+     && sReach[y][x] != DUNGEON_UNREACHABLE)
+    {
+        u8 occupant = Dungeon_GetActorAt(gDungeon, x, y);
+        if (occupant == DUNGEON_MAX_ACTORS || occupant == sScreen.selActor)
+            return 1;
+    }
+    if (sScreen.highlight == HIGHLIGHT_ATTACK && sScreen.selActor < DUNGEON_MAX_ACTORS)
+    {
+        const struct DungeonActor *actor = &gDungeon->actors[sScreen.selActor];
+        if (sScreen.targetMode == TARGET_MODE_BALL)
+        {
+            if (max(abs(x - actor->x), abs(y - actor->y)) == 1)
+                return 2;
+        }
+        else if (Dungeon_MoveCoversCell(gDungeon, sScreen.selActor, actor->moves[sScreen.unitMoveSlot[sScreen.selActor]], x, y))
+        {
+            return 2;
+        }
+    }
+    return 0;
+}
+
+// Cria as paletas tingidas do chão a partir da paleta normal.
+static void LoadHighlightPalettes(void)
+{
+    u16 pal[16];
+    u32 i, k;
+    static const s8 tint[3][3] = { {-10, -2, 12}, {12, -10, -10}, {10, 10, -12} };
+
+    for (k = 0; k < 3; k++)
+    {
+        for (i = 0; i < 16; i++)
+        {
+            s32 r = sDungeonTilesPal[i] & 31, g = (sDungeonTilesPal[i] >> 5) & 31, b = (sDungeonTilesPal[i] >> 10) & 31;
+            r += tint[k][0]; g += tint[k][1]; b += tint[k][2];
+            r = r < 0 ? 0 : (r > 31 ? 31 : r);
+            g = g < 0 ? 0 : (g > 31 ? 31 : g);
+            b = b < 0 ? 0 : (b > 31 ? 31 : b);
+            pal[i] = RGB(r, g, b);
+        }
+        LoadPalette(pal, BG_PLTT_ID(1 + k), PLTT_SIZE_4BPP);
+    }
 }
 
 static void DrawFloor(void)
@@ -459,6 +603,7 @@ static void DrawFloor(void)
             case DUNGEON_TILE_STAIRS: base = 9; break;
             default:                  base = 5; break;
             }
+            base |= GetCellPalette(cx, cy) << 12;
             sTilemap[TilemapIndex(cx * 2,     cy * 2)]     = base;
             sTilemap[TilemapIndex(cx * 2 + 1, cy * 2)]     = base + 1;
             sTilemap[TilemapIndex(cx * 2,     cy * 2 + 1)] = base + 2;
@@ -486,12 +631,12 @@ static void UpdateCamera(s32 playerPixelX, s32 playerPixelY)
     s32 maxX = gDungeon->width * CELL_SIZE - DISPLAY_WIDTH;
     s32 maxY = gDungeon->height * CELL_SIZE - DISPLAY_HEIGHT + 32; // espaço da janela de mensagens
     s32 camX = playerPixelX + CELL_SIZE / 2 - DISPLAY_WIDTH / 2;
-    s32 camY = playerPixelY + CELL_SIZE / 2 - DISPLAY_HEIGHT / 2;
+    s32 camY = playerPixelY + CELL_SIZE / 2 - DISPLAY_HEIGHT / 2 + 8;
 
     if (camX > maxX) camX = maxX;
     if (camY > maxY) camY = maxY;
     if (camX < 0) camX = 0;
-    if (camY < -32) camY = -32; // a janela do topo tem 32 pixels
+    if (camY < -16) camY = -16; // a janela do topo tem 16 pixels
     sScreen.camX = camX;
     sScreen.camY = camY;
     ChangeBgX(3, camX << 8, BG_COORD_SET);
@@ -512,6 +657,14 @@ static void PlaceSprite(u8 actorId, s32 pixelX, s32 pixelY)
     sprite->y = y;
     sprite->subpriority = 255 - (pixelY / 4); // quem está mais abaixo fica na frente
     sprite->invisible = (x < -32 || x > DISPLAY_WIDTH + 32 || y < -32 || y > DISPLAY_HEIGHT + 32);
+    if (sHpBarSpriteIds[actorId] != SPRITE_NONE)
+    {
+        struct Sprite *bar = &gSprites[sHpBarSpriteIds[actorId]];
+        bar->x = x;
+        bar->y = y - 15;
+        bar->subpriority = 0;
+        bar->invisible = sprite->invisible || !gDungeon->actors[actorId].active;
+    }
 }
 
 // Posiciona todos os atores (e a câmera) no quadro `frame` de STEP_FRAMES da animação de passo.
@@ -519,10 +672,22 @@ static void PlaceAllActors(u32 frame)
 {
     u32 i;
     u8 p = gDungeon->playerId < DUNGEON_MAX_ACTORS ? gDungeon->playerId : 0;
-    struct DungeonActor *player = &gDungeon->actors[p];
-    s32 px = sScreen.fromX[p] * CELL_SIZE + (player->x - sScreen.fromX[p]) * CELL_SIZE * (s32)frame / STEP_FRAMES;
-    s32 py = sScreen.fromY[p] * CELL_SIZE + (player->y - sScreen.fromY[p]) * CELL_SIZE * (s32)frame / STEP_FRAMES;
+    struct DungeonActor *player;
+    s32 px, py;
 
+    if (IS_TACTICS())
+        p = sScreen.camFollow;
+    if (p >= DUNGEON_MAX_ACTORS)
+    {
+        px = sScreen.cursorX * CELL_SIZE;
+        py = sScreen.cursorY * CELL_SIZE;
+    }
+    else
+    {
+        player = &gDungeon->actors[p];
+        px = sScreen.fromX[p] * CELL_SIZE + (player->x - sScreen.fromX[p]) * CELL_SIZE * (s32)frame / STEP_FRAMES;
+        py = sScreen.fromY[p] * CELL_SIZE + (player->y - sScreen.fromY[p]) * CELL_SIZE * (s32)frame / STEP_FRAMES;
+    }
     UpdateCamera(px, py);
     for (i = 0; i < DUNGEON_MAX_ACTORS; i++)
     {
@@ -564,6 +729,9 @@ static void DestroyActorSprites(void)
         if (sScreen.spriteIds[i] != SPRITE_NONE)
             DestroySprite(&gSprites[sScreen.spriteIds[i]]);
         sScreen.spriteIds[i] = SPRITE_NONE;
+        if (sHpBarSpriteIds[i] != SPRITE_NONE)
+            DestroySprite(&gSprites[sHpBarSpriteIds[i]]);
+        sHpBarSpriteIds[i] = SPRITE_NONE;
     }
 }
 
@@ -575,7 +743,10 @@ static void ResetActorSprites(void)
     ResetSpriteData();
     FreeAllSpritePalettes();
     for (i = 0; i < DUNGEON_MAX_ACTORS; i++)
+    {
         sScreen.spriteIds[i] = SPRITE_NONE;
+        sHpBarSpriteIds[i] = SPRITE_NONE;
+    }
 }
 
 static void CreateActorSprites(void)
@@ -596,7 +767,11 @@ static void CreateActorSprites(void)
         }
         gSprites[sScreen.spriteIds[i]].oam.priority = 1;
         SetActorAnim(i, FALSE);
+        if (sHpBarSpriteIds[i] != SPRITE_NONE)
+            DestroySprite(&gSprites[sHpBarSpriteIds[i]]);
+        CreateHpBarSprite(i);
     }
+    UpdateHpBars();
 }
 
 // ---------------------------------------------------------------------------
@@ -634,120 +809,238 @@ static u8 *AppendStatusTag(u8 *str, u8 status)
     }
 }
 
-// Inimigo mostrado na segunda linha do topo: o da frente do jogador ou, se não
-// houver, o mais perto. DUNGEON_MAX_ACTORS se não houver nenhum.
-static u8 GetFocusEnemy(bool32 *inFront)
-{
-    const struct DungeonActor *player;
-    u8 front, best = DUNGEON_MAX_ACTORS;
-    s32 bestDist = 0x7FFF;
-    u32 i;
+// ---------------------------------------------------------------------------
+// Barra em cima de cada Pokémon: o nível (branco = seu time, laranja = adversário)
+// e o HP (verde, amarelo ou vermelho). Cada ator tem seu sprite de 16x8.
 
-    *inFront = FALSE;
-    if (gDungeon->playerId >= DUNGEON_MAX_ACTORS)
-        return DUNGEON_MAX_ACTORS;
-    player = &gDungeon->actors[gDungeon->playerId];
-    front = Dungeon_GetActorAt(gDungeon, player->x + Dungeon_DirX(player->facing), player->y + Dungeon_DirY(player->facing));
-    if (front != DUNGEON_MAX_ACTORS && gDungeon->actors[front].side == DUNGEON_SIDE_ENEMY)
-    {
-        *inFront = TRUE;
-        return front;
-    }
-    for (i = 0; i < DUNGEON_MAX_ACTORS; i++)
-    {
-        const struct DungeonActor *other = &gDungeon->actors[i];
-        s32 dx, dy, dist;
-        if (!other->active || other->side != DUNGEON_SIDE_ENEMY)
-            continue;
-        dx = other->x - player->x;
-        dy = other->y - player->y;
-        dist = max(abs(dx), abs(dy));
-        if (dist < bestDist)
-        {
-            bestDist = dist;
-            best = i;
-        }
-    }
-    return best;
+#define HPBAR_TAG_BASE 0x5300
+#define HPBAR_PAL_TAG  0x5300
+
+enum
+{
+    HPBAR_COLOR_NONE,
+    HPBAR_COLOR_BLACK,
+    HPBAR_COLOR_GREEN,
+    HPBAR_COLOR_YELLOW,
+    HPBAR_COLOR_RED,
+    HPBAR_COLOR_EMPTY,
+    HPBAR_COLOR_WHITE,
+    HPBAR_COLOR_ORANGE,
+};
+
+static const u16 sHpBarPal[16] =
+{
+    RGB(31, 0, 31), RGB(2, 2, 3), RGB(7, 27, 9), RGB(30, 26, 4),
+    RGB(29, 7, 5), RGB(10, 10, 12), RGB(31, 31, 31), RGB(31, 19, 6),
+};
+
+// Algarismos de 3x5 pixels (cada linha usa os 3 bits de baixo).
+static const u8 sTinyDigits[10][5] =
+{
+    {7, 5, 5, 5, 7}, {2, 6, 2, 2, 7}, {7, 1, 7, 4, 7}, {7, 1, 7, 1, 7}, {5, 5, 7, 1, 1},
+    {7, 4, 7, 1, 7}, {7, 4, 7, 5, 7}, {7, 1, 1, 2, 2}, {7, 5, 7, 5, 7}, {7, 5, 7, 1, 7},
+};
+
+static const struct OamData sHpBarOam =
+{
+    .shape = SPRITE_SHAPE(16x8),
+    .size = SPRITE_SIZE(16x8),
+    .priority = 1,
+};
+
+
+static void HpBarPixel(u32 *tiles, u32 x, u32 y, u32 color)
+{
+    u32 *word;
+    if (x >= 16 || y >= 8)
+        return;
+    word = &tiles[(x / 8) * 8 + y];
+    *word = (*word & ~(0xFu << ((x % 8) * 4))) | (color << ((x % 8) * 4));
 }
 
-// Topo da tela, em duas linhas:
-//   1) o Pokémon do jogador: nome, nível, HP, status, golpe escolhido (R) e bolas (L)
-//   2) o inimigo da frente (ou o mais perto): nome, nível, HP e status; à direita,
-//      o andar (Trilha) ou quantos rivais restam (arena)
+static void DrawHpBar(u32 *tiles, const struct DungeonActor *actor)
+{
+    u8 digits[3];
+    u32 count = 0, level = actor->level, i, x, y, fill, color;
+
+    memset(tiles, 0, 64);
+    do
+    {
+        digits[count++] = level % 10;
+        level /= 10;
+    } while (level > 0 && count < 3);
+    // Algarismos com sombra preta, alinhados à esquerda.
+    for (i = 0; i < count; i++)
+    {
+        const u8 *glyph = sTinyDigits[digits[count - 1 - i]];
+        for (y = 0; y < 5; y++)
+        {
+            for (x = 0; x < 3; x++)
+            {
+                if (glyph[y] & (4 >> x))
+                    HpBarPixel(tiles, i * 4 + x + 1, y + 1, HPBAR_COLOR_BLACK);
+            }
+        }
+        for (y = 0; y < 5; y++)
+        {
+            for (x = 0; x < 3; x++)
+            {
+                if (glyph[y] & (4 >> x))
+                    HpBarPixel(tiles, i * 4 + x, y, actor->side == DUNGEON_SIDE_ENEMY ? HPBAR_COLOR_ORANGE : HPBAR_COLOR_WHITE);
+            }
+        }
+    }
+    // Barra: borda preta e 14 pixels de HP.
+    fill = actor->maxHp ? (actor->hp * 14 + actor->maxHp - 1) / actor->maxHp : 0;
+    if (actor->hp * 2 > actor->maxHp)
+        color = HPBAR_COLOR_GREEN;
+    else if (actor->hp * 5 > actor->maxHp)
+        color = HPBAR_COLOR_YELLOW;
+    else
+        color = HPBAR_COLOR_RED;
+    for (x = 0; x < 16; x++)
+    {
+        HpBarPixel(tiles, x, 5, HPBAR_COLOR_BLACK);
+        HpBarPixel(tiles, x, 7, HPBAR_COLOR_BLACK);
+    }
+    HpBarPixel(tiles, 0, 6, HPBAR_COLOR_BLACK);
+    HpBarPixel(tiles, 15, 6, HPBAR_COLOR_BLACK);
+    for (x = 0; x < 14; x++)
+        HpBarPixel(tiles, x + 1, 6, x < fill ? color : HPBAR_COLOR_EMPTY);
+}
+
+static void CreateHpBarSprite(u8 actorId)
+{
+    struct SpriteTemplate template =
+    {
+        .tileTag = HPBAR_TAG_BASE + actorId,
+        .paletteTag = HPBAR_PAL_TAG,
+        .oam = &sHpBarOam,
+        .anims = gDummySpriteAnimTable,
+        .images = NULL,
+        .affineAnims = gDummySpriteAffineAnimTable,
+        .callback = SpriteCallbackDummy,
+    };
+    u8 spriteId;
+
+    sHpBarSpriteIds[actorId] = SPRITE_NONE;
+    if (GetSpriteTileStartByTag(HPBAR_TAG_BASE + actorId) == 0xFFFF)
+    {
+        struct SpriteSheet sheet = { sHpBarTiles[actorId], 64, HPBAR_TAG_BASE + actorId };
+        LoadSpriteSheet(&sheet);
+    }
+    if (IndexOfSpritePaletteTag(HPBAR_PAL_TAG) == 0xFF)
+    {
+        struct SpritePalette palette = { sHpBarPal, HPBAR_PAL_TAG };
+        LoadSpritePalette(&palette);
+    }
+    spriteId = CreateSprite(&template, 0, 0, 0);
+    if (spriteId != MAX_SPRITES)
+        sHpBarSpriteIds[actorId] = spriteId;
+}
+
+static void UpdateHpBars(void)
+{
+    u32 i;
+    for (i = 0; i < DUNGEON_MAX_ACTORS; i++)
+    {
+        const struct DungeonActor *actor = &gDungeon->actors[i];
+        u16 tileStart;
+        if (sHpBarSpriteIds[i] == SPRITE_NONE)
+            continue;
+        if (!actor->active || sScreen.spriteIds[i] == SPRITE_NONE)
+        {
+            gSprites[sHpBarSpriteIds[i]].invisible = TRUE;
+            continue;
+        }
+        DrawHpBar(sHpBarTiles[i], actor);
+        tileStart = GetSpriteTileStartByTag(HPBAR_TAG_BASE + i);
+        if (tileStart != 0xFFFF)
+            CpuCopy32(sHpBarTiles[i], (void *)(OBJ_VRAM0 + tileStart * TILE_SIZE_4BPP), 64);
+        gSprites[sHpBarSpriteIds[i]].invisible = gSprites[sScreen.spriteIds[i]].invisible;
+    }
+}
+
+static u8 CountSideActive(bool32 enemy);
+
+// Topo da tela, numa linha só: o Pokémon em foco (nome, nível, HP, status) e,
+// quando faz sentido, o golpe escolhido. À direita, o andar ou os rivais.
+// O nível e o HP de cada Pokémon também aparecem na barra em cima dele.
 static void PrintStatus(void)
 {
-    struct DungeonActor *player;
+    const struct DungeonActor *shown;
+    u8 shownId = gDungeon->playerId;
     u8 *str = gStringVar4;
-    u8 enemyId;
-    bool32 inFront;
+    bool32 showMove = TRUE;
 
     FillWindowPixelBuffer(WIN_STATUS, PIXEL_FILL(1));
-    if (gDungeon->playerId >= DUNGEON_MAX_ACTORS)
+    UpdateHpBars();
+    if (IS_TACTICS())
+    {
+        u8 under = Dungeon_GetActorAt(gDungeon, sScreen.cursorX, sScreen.cursorY);
+        if (sScreen.showCursor && under != DUNGEON_MAX_ACTORS && sScreen.state != STATE_T_SELECT_TARGET)
+            shownId = under;
+        showMove = (sScreen.state == STATE_T_SELECT_TARGET && sScreen.targetMode == TARGET_MODE_ATTACK);
+    }
+    if (shownId >= DUNGEON_MAX_ACTORS)
     {
         CopyWindowToVram(WIN_STATUS, COPYWIN_GFX);
         return;
     }
-    player = &gDungeon->actors[gDungeon->playerId];
+    shown = &gDungeon->actors[shownId];
 
-    str = StringCopy(str, GetSpeciesName(player->species));
+    str = StringCopy(str, GetSpeciesName(shown->species));
     str = StringAppend(str, sText_Level);
-    str = ConvertIntToDecimalStringN(str, player->level, STR_CONV_MODE_LEFT_ALIGN, 3);
+    str = ConvertIntToDecimalStringN(str, shown->level, STR_CONV_MODE_LEFT_ALIGN, 3);
     str = StringAppend(str, sText_Hp);
-    str = ConvertIntToDecimalStringN(str, sScreen.shownHp, STR_CONV_MODE_LEFT_ALIGN, 3);
+    str = ConvertIntToDecimalStringN(str, shownId == gDungeon->playerId ? sScreen.shownHp : shown->hp, STR_CONV_MODE_LEFT_ALIGN, 3);
     str = StringAppend(str, sText_Slash);
-    str = ConvertIntToDecimalStringN(str, player->maxHp, STR_CONV_MODE_LEFT_ALIGN, 3);
-    str = AppendStatusTag(str, sScreen.shownStatus);
-    str = StringAppend(str, sText_Move);
-    str = StringAppend(str, GetMoveName(player->moves[sScreen.moveSlot]));
-    str = StringAppend(str, sText_Space);
-    str = ConvertIntToDecimalStringN(str, player->pp[sScreen.moveSlot], STR_CONV_MODE_LEFT_ALIGN, 2);
-    str = StringAppend(str, sText_Slash);
-    str = ConvertIntToDecimalStringN(str, CalculatePPWithBonus(player->moves[sScreen.moveSlot], GetMonData(&gParties[B_TRAINER_PLAYER][sScreen.partySlot[gDungeon->playerId] < PARTY_SIZE ? sScreen.partySlot[gDungeon->playerId] : 0], MON_DATA_PP_BONUSES), sScreen.moveSlot), STR_CONV_MODE_LEFT_ALIGN, 2);
-    if (sScreen.mode != MODE_ARENA_TRAINER && GetBallToThrow() != ITEM_NONE)
+    str = ConvertIntToDecimalStringN(str, shown->maxHp, STR_CONV_MODE_LEFT_ALIGN, 3);
+    str = AppendStatusTag(str, shownId == gDungeon->playerId ? sScreen.shownStatus : shown->status);
+    if (showMove && shown->side != DUNGEON_SIDE_ENEMY)
     {
-        u32 i, total = 0;
-        for (i = 0; i < ARRAY_COUNT(sBallOrder); i++)
-            total += CountTotalItemQuantityInBag(sBallOrder[i]);
-        str = StringAppend(str, sText_Ball);
-        ConvertIntToDecimalStringN(str, total, STR_CONV_MODE_LEFT_ALIGN, 3);
+        u8 slot = sScreen.moveSlot;
+        str = StringAppend(str, sText_Move);
+        str = StringAppend(str, GetMoveName(shown->moves[slot]));
+        if (IS_TACTICS())
+        {
+            struct DungeonMoveRange range;
+            Dungeon_GetMoveRange(shown->moves[slot], &range);
+            if (range.kind == DUNGEON_RANGE_SELF)
+                str = StringAppend(str, sText_RangeSelf);
+            else if (range.kind == DUNGEON_RANGE_AREA)
+                str = StringAppend(str, sText_RangeArea);
+            else
+            {
+                str = StringAppend(str, sText_RangeLine);
+                str = ConvertIntToDecimalStringN(str, range.distance, STR_CONV_MODE_LEFT_ALIGN, 1);
+            }
+        }
+        str = StringAppend(str, sText_Space);
+        str = ConvertIntToDecimalStringN(str, shown->pp[slot], STR_CONV_MODE_LEFT_ALIGN, 2);
+        if (!IS_TACTICS() && GetBallToThrow() != ITEM_NONE)
+        {
+            u32 i, total = 0;
+            for (i = 0; i < ARRAY_COUNT(sBallOrder); i++)
+                total += CountTotalItemQuantityInBag(sBallOrder[i]);
+            str = StringAppend(str, sText_Ball);
+            ConvertIntToDecimalStringN(str, total, STR_CONV_MODE_LEFT_ALIGN, 3);
+        }
     }
     AddTextPrinterParameterized(WIN_STATUS, FONT_SMALL, gStringVar4, 4, 1, TEXT_SKIP_DRAW, NULL);
 
-    // Segunda linha: o inimigo em foco.
-    enemyId = GetFocusEnemy(&inFront);
-    str = gStringVar4;
-    if (enemyId == DUNGEON_MAX_ACTORS)
+    // À direita: andar (Trilha) ou rivais restantes (arena). Some quando a linha
+    // mostra o golpe, para não encavalar.
+    if (showMove && IS_TACTICS())
     {
-        str = StringCopy(str, sText_NoFoeNear);
+        CopyWindowToVram(WIN_STATUS, COPYWIN_GFX);
+        return;
     }
-    else
-    {
-        const struct DungeonActor *enemy = &gDungeon->actors[enemyId];
-        str = StringCopy(str, inFront ? sText_FoeFront : sText_FoeNear);
-        str = StringAppend(str, GetSpeciesName(enemy->species));
-        str = StringAppend(str, sText_Level);
-        str = ConvertIntToDecimalStringN(str, enemy->level, STR_CONV_MODE_LEFT_ALIGN, 3);
-        str = StringAppend(str, sText_Hp);
-        str = ConvertIntToDecimalStringN(str, enemy->hp, STR_CONV_MODE_LEFT_ALIGN, 3);
-        str = StringAppend(str, sText_Slash);
-        str = ConvertIntToDecimalStringN(str, enemy->maxHp, STR_CONV_MODE_LEFT_ALIGN, 3);
-        AppendStatusTag(str, enemy->status);
-    }
-    AddTextPrinterParameterized(WIN_STATUS, FONT_SMALL, gStringVar4, 4, 16, TEXT_SKIP_DRAW, NULL);
-
-    // À direita da segunda linha: andar ou rivais restantes.
     str = gStringVar4;
     if (IS_ARENA())
     {
-        u32 i, foes = 0;
-        for (i = 0; i < DUNGEON_MAX_ACTORS; i++)
-        {
-            if (gDungeon->actors[i].active && gDungeon->actors[i].side == DUNGEON_SIDE_ENEMY)
-                foes++;
-        }
         str = StringCopy(str, sText_Foes);
-        ConvertIntToDecimalStringN(str, foes, STR_CONV_MODE_LEFT_ALIGN, 2);
+        ConvertIntToDecimalStringN(str, CountSideActive(TRUE), STR_CONV_MODE_LEFT_ALIGN, 2);
     }
     else
     {
@@ -757,7 +1050,7 @@ static void PrintStatus(void)
         ConvertIntToDecimalStringN(str, TEST_FLOOR_COUNT, STR_CONV_MODE_LEFT_ALIGN, 1);
     }
     AddTextPrinterParameterized(WIN_STATUS, FONT_SMALL, gStringVar4,
-                                GetStringRightAlignXOffset(FONT_SMALL, gStringVar4, 30 * 8 - 4), 16, TEXT_SKIP_DRAW, NULL);
+                                GetStringRightAlignXOffset(FONT_SMALL, gStringVar4, 30 * 8 - 4), 1, TEXT_SKIP_DRAW, NULL);
     CopyWindowToVram(WIN_STATUS, COPYWIN_GFX);
 }
 
@@ -1174,6 +1467,7 @@ static void VBlankCB_Dungeon(void)
     LoadOam();
     ProcessSpriteCopyRequests();
     TransferPlttBuffer();
+    CopyBufferedValuesToGpuRegs(); // rolagem do fundo e transparência mudadas durante o quadro
 }
 
 static void CB2_Dungeon(void)
@@ -1189,6 +1483,10 @@ static void CB2_Dungeon(void)
 static void CB2_InitDungeon(void)
 {
     SetVBlankCallback(NULL);
+    // A transição de batalha (selvagem) deixa um efeito por linha mexendo na
+    // rolagem dos fundos; sem desligar, a arena aparece deslocada.
+    SetHBlankCallback(NULL);
+    DisableInterrupts(INTR_FLAG_HBLANK);
     SetGpuReg(REG_OFFSET_DISPCNT, 0);
     SetGpuReg(REG_OFFSET_BLDCNT, 0);
     DmaFill16(3, 0, VRAM, VRAM_SIZE);
@@ -1209,6 +1507,7 @@ static void CB2_InitDungeon(void)
 
     LoadBgTiles(3, sDungeonTilesGfx, sizeof(sDungeonTilesGfx), 0);
     LoadPalette(sDungeonTilesPal, BG_PLTT_ID(0), PLTT_SIZE_4BPP);
+    LoadHighlightPalettes();
     LoadPalette(GetOverworldTextboxPalettePtr(), BG_PLTT_ID(15), PLTT_SIZE_4BPP);
 
     PutWindowTilemap(WIN_STATUS);
@@ -1343,7 +1642,7 @@ static bool32 HasWildMonInFront(void)
 static void CloseBallMenu(void)
 {
     CloseMenuWindow();
-    sScreen.state = STATE_INPUT;
+    BackToInput();
 }
 
 static void OpenBallMenu(void)
@@ -1416,6 +1715,17 @@ static void HandleBallMenuInput(void)
     sScreen.menuCursor = choice;
     RemoveBagItem(sScreen.menuBalls[choice], 1);
     PlaySE(SE_BALL_THROW);
+    if (IS_TACTICS())
+    {
+        Dungeon_ClearEvents(gDungeon);
+        Dungeon_TacticsThrowBall(gDungeon, sScreen.selActor, sScreen.targets[sScreen.targetIndex], sScreen.menuBalls[choice]);
+        sScreen.highlight = HIGHLIGHT_NONE;
+        DrawFloor();
+        sScreen.eventIndex = 0;
+        sScreen.tAfterEvents = STATE_T_UNIT_DONE;
+        sScreen.state = STATE_EVENTS;
+        return;
+    }
     action.type = DUNGEON_ACTION_THROW_BALL;
     action.dir = gDungeon->actors[gDungeon->playerId].facing;
     action.item = sScreen.menuBalls[choice];
@@ -1472,13 +1782,15 @@ static void OpenPartyMenu(void)
         if (i == playerSlot || GetMonData(mon, MON_DATA_SPECIES) == SPECIES_NONE
          || GetMonData(mon, MON_DATA_IS_EGG) || hp == 0)
             continue;
+        if (IS_TACTICS() && actorId != DUNGEON_MAX_ACTORS)
+            continue; // na batalha tática, só entra quem está fora de campo
         sScreen.menuSlots[sScreen.menuSlotCount++] = i;
     }
     if (sScreen.menuSlotCount == 0)
     {
         PlaySE(SE_FAILURE);
         PrintMessage(sText_NoOtherMon);
-        sScreen.state = STATE_INPUT;
+        BackToInput();
         return;
     }
 
@@ -1514,7 +1826,7 @@ static void HandleDungeonMenuInput(void)
     if (JOY_NEW(START_BUTTON))
     {
         CloseMenuWindow();
-        sScreen.state = STATE_INPUT;
+        BackToInput();
         return;
     }
     choice = Menu_ProcessInput();
@@ -1524,14 +1836,22 @@ static void HandleDungeonMenuInput(void)
     switch (choice)
     {
     case DUNGEON_MENU_SWAP:
-        OpenPartyMenu();
+        if (IS_TACTICS())
+        {
+            PrintMessage(sText_UseSwapAction);
+            BackToInput();
+        }
+        else
+        {
+            OpenPartyMenu();
+        }
         break;
     case DUNGEON_MENU_EXIT:
         if (sScreen.mode == MODE_ARENA_TRAINER)
         {
             PlaySE(SE_FAILURE);
             PrintMessage(sText_CantFlee);
-            sScreen.state = STATE_INPUT;
+            BackToInput();
         }
         else if (sScreen.mode == MODE_ARENA_WILD)
         {
@@ -1547,7 +1867,7 @@ static void HandleDungeonMenuInput(void)
         }
         break;
     default:
-        sScreen.state = STATE_INPUT;
+        BackToInput();
         break;
     }
 }
@@ -1605,7 +1925,7 @@ static void HandlePartyMenuInput(void)
     CloseMenuWindow();
     if (choice == MENU_B_PRESSED)
     {
-        sScreen.state = STATE_INPUT;
+        BackToInput();
         return;
     }
     SwapToPartySlot(sScreen.menuSlots[choice]);
@@ -1810,6 +2130,7 @@ static void RefreshActorFromParty(u8 actorId)
 
 static void WaitThen(u8 frames, u8 nextState)
 {
+    sScreen.flashActor = DUNGEON_MAX_ACTORS; // espera comum: ninguém pisca
     sScreen.timer = frames;
     sScreen.afterWait = nextState;
     sScreen.state = STATE_WAIT_MESSAGE;
@@ -2275,42 +2596,6 @@ static void StartArenaEnd(u8 outcome)
     sScreen.state = STATE_ARENA_END;
 }
 
-static void HandleArenaAfterTurn(void)
-{
-    if (sScreen.caught || (CountActiveEnemies() == 0 && GetNextEnemyReserve() == NO_ENEMY_SLOT))
-    {
-        StartArenaEnd(sScreen.caught ? B_OUTCOME_CAUGHT : B_OUTCOME_WON);
-        return;
-    }
-    if (RefillArena())
-    {
-        if (gDungeon->playerId < DUNGEON_MAX_ACTORS && gDungeon->actors[gDungeon->playerId].active)
-        {
-            sScreen.moveSlot = 0;
-            ResetActorSprites();
-            CreateActorSprites();
-            SnapshotPositions();
-            PlaceAllActors(STEP_FRAMES);
-            sScreen.shownHp = gDungeon->actors[gDungeon->playerId].hp;
-            sScreen.shownStatus = gDungeon->actors[gDungeon->playerId].status;
-            PrintMessage(sArenaMessage);
-            PrintStatus();
-            PlaySE(SE_BALL_OPEN);
-            WaitThen(50, STATE_INPUT);
-            return;
-        }
-    }
-    if (gDungeon->playerId >= DUNGEON_MAX_ACTORS || !gDungeon->actors[gDungeon->playerId].active)
-    {
-        gBattleOutcome = B_OUTCOME_LOST;
-        PrintMessage(sText_AllFainted);
-        sScreen.timer = 90;
-        sScreen.state = STATE_EXIT_MESSAGE;
-        return;
-    }
-    sScreen.state = STATE_INPUT;
-}
-
 // Dinheiro pela vitória, como no jogo original: 4 x nível do último Pokémon do
 // time x valor da classe do treinador (para cada treinador da batalha).
 static u32 CalcPrizeMoney(void)
@@ -2374,13 +2659,811 @@ static void ProcessArenaEnd(void)
     }
 }
 
+// ---------------------------------------------------------------------------
+// Batalha tática: sua vez (você move cada Pokémon, um por vez) e a vez do
+// adversário (cada inimigo anda e ataca, um por vez, com animação).
+
+static bool32 IsOwnSide(u8 actorId)
+{
+    return actorId < DUNGEON_MAX_ACTORS && gDungeon->actors[actorId].active
+        && gDungeon->actors[actorId].side != DUNGEON_SIDE_ENEMY;
+}
+
+static bool32 HasActed(u8 actorId)
+{
+    return (sScreen.actedMask & (1u << actorId)) != 0;
+}
+
+// Torna `actorId` o Pokémon mostrado no topo (e o "jogador" para o motor).
+static void SetActiveUnit(u8 actorId)
+{
+    u8 old = gDungeon->playerId;
+    if (!IsOwnSide(actorId))
+        return;
+    if (old < DUNGEON_MAX_ACTORS && old != actorId && gDungeon->actors[old].side == DUNGEON_SIDE_PLAYER)
+        gDungeon->actors[old].side = DUNGEON_SIDE_ALLY;
+    gDungeon->actors[actorId].side = DUNGEON_SIDE_PLAYER;
+    gDungeon->playerId = actorId;
+    sScreen.moveSlot = sScreen.unitMoveSlot[actorId];
+    if (gDungeon->actors[actorId].moves[sScreen.moveSlot] == MOVE_NONE)
+        sScreen.moveSlot = sScreen.unitMoveSlot[actorId] = 0;
+    sScreen.shownHp = gDungeon->actors[actorId].hp;
+    sScreen.shownStatus = gDungeon->actors[actorId].status;
+}
+
+// Quem já jogou nesta vez fica meio transparente.
+static void UpdateActedSprites(void)
+{
+    u32 i;
+    SetGpuReg(REG_OFFSET_BLDCNT, BLDCNT_TGT2_BG3);
+    SetGpuReg(REG_OFFSET_BLDALPHA, BLDALPHA_BLEND(8, 8));
+    for (i = 0; i < DUNGEON_MAX_ACTORS; i++)
+    {
+        if (sScreen.spriteIds[i] == SPRITE_NONE)
+            continue;
+        gSprites[sScreen.spriteIds[i]].oam.objMode = (!sScreen.enemyPhase && IsOwnSide(i) && HasActed(i))
+                                                   ? ST_OAM_OBJ_BLEND : ST_OAM_OBJ_NORMAL;
+    }
+}
+
+static void RefreshBoard(void)
+{
+    DrawFloor();
+    PlaceAllActors(STEP_FRAMES);
+    PrintStatus();
+}
+
+static u8 NextOwnUnit(u8 from)
+{
+    u32 k;
+    for (k = 1; k <= DUNGEON_MAX_ACTORS; k++)
+    {
+        u8 i = (from + k) % DUNGEON_MAX_ACTORS;
+        if (IsOwnSide(i) && !HasActed(i))
+            return i;
+    }
+    return DUNGEON_MAX_ACTORS;
+}
+
+static void PutCursorOn(u8 actorId)
+{
+    if (actorId >= DUNGEON_MAX_ACTORS)
+        return;
+    sScreen.cursorX = gDungeon->actors[actorId].x;
+    sScreen.cursorY = gDungeon->actors[actorId].y;
+}
+
+static bool32 MoveCursor(void)
+{
+    s8 dx = 0, dy = 0;
+    if (JOY_REPEAT(DPAD_UP))         dy = -1;
+    else if (JOY_REPEAT(DPAD_DOWN))  dy = 1;
+    else if (JOY_REPEAT(DPAD_LEFT))  dx = -1;
+    else if (JOY_REPEAT(DPAD_RIGHT)) dx = 1;
+    else
+        return FALSE;
+    if (sScreen.cursorX + dx < 0 || sScreen.cursorX + dx >= gDungeon->width
+     || sScreen.cursorY + dy < 0 || sScreen.cursorY + dy >= gDungeon->height)
+        return FALSE;
+    sScreen.cursorX += dx;
+    sScreen.cursorY += dy;
+    PlaySE(SE_SELECT);
+    return TRUE;
+}
+
+static void StartEvents(u8 afterState)
+{
+    sScreen.eventIndex = 0;
+    sScreen.tAfterEvents = afterState;
+    sScreen.state = STATE_EVENTS;
+}
+
+// Anda casa por casa pelo caminho em pathDirs.
+static void StartWalk(u8 actorId, u8 afterState)
+{
+    sScreen.walkActor = actorId;
+    sScreen.pathStep = 0;
+    sScreen.timer = 0;
+    sScreen.afterWalk = afterState;
+    sScreen.camFollow = actorId;
+    sScreen.showCursor = FALSE;
+    sScreen.highlight = HIGHLIGHT_NONE;
+    DrawFloor();
+    sScreen.state = STATE_T_WALK;
+}
+
+static void UpdateWalk(void)
+{
+    struct DungeonActor *actor = &gDungeon->actors[sScreen.walkActor];
+
+    if (sScreen.pathStep >= sScreen.pathLen)
+    {
+        SetActorAnim(sScreen.walkActor, FALSE);
+        SnapshotPositions();
+        PlaceAllActors(STEP_FRAMES);
+        sScreen.state = sScreen.afterWalk;
+        return;
+    }
+    if (sScreen.timer == 0)
+    {
+        u8 dir = sScreen.pathDirs[sScreen.pathStep];
+        SnapshotPositions();
+        actor->x += Dungeon_DirX(dir);
+        actor->y += Dungeon_DirY(dir);
+        actor->facing = dir;
+        SetActorAnim(sScreen.walkActor, TRUE);
+    }
+    sScreen.timer++;
+    PlaceAllActors(sScreen.timer);
+    if (sScreen.timer >= STEP_FRAMES)
+    {
+        sScreen.timer = 0;
+        sScreen.pathStep++;
+    }
+}
+
+static void PrintPhaseMessage(void)
+{
+    u8 *str;
+    if (!sScreen.enemyPhase)
+    {
+        PrintMessage(sText_YourTurn);
+    }
+    else if (sScreen.mode == MODE_ARENA_TRAINER)
+    {
+        str = StringCopy(gStringVar4, sText_FoeTurnOf);
+        str = StringAppend(str, GetTrainerNameFromId(TRAINER_BATTLE_PARAM.opponentA));
+        StringAppend(str, sText_Exclaim);
+        PrintMessage(gStringVar4);
+    }
+    else
+    {
+        PrintMessage(sText_FoeTurnWild);
+    }
+}
+
+static void StartPhase(void)
+{
+    sScreen.actedMask = 0;
+    sScreen.begunMask = 0;
+    sScreen.selActor = DUNGEON_MAX_ACTORS;
+    sScreen.highlight = HIGHLIGHT_NONE;
+    sScreen.focusEnemy = DUNGEON_MAX_ACTORS;
+
+    // Na primeira vez, conta quem começa (o Pokémon mais rápido em campo).
+    if (sScreen.phaseCount == 0)
+    {
+        u32 i, bestSpeed = 0;
+        u8 fastest = DUNGEON_MAX_ACTORS;
+        sScreen.phaseCount = 1;
+        sScreen.enemyPhase = Dungeon_EnemyStarts(gDungeon);
+        for (i = 0; i < DUNGEON_MAX_ACTORS; i++)
+        {
+            const struct DungeonActor *actor = &gDungeon->actors[i];
+            bool32 enemy = actor->side == DUNGEON_SIDE_ENEMY;
+            if (!actor->active || enemy != sScreen.enemyPhase)
+                continue;
+            if (fastest == DUNGEON_MAX_ACTORS || actor->speed > bestSpeed)
+            {
+                bestSpeed = actor->speed;
+                fastest = i;
+            }
+        }
+        if (fastest < DUNGEON_MAX_ACTORS)
+        {
+            u8 *str = StringCopy(gStringVar4, GetSpeciesName(gDungeon->actors[fastest].species));
+            StringAppend(str, sScreen.enemyPhase ? sText_FoeStarts : sText_YouStart);
+            PrintMessage(gStringVar4);
+            WaitThen(80, STATE_T_PHASE_START);
+            return;
+        }
+    }
+
+    UpdateActedSprites();
+    PrintPhaseMessage();
+    if (sScreen.enemyPhase)
+    {
+        sScreen.showCursor = FALSE;
+        DrawFloor();
+        WaitThen(45, STATE_T_ENEMY_NEXT);
+        return;
+    }
+    {
+        u8 first = NextOwnUnit(DUNGEON_MAX_ACTORS - 1);
+        SetActiveUnit(first);
+        PutCursorOn(first);
+        sScreen.camFollow = DUNGEON_MAX_ACTORS;
+        sScreen.showCursor = TRUE;
+        RefreshBoard();
+        sScreen.state = STATE_T_SELECT_UNIT;
+    }
+}
+
+static void BeginDestSelect(void)
+{
+    u8 id = sScreen.selActor;
+    Dungeon_ComputeReach(gDungeon, id, sReach);
+    sScreen.highlight = HIGHLIGHT_MOVE;
+    sScreen.showCursor = TRUE;
+    sScreen.camFollow = DUNGEON_MAX_ACTORS;
+    PutCursorOn(id);
+    PrintMessage(sText_ChooseDest);
+    RefreshBoard();
+    sScreen.state = STATE_T_SELECT_DEST;
+}
+
+static void SelectUnit(u8 id)
+{
+    bool32 canAct = TRUE;
+
+    sScreen.selActor = id;
+    SetActiveUnit(id);
+    sScreen.originX = gDungeon->actors[id].x;
+    sScreen.originY = gDungeon->actors[id].y;
+    sScreen.originFacing = gDungeon->actors[id].facing;
+    Dungeon_ClearEvents(gDungeon);
+    if (!(sScreen.begunMask & (1u << id)))
+    {
+        sScreen.begunMask |= 1u << id;
+        canAct = Dungeon_TacticsBeginUnit(gDungeon, id);
+    }
+    if (!canAct)
+    {
+        sScreen.showCursor = FALSE;
+        sScreen.highlight = HIGHLIGHT_NONE;
+        DrawFloor();
+        StartEvents(STATE_T_UNIT_DONE);
+        return;
+    }
+    if (gDungeon->eventCount > 0)
+    {
+        StartEvents(STATE_T_BEGIN_DEST); // acordou: mostra a mensagem antes
+        return;
+    }
+    BeginDestSelect();
+}
+
+static void HandleSelectUnitInput(void)
+{
+    u8 under;
+
+    if (MoveCursor())
+    {
+        under = Dungeon_GetActorAt(gDungeon, sScreen.cursorX, sScreen.cursorY);
+        if (IsOwnSide(under))
+            SetActiveUnit(under);
+        else if (under != DUNGEON_MAX_ACTORS)
+            sScreen.focusEnemy = under;
+        RefreshBoard();
+        return;
+    }
+    if (JOY_NEW(L_BUTTON | R_BUTTON))
+    {
+        u8 cur = Dungeon_GetActorAt(gDungeon, sScreen.cursorX, sScreen.cursorY);
+        u8 next = NextOwnUnit(cur < DUNGEON_MAX_ACTORS ? cur : gDungeon->playerId);
+        if (next < DUNGEON_MAX_ACTORS)
+        {
+            PlaySE(SE_SELECT);
+            SetActiveUnit(next);
+            PutCursorOn(next);
+            RefreshBoard();
+        }
+        return;
+    }
+    if (JOY_NEW(A_BUTTON))
+    {
+        under = Dungeon_GetActorAt(gDungeon, sScreen.cursorX, sScreen.cursorY);
+        if (IsOwnSide(under) && !HasActed(under))
+        {
+            PlaySE(SE_SELECT);
+            SelectUnit(under);
+        }
+        else if (IsOwnSide(under))
+        {
+            PlaySE(SE_FAILURE);
+            PrintMessage(sText_AlreadyActed);
+        }
+        return;
+    }
+    if (JOY_NEW(SELECT_BUTTON))
+    {
+        PlaySE(SE_SELECT);
+        sScreen.showCursor = FALSE;
+        sScreen.state = STATE_T_END_PHASE;
+        return;
+    }
+    if (JOY_NEW(START_BUTTON))
+    {
+        sScreen.tReturnState = STATE_T_SELECT_UNIT;
+        OpenDungeonMenu();
+    }
+}
+
+static void HandleSelectDestInput(void)
+{
+    if (MoveCursor())
+    {
+        u8 under = Dungeon_GetActorAt(gDungeon, sScreen.cursorX, sScreen.cursorY);
+        if (under != DUNGEON_MAX_ACTORS && !IsOwnSide(under))
+            sScreen.focusEnemy = under;
+        RefreshBoard();
+        return;
+    }
+    if (JOY_NEW(A_BUTTON))
+    {
+        u8 occupant = Dungeon_GetActorAt(gDungeon, sScreen.cursorX, sScreen.cursorY);
+        if (sReach[sScreen.cursorY][sScreen.cursorX] == DUNGEON_UNREACHABLE
+         || (occupant != DUNGEON_MAX_ACTORS && occupant != sScreen.selActor))
+        {
+            PlaySE(SE_FAILURE);
+            return;
+        }
+        PlaySE(SE_SELECT);
+        sScreen.pathLen = Dungeon_GetPathTo(gDungeon, sScreen.selActor, sScreen.cursorX, sScreen.cursorY, sScreen.pathDirs, ARRAY_COUNT(sScreen.pathDirs));
+        if (sScreen.pathLen == DUNGEON_UNREACHABLE || sScreen.pathLen == 0)
+        {
+            sScreen.pathLen = 0;
+            sScreen.state = STATE_T_ACTION_MENU;
+            sScreen.actionCount = 0;
+            return;
+        }
+        StartWalk(sScreen.selActor, STATE_T_ACTION_MENU);
+        sScreen.actionCount = 0;
+        return;
+    }
+    if (JOY_NEW(B_BUTTON))
+    {
+        PlaySE(SE_SELECT);
+        sScreen.highlight = HIGHLIGHT_NONE;
+        sScreen.selActor = DUNGEON_MAX_ACTORS;
+        PrintPhaseMessage();
+        RefreshBoard();
+        sScreen.state = STATE_T_SELECT_UNIT;
+    }
+}
+
+// ---- Menu de ação: Atacar, Bola, Trocar, Esperar
+
+enum
+{
+    ACTION_ATTACK,
+    ACTION_BALL,
+    ACTION_SWAP,
+    ACTION_WAIT,
+};
+
+static bool32 HasAdjacentEnemy(u8 actorId)
+{
+    const struct DungeonActor *actor = &gDungeon->actors[actorId];
+    u32 d;
+    for (d = 0; d < DUNGEON_DIR_COUNT; d++)
+    {
+        u8 other;
+        if (!Dungeon_CanStep(gDungeon, actor->x, actor->y, d))
+            continue;
+        other = Dungeon_GetActorAt(gDungeon, actor->x + Dungeon_DirX(d), actor->y + Dungeon_DirY(d));
+        if (other != DUNGEON_MAX_ACTORS && gDungeon->actors[other].side == DUNGEON_SIDE_ENEMY)
+            return TRUE;
+    }
+    return FALSE;
+}
+
+static bool32 HasBenchMon(void)
+{
+    u32 i;
+    for (i = 0; i < PARTY_SIZE; i++)
+    {
+        if (IsUsableMon(&gParties[B_TRAINER_PLAYER][i]) && GetActorFromPartySlot(i) == DUNGEON_MAX_ACTORS)
+            return TRUE;
+    }
+    return FALSE;
+}
+
+static void OpenActionMenu(void)
+{
+    static const u8 *const names[] = { sText_ActAttack, sText_ActBall, sText_ActSwap, sText_ActWait };
+    u32 i;
+    u8 windowId;
+
+    sScreen.actionCount = 0;
+    sScreen.actionItems[sScreen.actionCount++] = ACTION_ATTACK;
+    if (sScreen.mode == MODE_ARENA_WILD && GetBallToThrow() != ITEM_NONE && HasAdjacentEnemy(sScreen.selActor))
+        sScreen.actionItems[sScreen.actionCount++] = ACTION_BALL;
+    if (HasBenchMon())
+        sScreen.actionItems[sScreen.actionCount++] = ACTION_SWAP;
+    sScreen.actionItems[sScreen.actionCount++] = ACTION_WAIT;
+
+    windowId = OpenMenuWindow(20, 9, sScreen.actionCount);
+    for (i = 0; i < sScreen.actionCount; i++)
+        AddTextPrinterParameterized(windowId, FONT_NORMAL, names[sScreen.actionItems[i]], 8, i * 16 + 1, TEXT_SKIP_DRAW, NULL);
+    InitMenuInUpperLeftCornerNormal(windowId, sScreen.actionCount, 0);
+    CopyWindowToVram(windowId, COPYWIN_FULL);
+    sScreen.camFollow = sScreen.selActor;
+    sScreen.showCursor = FALSE;
+    sScreen.highlight = HIGHLIGHT_NONE;
+    RefreshBoard();
+}
+
+static void BuildTargets(void)
+{
+    const struct DungeonActor *actor = &gDungeon->actors[sScreen.selActor];
+    u32 i;
+
+    sScreen.targetCount = 0;
+    if (sScreen.targetMode == TARGET_MODE_BALL)
+    {
+        for (i = 0; i < DUNGEON_MAX_ACTORS; i++)
+        {
+            const struct DungeonActor *other = &gDungeon->actors[i];
+            if (other->active && other->side == DUNGEON_SIDE_ENEMY
+             && max(abs(other->x - actor->x), abs(other->y - actor->y)) == 1)
+                sScreen.targets[sScreen.targetCount++] = i;
+        }
+    }
+    else
+    {
+        u16 move = actor->moves[sScreen.unitMoveSlot[sScreen.selActor]];
+        struct DungeonMoveRange range;
+        Dungeon_GetMoveRange(move, &range);
+        if (range.kind == DUNGEON_RANGE_SELF)
+        {
+            sScreen.targets[sScreen.targetCount++] = sScreen.selActor;
+        }
+        else
+        {
+            for (i = 0; i < DUNGEON_MAX_ACTORS; i++)
+            {
+                if (gDungeon->actors[i].active && gDungeon->actors[i].side == DUNGEON_SIDE_ENEMY
+                 && Dungeon_CanTarget(gDungeon, sScreen.selActor, actor->x, actor->y, move, i, NULL))
+                    sScreen.targets[sScreen.targetCount++] = i;
+            }
+        }
+    }
+    if (sScreen.targetIndex >= sScreen.targetCount)
+        sScreen.targetIndex = 0;
+}
+
+static void ShowTargets(void)
+{
+    BuildTargets();
+    if (sScreen.targetCount > 0)
+    {
+        u8 t = sScreen.targets[sScreen.targetIndex];
+        sScreen.cursorX = gDungeon->actors[t].x;
+        sScreen.cursorY = gDungeon->actors[t].y;
+        sScreen.showCursor = TRUE;
+        if (t != sScreen.selActor)
+            sScreen.focusEnemy = t;
+        PrintMessage(sScreen.targetMode == TARGET_MODE_BALL ? sText_ChooseBallTarget : sText_ChooseTarget);
+    }
+    else
+    {
+        u8 *str = StringCopy(gStringVar4, sText_NoTargetInRange);
+        str = StringAppend(str, GetMoveName(gDungeon->actors[sScreen.selActor].moves[sScreen.unitMoveSlot[sScreen.selActor]]));
+        StringAppend(str, sText_NoTargetHelp);
+        PrintMessage(gStringVar4);
+        sScreen.showCursor = FALSE;
+    }
+    sScreen.highlight = HIGHLIGHT_ATTACK;
+    sScreen.camFollow = sScreen.showCursor ? DUNGEON_MAX_ACTORS : sScreen.selActor;
+    RefreshBoard();
+}
+
+static void HandleActionMenuInput(void)
+{
+    s8 choice;
+
+    if (sScreen.actionCount == 0)
+    {
+        OpenActionMenu();
+        return;
+    }
+    choice = Menu_ProcessInput();
+    if (choice == MENU_NOTHING_CHOSEN)
+        return;
+    CloseMenuWindow();
+    if (choice == MENU_B_PRESSED)
+    {
+        // Desfaz o movimento e volta a escolher a casa.
+        struct DungeonActor *actor = &gDungeon->actors[sScreen.selActor];
+        actor->x = sScreen.originX;
+        actor->y = sScreen.originY;
+        actor->facing = sScreen.originFacing;
+        SetActorAnim(sScreen.selActor, FALSE);
+        SnapshotPositions();
+        sScreen.actionCount = 0;
+        BeginDestSelect();
+        return;
+    }
+    sScreen.actionCount = 0;
+    sScreen.tReturnState = STATE_T_ACTION_MENU;
+    switch (sScreen.actionItems[choice])
+    {
+    case ACTION_ATTACK:
+        sScreen.targetMode = TARGET_MODE_ATTACK;
+        sScreen.targetIndex = 0;
+        sScreen.state = STATE_T_SELECT_TARGET;
+        ShowTargets();
+        break;
+    case ACTION_BALL:
+        sScreen.targetMode = TARGET_MODE_BALL;
+        sScreen.targetIndex = 0;
+        sScreen.state = STATE_T_SELECT_TARGET;
+        ShowTargets();
+        break;
+    case ACTION_SWAP:
+        SetActiveUnit(sScreen.selActor);
+        OpenPartyMenu();
+        break;
+    default:
+        PlaySE(SE_SELECT);
+        sScreen.state = STATE_T_UNIT_DONE;
+        break;
+    }
+}
+
+static void HandleSelectTargetInput(void)
+{
+    struct DungeonActor *actor = &gDungeon->actors[sScreen.selActor];
+
+    if (JOY_NEW(R_BUTTON) && sScreen.targetMode == TARGET_MODE_ATTACK)
+    {
+        u32 i;
+        for (i = 1; i <= DUNGEON_MAX_MOVES; i++)
+        {
+            u8 slot = (sScreen.unitMoveSlot[sScreen.selActor] + i) % DUNGEON_MAX_MOVES;
+            if (actor->moves[slot] != MOVE_NONE)
+            {
+                sScreen.unitMoveSlot[sScreen.selActor] = slot;
+                sScreen.moveSlot = slot;
+                break;
+            }
+        }
+        PlaySE(SE_SELECT);
+        sScreen.targetIndex = 0;
+        ShowTargets();
+        return;
+    }
+    if (JOY_NEW(DPAD_ANY) && sScreen.targetCount > 1)
+    {
+        if (JOY_NEW(DPAD_LEFT | DPAD_UP))
+            sScreen.targetIndex = (sScreen.targetIndex + sScreen.targetCount - 1) % sScreen.targetCount;
+        else
+            sScreen.targetIndex = (sScreen.targetIndex + 1) % sScreen.targetCount;
+        PlaySE(SE_SELECT);
+        ShowTargets();
+        return;
+    }
+    if (JOY_NEW(B_BUTTON))
+    {
+        PlaySE(SE_SELECT);
+        sScreen.highlight = HIGHLIGHT_NONE;
+        sScreen.showCursor = FALSE;
+        sScreen.state = STATE_T_ACTION_MENU;
+        sScreen.actionCount = 0;
+        return;
+    }
+    if (!JOY_NEW(A_BUTTON))
+        return;
+    if (sScreen.targetCount == 0)
+    {
+        PlaySE(SE_FAILURE);
+        return;
+    }
+    if (sScreen.targetMode == TARGET_MODE_BALL)
+    {
+        u8 t = sScreen.targets[sScreen.targetIndex];
+        u32 d;
+        for (d = 0; d < DUNGEON_DIR_COUNT; d++)
+        {
+            if (actor->x + Dungeon_DirX(d) == gDungeon->actors[t].x && actor->y + Dungeon_DirY(d) == gDungeon->actors[t].y)
+                actor->facing = d;
+        }
+        SetActiveUnit(sScreen.selActor);
+        sScreen.tReturnState = STATE_T_SELECT_TARGET;
+        OpenBallMenu();
+        return;
+    }
+    // Sem PP no golpe (com PP em outro): avisa e não gasta a vez.
+    {
+        u8 slot = sScreen.unitMoveSlot[sScreen.selActor];
+        if (actor->pp[slot] == 0 && (actor->pp[0] | actor->pp[1] | actor->pp[2] | actor->pp[3]) != 0)
+        {
+            u8 *str = StringCopy(gStringVar4, sText_NoPp);
+            str = StringAppend(str, GetMoveName(actor->moves[slot]));
+            StringAppend(str, sText_Exclaim);
+            PlaySE(SE_FAILURE);
+            PrintMessage(gStringVar4);
+            return;
+        }
+        Dungeon_ClearEvents(gDungeon);
+        Dungeon_TacticsAttack(gDungeon, sScreen.selActor, slot, sScreen.targets[sScreen.targetIndex]);
+    }
+    sScreen.highlight = HIGHLIGHT_NONE;
+    sScreen.showCursor = FALSE;
+    sScreen.camFollow = sScreen.selActor;
+    RefreshBoard();
+    StartEvents(STATE_T_UNIT_DONE);
+}
+
+static bool32 CheckArenaOver(void)
+{
+    if (sScreen.caught || (CountActiveEnemies() == 0 && GetNextEnemyReserve() == NO_ENEMY_SLOT))
+    {
+        sScreen.highlight = HIGHLIGHT_NONE;
+        sScreen.showCursor = FALSE;
+        StartArenaEnd(sScreen.caught ? B_OUTCOME_CAUGHT : B_OUTCOME_WON);
+        return TRUE;
+    }
+    return FALSE;
+}
+
+static void HandleUnitDone(void)
+{
+    u8 next;
+
+    if (sScreen.selActor < DUNGEON_MAX_ACTORS)
+        sScreen.actedMask |= 1u << sScreen.selActor;
+    sScreen.selActor = DUNGEON_MAX_ACTORS;
+    sScreen.highlight = HIGHLIGHT_NONE;
+    if (CheckArenaOver())
+        return;
+    next = NextOwnUnit(gDungeon->playerId < DUNGEON_MAX_ACTORS ? gDungeon->playerId : 0);
+    if (next >= DUNGEON_MAX_ACTORS || CountActiveEnemies() == 0)
+    {
+        sScreen.showCursor = FALSE;
+        sScreen.state = STATE_T_END_PHASE;
+        return;
+    }
+    SetActiveUnit(next);
+    PutCursorOn(next);
+    sScreen.camFollow = DUNGEON_MAX_ACTORS;
+    sScreen.showCursor = TRUE;
+    UpdateActedSprites();
+    PrintPhaseMessage();
+    RefreshBoard();
+    sScreen.state = STATE_T_SELECT_UNIT;
+}
+
+static void HandleEndPhase(void)
+{
+    Dungeon_ClearEvents(gDungeon);
+    Dungeon_TacticsEndPhase(gDungeon, sScreen.enemyPhase);
+    sScreen.highlight = HIGHLIGHT_NONE;
+    sScreen.showCursor = FALSE;
+    DrawFloor();
+    StartEvents(STATE_T_AFTER_END_PHASE);
+}
+
+static void HandleAfterEndPhase(void)
+{
+    bool32 changed;
+
+    if (CheckArenaOver())
+        return;
+    changed = RefillArena();
+    if (changed)
+    {
+        ResetActorSprites();
+        CreateActorSprites();
+        SnapshotPositions();
+        PlaySE(SE_BALL_OPEN);
+    }
+    if (CountSideActive(FALSE) == 0)
+    {
+        gBattleOutcome = B_OUTCOME_LOST;
+        PrintMessage(sText_AllFainted);
+        sScreen.timer = 90;
+        sScreen.state = STATE_EXIT_MESSAGE;
+        return;
+    }
+    if (gDungeon->playerId >= DUNGEON_MAX_ACTORS || !gDungeon->actors[gDungeon->playerId].active)
+        SetActiveUnit(NextOwnUnit(DUNGEON_MAX_ACTORS - 1));
+    sScreen.enemyPhase = !sScreen.enemyPhase;
+    if (sScreen.phaseCount < 255)
+        sScreen.phaseCount++;
+    if (changed)
+    {
+        sScreen.actedMask = 0;
+        UpdateActedSprites();
+        RefreshBoard();
+        PrintMessage(sArenaMessage);
+        WaitThen(60, STATE_T_PHASE_START);
+    }
+    else
+    {
+        sScreen.state = STATE_T_PHASE_START;
+    }
+}
+
+// ---- Vez do adversário
+
+static void HandleEnemyNext(void)
+{
+    u32 i;
+    u8 id = DUNGEON_MAX_ACTORS;
+
+    if (CheckArenaOver())
+        return;
+    if (CountSideActive(FALSE) == 0)
+    {
+        sScreen.state = STATE_T_END_PHASE;
+        return;
+    }
+    for (i = 0; i < DUNGEON_MAX_ACTORS; i++)
+    {
+        if (gDungeon->actors[i].active && gDungeon->actors[i].side == DUNGEON_SIDE_ENEMY && !HasActed(i))
+        {
+            id = i;
+            break;
+        }
+    }
+    if (id == DUNGEON_MAX_ACTORS)
+    {
+        sScreen.state = STATE_T_END_PHASE;
+        return;
+    }
+    sScreen.actedMask |= 1u << id;
+    sScreen.selActor = id;
+    sScreen.focusEnemy = id;
+    sScreen.camFollow = id;
+    SnapshotPositions();
+    RefreshBoard();
+    Dungeon_ClearEvents(gDungeon);
+    if (!Dungeon_TacticsBeginUnit(gDungeon, id))
+    {
+        StartEvents(STATE_T_ENEMY_DONE);
+        return;
+    }
+    StartEvents(STATE_T_ENEMY_PLAN); // mostra "acordou", se houver
+}
+
+static void HandleEnemyPlan(void)
+{
+    u8 id = sScreen.selActor;
+    Dungeon_PlanEnemyUnit(gDungeon, id, &sScreen.plan);
+    sScreen.pathLen = Dungeon_GetPathTo(gDungeon, id, sScreen.plan.x, sScreen.plan.y, sScreen.pathDirs, ARRAY_COUNT(sScreen.pathDirs));
+    if (sScreen.pathLen == DUNGEON_UNREACHABLE || sScreen.pathLen == 0)
+    {
+        sScreen.pathLen = 0;
+        sScreen.state = STATE_T_ENEMY_ACT;
+        return;
+    }
+    StartWalk(id, STATE_T_ENEMY_ACT);
+}
+
+static void HandleEnemyAct(void)
+{
+    u8 id = sScreen.selActor;
+    u8 target = sScreen.plan.targetId;
+    if (target < DUNGEON_MAX_ACTORS && gDungeon->actors[target].active && gDungeon->actors[id].active)
+    {
+        // O topo mostra quem vai ser atacado (com o HP de antes; as mensagens descontam).
+        if (IsOwnSide(target))
+            SetActiveUnit(target);
+        Dungeon_ClearEvents(gDungeon);
+        Dungeon_TacticsAttack(gDungeon, id, sScreen.plan.moveSlot, target);
+        RefreshBoard();
+        StartEvents(STATE_T_ENEMY_DONE);
+        return;
+    }
+    WaitThen(12, STATE_T_ENEMY_DONE);
+}
+
 static void Task_Dungeon(u8 taskId)
 {
     switch (sScreen.state)
     {
     case STATE_FADE_IN:
         if (!gPaletteFade.active)
-            sScreen.state = (gDungeon->playerId >= DUNGEON_MAX_ACTORS) ? STATE_EXIT_MESSAGE : STATE_INPUT;
+        {
+            if (gDungeon->playerId >= DUNGEON_MAX_ACTORS)
+                sScreen.state = STATE_EXIT_MESSAGE;
+            else if (IS_TACTICS())
+                WaitThen(70, STATE_T_PHASE_START);
+            else
+                sScreen.state = STATE_INPUT;
+        }
         break;
     case STATE_LUNGE:
         UpdateLunge();
@@ -2408,6 +3491,11 @@ static void Task_Dungeon(u8 taskId)
         if (sScreen.timer > 0)
         {
             sScreen.timer--;
+        }
+        else if (IS_TACTICS())
+        {
+            sScreen.selActor = gDungeon->playerId;
+            sScreen.state = STATE_T_UNIT_DONE;
         }
         else
         {
@@ -2437,6 +3525,48 @@ static void Task_Dungeon(u8 taskId)
     case STATE_ARENA_END:
         ProcessArenaEnd();
         break;
+    case STATE_T_PHASE_START:
+        StartPhase();
+        break;
+    case STATE_T_SELECT_UNIT:
+        HandleSelectUnitInput();
+        break;
+    case STATE_T_BEGIN_DEST:
+        BeginDestSelect();
+        break;
+    case STATE_T_SELECT_DEST:
+        HandleSelectDestInput();
+        break;
+    case STATE_T_WALK:
+        UpdateWalk();
+        break;
+    case STATE_T_ACTION_MENU:
+        HandleActionMenuInput();
+        break;
+    case STATE_T_SELECT_TARGET:
+        HandleSelectTargetInput();
+        break;
+    case STATE_T_UNIT_DONE:
+        HandleUnitDone();
+        break;
+    case STATE_T_END_PHASE:
+        HandleEndPhase();
+        break;
+    case STATE_T_AFTER_END_PHASE:
+        HandleAfterEndPhase();
+        break;
+    case STATE_T_ENEMY_NEXT:
+        HandleEnemyNext();
+        break;
+    case STATE_T_ENEMY_PLAN:
+        HandleEnemyPlan();
+        break;
+    case STATE_T_ENEMY_ACT:
+        HandleEnemyAct();
+        break;
+    case STATE_T_ENEMY_DONE:
+        WaitThen(10, STATE_T_ENEMY_NEXT);
+        break;
     case STATE_WAIT_MESSAGE:
         FlashActor();
         if (sScreen.timer == 0)
@@ -2449,12 +3579,15 @@ static void Task_Dungeon(u8 taskId)
             gSprites[sScreen.spriteIds[sScreen.flashActor]].invisible = FALSE;
         break;
     case STATE_AFTER_TURN:
-        sScreen.shownHp = gDungeon->actors[gDungeon->playerId].hp;
-        sScreen.shownStatus = gDungeon->actors[gDungeon->playerId].status;
-        PrintStatus();
-        if (IS_ARENA())
+        if (gDungeon->playerId < DUNGEON_MAX_ACTORS)
         {
-            HandleArenaAfterTurn();
+            sScreen.shownHp = gDungeon->actors[gDungeon->playerId].hp;
+            sScreen.shownStatus = gDungeon->actors[gDungeon->playerId].status;
+        }
+        PrintStatus();
+        if (IS_TACTICS())
+        {
+            sScreen.state = sScreen.tAfterEvents;
         }
         else if (sScreen.outcome == DUNGEON_OUTCOME_STAIRS)
         {
@@ -2518,14 +3651,27 @@ static void ResetScreenState(MainCallback returnCallback, u8 mode)
     sScreen.mode = mode;
     sScreen.caught = FALSE;
     sScreen.endStep = 0;
+    sScreen.phaseCount = 0;
+    sScreen.enemyPhase = FALSE;
+    sScreen.actedMask = 0;
+    sScreen.begunMask = 0;
+    sScreen.selActor = DUNGEON_MAX_ACTORS;
+    sScreen.focusEnemy = DUNGEON_MAX_ACTORS;
+    sScreen.camFollow = DUNGEON_MAX_ACTORS;
+    sScreen.highlight = HIGHLIGHT_NONE;
+    sScreen.showCursor = FALSE;
+    sScreen.actionCount = 0;
+    sScreen.lungeDone = FALSE;
     sScreen.menuWindowId = WINDOW_NONE;
     sScreen.leveledUpMask = 0;
     for (i = 0; i < DUNGEON_MAX_ACTORS; i++)
     {
         sScreen.expQueue[i] = 0;
         sScreen.spriteIds[i] = SPRITE_NONE;
+        sHpBarSpriteIds[i] = SPRITE_NONE;
         sScreen.partySlot[i] = PARTY_SIZE;
         sScreen.enemySlot[i] = NO_ENEMY_SLOT;
+        sScreen.unitMoveSlot[i] = 0;
     }
 }
 

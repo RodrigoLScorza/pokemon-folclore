@@ -642,3 +642,156 @@ TEST("(Dungeon) Absorb devolve metade do dano como HP")
     EXPECT_EQ(gDungeon->events[1].value, gDungeon->events[0].value / 2);
     EXPECT_GT(gDungeon->actors[playerId].hp, 50);
 }
+
+// ---------------------------------------------------------------------------
+// Batalha tática
+
+TEST("(Dungeon) Alcance de movimento pela Velocidade base, com paralisia e estágios")
+{
+    struct DungeonActor actor = MakeActor(DUNGEON_SIDE_PLAYER, 1, 1, TYPE_NORMAL, MOVE_TACKLE);
+    actor.species = SPECIES_SQUIRTLE;   // 43
+    EXPECT_EQ(Dungeon_GetMoveDistance(&actor), 2);
+    actor.species = SPECIES_TREECKO;    // 70
+    EXPECT_EQ(Dungeon_GetMoveDistance(&actor), 3);
+    actor.species = SPECIES_TAILLOW;    // 85
+    EXPECT_EQ(Dungeon_GetMoveDistance(&actor), 4);
+    actor.species = SPECIES_JOLTEON;    // 130
+    EXPECT_EQ(Dungeon_GetMoveDistance(&actor), 5);
+    actor.status = DUNGEON_STATUS_PARALYSIS;
+    EXPECT_EQ(Dungeon_GetMoveDistance(&actor), 4);
+    actor.status = DUNGEON_STATUS_NONE;
+    actor.stages[DUNGEON_STAT_SPEED] = -2;
+    EXPECT_EQ(Dungeon_GetMoveDistance(&actor), 4);
+}
+
+TEST("(Dungeon) Alcance dos golpes: contato, à distância, área e em si")
+{
+    struct DungeonMoveRange range;
+    Dungeon_GetMoveRange(MOVE_TACKLE, &range);
+    EXPECT_EQ(range.kind, DUNGEON_RANGE_LINE);
+    EXPECT_EQ(range.distance, 1);
+    Dungeon_GetMoveRange(MOVE_WATER_GUN, &range);
+    EXPECT_EQ(range.kind, DUNGEON_RANGE_LINE);
+    EXPECT_EQ(range.distance, 3);
+    Dungeon_GetMoveRange(MOVE_ROCK_THROW, &range);
+    EXPECT_EQ(range.distance, 2);
+    Dungeon_GetMoveRange(MOVE_SAND_ATTACK, &range);
+    EXPECT_EQ(range.kind, DUNGEON_RANGE_LINE);
+    EXPECT_EQ(range.distance, 2);
+    Dungeon_GetMoveRange(MOVE_GROWL, &range);
+    EXPECT_EQ(range.kind, DUNGEON_RANGE_AREA);
+    Dungeon_GetMoveRange(MOVE_HARDEN, &range);
+    EXPECT_EQ(range.kind, DUNGEON_RANGE_SELF);
+}
+
+TEST("(Dungeon) As casas alcançáveis passam por aliado, não por inimigo, e respeitam o limite")
+{
+    struct DungeonActor player = MakeActor(DUNGEON_SIDE_PLAYER, 1, 1, TYPE_NORMAL, MOVE_TACKLE); // Wobbuffet: 2 casas
+    struct DungeonActor ally = MakeActor(DUNGEON_SIDE_ALLY, 2, 1, TYPE_NORMAL, MOVE_TACKLE);
+    struct DungeonActor enemy = MakeActor(DUNGEON_SIDE_ENEMY, 1, 2, TYPE_NORMAL, MOVE_TACKLE);
+    static u8 dist[DUNGEON_MAX_HEIGHT][DUNGEON_MAX_WIDTH];
+    LoadFloorFixed(sLongCorridor, ARRAY_COUNT(sLongCorridor));
+    Dungeon_AddActor(gDungeon, &player);
+    Dungeon_AddActor(gDungeon, &ally);
+    Dungeon_ComputeReach(gDungeon, 0, dist);
+    EXPECT_EQ(dist[1][1], 0);
+    EXPECT_EQ(dist[1][2], 1);   // casa do aliado: dá para passar
+    EXPECT_EQ(dist[1][3], 2);   // passando pelo aliado
+    EXPECT_EQ(dist[1][4], DUNGEON_UNREACHABLE);
+
+    LoadRoom();
+    player.x = 1; player.y = 1;
+    enemy.x = 2; enemy.y = 1;
+    Dungeon_AddActor(gDungeon, &player);
+    Dungeon_AddActor(gDungeon, &enemy);
+    Dungeon_ComputeReach(gDungeon, 0, dist);
+    EXPECT_EQ(dist[1][2], DUNGEON_UNREACHABLE); // inimigo bloqueia
+    EXPECT_EQ(dist[2][2], 1);
+    EXPECT_EQ(dist[1][3], 2);                   // contornando por baixo
+}
+
+TEST("(Dungeon) O caminho leva até a casa escolhida")
+{
+    struct DungeonActor player = MakeActor(DUNGEON_SIDE_PLAYER, 1, 1, TYPE_NORMAL, MOVE_TACKLE);
+    u8 dirs[8];
+    LoadRoom();
+    Dungeon_AddActor(gDungeon, &player);
+    EXPECT_EQ(Dungeon_GetPathTo(gDungeon, 0, 3, 1, dirs, 8), 2);
+    EXPECT_EQ(dirs[0], DUNGEON_DIR_EAST);
+    EXPECT_EQ(dirs[1], DUNGEON_DIR_EAST);
+    EXPECT_EQ(Dungeon_GetPathTo(gDungeon, 0, 6, 1, dirs, 8), DUNGEON_UNREACHABLE);
+}
+
+TEST("(Dungeon) Golpe à distância acerta em linha e para no primeiro Pokémon")
+{
+    struct DungeonActor player = MakeActor(DUNGEON_SIDE_PLAYER, 1, 1, TYPE_WATER, MOVE_WATER_GUN);
+    struct DungeonActor near = MakeActor(DUNGEON_SIDE_ENEMY, 3, 1, TYPE_NORMAL, MOVE_TACKLE);
+    struct DungeonActor far = MakeActor(DUNGEON_SIDE_ENEMY, 4, 1, TYPE_NORMAL, MOVE_TACKLE);
+    u8 dir;
+    LoadRoom();
+    Dungeon_AddActor(gDungeon, &player);
+    Dungeon_AddActor(gDungeon, &near);
+    Dungeon_AddActor(gDungeon, &far);
+    EXPECT(Dungeon_CanTarget(gDungeon, 0, 1, 1, MOVE_WATER_GUN, 1, &dir));
+    EXPECT_EQ(dir, DUNGEON_DIR_EAST);
+    EXPECT(!Dungeon_CanTarget(gDungeon, 0, 1, 1, MOVE_WATER_GUN, 2, NULL)); // atrás do primeiro
+    EXPECT(!Dungeon_CanTarget(gDungeon, 0, 1, 1, MOVE_TACKLE, 1, NULL));    // contato: só colado
+    EXPECT(Dungeon_MoveCoversCell(gDungeon, 0, MOVE_WATER_GUN, 2, 1));
+    EXPECT(Dungeon_MoveCoversCell(gDungeon, 0, MOVE_WATER_GUN, 3, 1));
+    EXPECT(!Dungeon_MoveCoversCell(gDungeon, 0, MOVE_WATER_GUN, 4, 1));
+
+    Dungeon_ClearEvents(gDungeon);
+    Dungeon_TacticsAttack(gDungeon, 0, 0, 1);
+    EXPECT_LT(gDungeon->actors[1].hp, 100);
+    EXPECT_EQ(gDungeon->actors[2].hp, 100);
+    EXPECT_EQ(gDungeon->events[0].type, DUNGEON_EVENT_ATTACK);
+}
+
+TEST("(Dungeon) Golpe de área acerta todos os inimigos em volta")
+{
+    struct DungeonActor player = MakeActor(DUNGEON_SIDE_PLAYER, 2, 2, TYPE_NORMAL, MOVE_GROWL);
+    struct DungeonActor a = MakeActor(DUNGEON_SIDE_ENEMY, 3, 2, TYPE_NORMAL, MOVE_TACKLE);
+    struct DungeonActor b = MakeActor(DUNGEON_SIDE_ENEMY, 1, 1, TYPE_NORMAL, MOVE_TACKLE);
+    LoadRoom();
+    Dungeon_AddActor(gDungeon, &player);
+    Dungeon_AddActor(gDungeon, &a);
+    Dungeon_AddActor(gDungeon, &b);
+    Dungeon_ClearEvents(gDungeon);
+    Dungeon_TacticsAttack(gDungeon, 0, 0, 1);
+    EXPECT_EQ(gDungeon->actors[1].stages[DUNGEON_STAT_ATK], -1);
+    EXPECT_EQ(gDungeon->actors[2].stages[DUNGEON_STAT_ATK], -1);
+}
+
+TEST("(Dungeon) Começa o lado com o Pokémon mais rápido; empate é do jogador")
+{
+    struct DungeonActor player = MakeActor(DUNGEON_SIDE_PLAYER, 1, 1, TYPE_NORMAL, MOVE_TACKLE);
+    struct DungeonActor enemy = MakeActor(DUNGEON_SIDE_ENEMY, 5, 1, TYPE_NORMAL, MOVE_TACKLE);
+    LoadRoom();
+    Dungeon_AddActor(gDungeon, &player);
+    Dungeon_AddActor(gDungeon, &enemy);
+    EXPECT(!Dungeon_EnemyStarts(gDungeon));
+    gDungeon->actors[1].speed = 21;
+    EXPECT(Dungeon_EnemyStarts(gDungeon));
+}
+
+TEST("(Dungeon) A IA do inimigo anda até onde alcança e ataca; sem alcance, se aproxima")
+{
+    struct DungeonActor player = MakeActor(DUNGEON_SIDE_PLAYER, 1, 1, TYPE_NORMAL, MOVE_TACKLE);
+    struct DungeonActor enemy = MakeActor(DUNGEON_SIDE_ENEMY, 3, 1, TYPE_NORMAL, MOVE_TACKLE); // anda 2
+    struct DungeonTacticsPlan plan;
+    LoadRoom();
+    Dungeon_AddActor(gDungeon, &player);
+    Dungeon_AddActor(gDungeon, &enemy);
+    Dungeon_PlanEnemyUnit(gDungeon, 1, &plan);
+    EXPECT_EQ(plan.targetId, 0);
+    EXPECT_LE(max(abs(plan.x - 1), abs(plan.y - 1)), 1);   // colado no jogador
+    EXPECT_LE(max(abs(plan.x - 3), abs(plan.y - 1)), 2);   // dentro do alcance de 2 casas
+
+    LoadFloorFixed(sLongCorridor, ARRAY_COUNT(sLongCorridor));
+    player.x = 1; enemy.x = 12;
+    Dungeon_AddActor(gDungeon, &player);
+    Dungeon_AddActor(gDungeon, &enemy);
+    Dungeon_PlanEnemyUnit(gDungeon, 1, &plan);
+    EXPECT_EQ(plan.targetId, DUNGEON_MAX_ACTORS);
+    EXPECT_EQ(plan.x, 10);   // aproxima 2 casas
+}

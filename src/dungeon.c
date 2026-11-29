@@ -627,43 +627,16 @@ static void DoSecondaryEffects(struct Dungeon *dungeon, u8 actorId, u8 targetId,
     }
 }
 
-static void DoAttack(struct Dungeon *dungeon, u8 actorId, u8 dir, u8 moveSlot)
+// Aplica o golpe já escolhido (PP já descontado) em um alvo: acerto, dano,
+// efeitos e desmaio.
+static void ApplyMoveToTarget(struct Dungeon *dungeon, u8 actorId, u16 move, u8 targetId)
 {
     struct DungeonActor *actor = &dungeon->actors[actorId];
-    u8 slot = moveSlot % DUNGEON_MAX_MOVES;
-    u16 move = actor->moves[slot];
-    u8 targetId = DUNGEON_MAX_ACTORS;
     struct DungeonActor *target;
     struct DungeonEvent *event;
     u32 damage;
     bool32 critical = FALSE;
 
-    actor->facing = dir;
-
-    // Sem PP no golpe escolhido: usa Struggle, como nas batalhas.
-    if (move == MOVE_NONE || actor->pp[slot] == 0)
-        move = MOVE_STRUGGLE;
-    else
-        actor->pp[slot]--;
-
-    if (IsSelfStatMove(move))
-    {
-        event = AddEvent(dungeon, DUNGEON_EVENT_ATTACK, actorId, actorId, 0, move);
-        if (event != NULL)
-            event->flags |= DUNGEON_EVENT_FLAG_STATUS_MOVE;
-        DoStatusMove(dungeon, actorId, actorId, move);
-        return;
-    }
-
-    if (Dungeon_CanStep(dungeon, actor->x, actor->y, dir))
-        targetId = Dungeon_GetActorAt(dungeon, actor->x + Dungeon_DirX(dir), actor->y + Dungeon_DirY(dir));
-
-    // Golpes só acertam o time adversário: o jogador não machuca o parceiro.
-    if (targetId == DUNGEON_MAX_ACTORS || GetTeam(&dungeon->actors[targetId]) == GetTeam(actor))
-    {
-        AddEvent(dungeon, DUNGEON_EVENT_MISSED, actorId, actorId, 0, move);
-        return;
-    }
     target = &dungeon->actors[targetId];
 
     if (!RollHit(dungeon, Dungeon_CalcHitChance(actor, target, move)))
@@ -710,6 +683,43 @@ static void DoAttack(struct Dungeon *dungeon, u8 actorId, u8 dir, u8 moveSlot)
         Faint(dungeon, targetId, actorId);
 }
 
+static void DoAttack(struct Dungeon *dungeon, u8 actorId, u8 dir, u8 moveSlot)
+{
+    struct DungeonActor *actor = &dungeon->actors[actorId];
+    u8 slot = moveSlot % DUNGEON_MAX_MOVES;
+    u16 move = actor->moves[slot];
+    u8 targetId = DUNGEON_MAX_ACTORS;
+    struct DungeonEvent *event;
+
+    actor->facing = dir;
+
+    // Sem PP no golpe escolhido: usa Struggle, como nas batalhas.
+    if (move == MOVE_NONE || actor->pp[slot] == 0)
+        move = MOVE_STRUGGLE;
+    else
+        actor->pp[slot]--;
+
+    if (IsSelfStatMove(move))
+    {
+        event = AddEvent(dungeon, DUNGEON_EVENT_ATTACK, actorId, actorId, 0, move);
+        if (event != NULL)
+            event->flags |= DUNGEON_EVENT_FLAG_STATUS_MOVE;
+        DoStatusMove(dungeon, actorId, actorId, move);
+        return;
+    }
+
+    if (Dungeon_CanStep(dungeon, actor->x, actor->y, dir))
+        targetId = Dungeon_GetActorAt(dungeon, actor->x + Dungeon_DirX(dir), actor->y + Dungeon_DirY(dir));
+
+    // Golpes só acertam o time adversário: o jogador não machuca o parceiro.
+    if (targetId == DUNGEON_MAX_ACTORS || GetTeam(&dungeon->actors[targetId]) == GetTeam(actor))
+    {
+        AddEvent(dungeon, DUNGEON_EVENT_MISSED, actorId, actorId, 0, move);
+        return;
+    }
+    ApplyMoveToTarget(dungeon, actorId, move, targetId);
+}
+
 // Sono e paralisia podem impedir a ação. Devolve TRUE se o ator pode agir.
 static bool32 CanAct(struct Dungeon *dungeon, u8 actorId)
 {
@@ -737,7 +747,8 @@ static bool32 CanAct(struct Dungeon *dungeon, u8 actorId)
 }
 
 // Veneno e queimadura tiram 1/8 do HP máximo no fim de cada turno.
-static void DoEndOfTurnStatus(struct Dungeon *dungeon)
+// `team`: 0 = lado do jogador, 1 = inimigos, 2 = todos.
+static void DoEndOfTurnStatusForTeam(struct Dungeon *dungeon, u8 team)
 {
     u32 i;
 
@@ -747,6 +758,8 @@ static void DoEndOfTurnStatus(struct Dungeon *dungeon)
         u32 damage;
 
         if (!actor->active || (actor->status != DUNGEON_STATUS_POISON && actor->status != DUNGEON_STATUS_BURN))
+            continue;
+        if (team != 2 && GetTeam(actor) != team)
             continue;
         damage = actor->maxHp / 8;
         if (damage == 0)
@@ -759,6 +772,11 @@ static void DoEndOfTurnStatus(struct Dungeon *dungeon)
         if (actor->hp == 0)
             Faint(dungeon, i, DUNGEON_MAX_ACTORS);
     }
+}
+
+static void DoEndOfTurnStatus(struct Dungeon *dungeon)
+{
+    DoEndOfTurnStatusForTeam(dungeon, 2);
 }
 
 static void DoThrowBall(struct Dungeon *dungeon, u8 actorId, u8 dir, u16 ballItem)
@@ -1031,4 +1049,469 @@ enum DungeonOutcome Dungeon_DoTurn(struct Dungeon *dungeon, const struct Dungeon
     if (!player->active)
         return DUNGEON_OUTCOME_DEFEATED;
     return DUNGEON_OUTCOME_CONTINUE;
+}
+
+// ---------------------------------------------------------------------------
+// Batalha tática
+
+void Dungeon_GetMoveRange(u16 move, struct DungeonMoveRange *range)
+{
+    enum MoveTarget target;
+
+    range->kind = DUNGEON_RANGE_LINE;
+    range->distance = 1;
+    if (move == MOVE_NONE || move == MOVE_STRUGGLE)
+        return;
+
+    target = GetMoveTarget(move);
+    switch (target)
+    {
+    case TARGET_USER:
+    case TARGET_ALLY:
+    case TARGET_USER_AND_ALLY:
+    case TARGET_USER_OR_ALLY:
+    case TARGET_FIELD:
+    case TARGET_OPPONENTS_FIELD:
+        range->kind = DUNGEON_RANGE_SELF;
+        range->distance = 0;
+        return;
+    case TARGET_BOTH:
+    case TARGET_FOES_AND_ALLY:
+    case TARGET_ALL_BATTLERS:
+        range->kind = DUNGEON_RANGE_AREA;
+        range->distance = 1;
+        return;
+    default:
+        break;
+    }
+    if (IsSelfStatMove(move))
+    {
+        range->kind = DUNGEON_RANGE_SELF;
+        range->distance = 0;
+    }
+    else if (GetMoveCategory(move) == DAMAGE_CATEGORY_STATUS)
+        range->distance = 2;
+    else if (MoveMakesContact(move))
+        range->distance = 1;
+    else if (GetMoveCategory(move) == DAMAGE_CATEGORY_SPECIAL)
+        range->distance = 3;
+    else
+        range->distance = 2;
+}
+
+u8 Dungeon_GetMoveDistance(const struct DungeonActor *actor)
+{
+    u32 baseSpeed = gSpeciesInfo[SanitizeSpeciesId(actor->species)].baseSpeed;
+    s32 distance;
+
+    if (baseSpeed < 50)
+        distance = 2;
+    else if (baseSpeed < 80)
+        distance = 3;
+    else if (baseSpeed < 110)
+        distance = 4;
+    else
+        distance = 5;
+    if (actor->status == DUNGEON_STATUS_PARALYSIS)
+        distance--;
+    distance += actor->stages[DUNGEON_STAT_SPEED] / 2;
+    if (distance < 1)
+        distance = 1;
+    if (distance > 6)
+        distance = 6;
+    return distance;
+}
+
+EWRAM_DATA static u8 sReachDir[DUNGEON_MAX_HEIGHT][DUNGEON_MAX_WIDTH] = {0}; // direção usada para chegar
+EWRAM_DATA static u8 sReachTmp[DUNGEON_MAX_HEIGHT][DUNGEON_MAX_WIDTH] = {0};
+
+void Dungeon_ComputeReach(const struct Dungeon *dungeon, u8 actorId, u8 dist[DUNGEON_MAX_HEIGHT][DUNGEON_MAX_WIDTH])
+{
+    const struct DungeonActor *actor = &dungeon->actors[actorId];
+    u8 maxDist = Dungeon_GetMoveDistance(actor);
+    u32 head = 0, tail = 0;
+
+    memset(dist, DUNGEON_UNREACHABLE, DUNGEON_MAX_HEIGHT * DUNGEON_MAX_WIDTH);
+    dist[actor->y][actor->x] = 0;
+    sPathQueue[tail++] = (actor->y << 8) | actor->x;
+    while (head < tail)
+    {
+        u16 cell = sPathQueue[head++];
+        s8 cx = cell & 0xFF, cy = cell >> 8;
+        u32 dir;
+
+        if (dist[cy][cx] >= maxDist)
+            continue;
+        for (dir = 0; dir < DUNGEON_DIR_COUNT; dir++)
+        {
+            s8 nx = cx + Dungeon_DirX(dir);
+            s8 ny = cy + Dungeon_DirY(dir);
+            u8 other;
+            if (!Dungeon_CanStep(dungeon, cx, cy, dir) || dist[ny][nx] != DUNGEON_UNREACHABLE)
+                continue;
+            other = Dungeon_GetActorAt(dungeon, nx, ny);
+            if (other != DUNGEON_MAX_ACTORS && other != actorId && GetTeam(&dungeon->actors[other]) != GetTeam(actor))
+                continue; // inimigo bloqueia
+            dist[ny][nx] = dist[cy][cx] + 1;
+            sReachDir[ny][nx] = dir;
+            sPathQueue[tail++] = (ny << 8) | nx;
+        }
+    }
+}
+
+u8 Dungeon_GetPathTo(const struct Dungeon *dungeon, u8 actorId, s8 tx, s8 ty, u8 *dirs, u8 maxSteps)
+{
+    const struct DungeonActor *actor = &dungeon->actors[actorId];
+    u8 steps;
+    s8 x = tx, y = ty;
+    s32 i;
+
+    if (tx < 0 || ty < 0 || tx >= DUNGEON_MAX_WIDTH || ty >= DUNGEON_MAX_HEIGHT)
+        return DUNGEON_UNREACHABLE;
+    Dungeon_ComputeReach(dungeon, actorId, sReachTmp);
+    steps = sReachTmp[ty][tx];
+    if (steps == DUNGEON_UNREACHABLE || steps > maxSteps)
+        return DUNGEON_UNREACHABLE;
+    for (i = steps - 1; i >= 0; i--)
+    {
+        u8 dir = sReachDir[y][x];
+        dirs[i] = dir;
+        x -= Dungeon_DirX(dir);
+        y -= Dungeon_DirY(dir);
+    }
+    (void)actor;
+    return steps;
+}
+
+// Primeiro Pokémon (que não seja quem ataca) em linha a partir de (x, y), até
+// `distance` casas; a parede corta. Devolve DUNGEON_MAX_ACTORS se não houver.
+static u8 FirstActorInLine(const struct Dungeon *dungeon, u8 attackerId, s8 x, s8 y, u8 dir, u8 distance)
+{
+    u32 k;
+    for (k = 0; k < distance; k++)
+    {
+        u8 other;
+        if (!Dungeon_CanStep(dungeon, x, y, dir))
+            return DUNGEON_MAX_ACTORS;
+        x += Dungeon_DirX(dir);
+        y += Dungeon_DirY(dir);
+        other = Dungeon_GetActorAt(dungeon, x, y);
+        if (other != DUNGEON_MAX_ACTORS && other != attackerId)
+            return other;
+    }
+    return DUNGEON_MAX_ACTORS;
+}
+
+bool32 Dungeon_CanTarget(const struct Dungeon *dungeon, u8 attackerId, s8 fromX, s8 fromY, u16 move, u8 targetId, u8 *dir)
+{
+    struct DungeonMoveRange range;
+    const struct DungeonActor *target;
+    u32 d;
+
+    if (targetId >= DUNGEON_MAX_ACTORS || targetId == attackerId || !dungeon->actors[targetId].active)
+        return FALSE;
+    target = &dungeon->actors[targetId];
+    Dungeon_GetMoveRange(move, &range);
+    if (range.kind == DUNGEON_RANGE_SELF)
+        return FALSE;
+    for (d = 0; d < DUNGEON_DIR_COUNT; d++)
+    {
+        if (range.kind == DUNGEON_RANGE_AREA)
+        {
+            if (fromX + Dungeon_DirX(d) == target->x && fromY + Dungeon_DirY(d) == target->y
+             && Dungeon_CanStep(dungeon, fromX, fromY, d))
+            {
+                if (dir != NULL)
+                    *dir = d;
+                return TRUE;
+            }
+        }
+        else if (FirstActorInLine(dungeon, attackerId, fromX, fromY, d, range.distance) == targetId)
+        {
+            if (dir != NULL)
+                *dir = d;
+            return TRUE;
+        }
+    }
+    return FALSE;
+}
+
+bool32 Dungeon_MoveCoversCell(const struct Dungeon *dungeon, u8 attackerId, u16 move, s8 x, s8 y)
+{
+    const struct DungeonActor *attacker = &dungeon->actors[attackerId];
+    struct DungeonMoveRange range;
+    u32 d, k;
+
+    Dungeon_GetMoveRange(move, &range);
+    if (range.kind == DUNGEON_RANGE_SELF)
+        return x == attacker->x && y == attacker->y;
+    for (d = 0; d < DUNGEON_DIR_COUNT; d++)
+    {
+        s8 cx = attacker->x, cy = attacker->y;
+        for (k = 0; k < range.distance; k++)
+        {
+            u8 other;
+            if (!Dungeon_CanStep(dungeon, cx, cy, d))
+                break;
+            cx += Dungeon_DirX(d);
+            cy += Dungeon_DirY(d);
+            if (cx == x && cy == y)
+                return TRUE;
+            other = Dungeon_GetActorAt(dungeon, cx, cy);
+            if (other != DUNGEON_MAX_ACTORS && other != attackerId)
+                break;
+        }
+    }
+    return FALSE;
+}
+
+void Dungeon_ClearEvents(struct Dungeon *dungeon)
+{
+    dungeon->eventCount = 0;
+}
+
+bool32 Dungeon_TacticsBeginUnit(struct Dungeon *dungeon, u8 actorId)
+{
+    if (actorId >= DUNGEON_MAX_ACTORS || !dungeon->actors[actorId].active)
+        return FALSE;
+    return CanAct(dungeon, actorId);
+}
+
+void Dungeon_TacticsMoveActor(struct Dungeon *dungeon, u8 actorId, s8 x, s8 y, u8 facing)
+{
+    struct DungeonActor *actor = &dungeon->actors[actorId];
+    if (actor->x != x || actor->y != y)
+        AddEvent(dungeon, DUNGEON_EVENT_MOVED, actorId, actorId, 0, 0);
+    actor->x = x;
+    actor->y = y;
+    actor->facing = facing;
+}
+
+static u8 DirectionToward(s8 fromX, s8 fromY, s8 toX, s8 toY)
+{
+    s32 dx = (toX > fromX) - (toX < fromX);
+    s32 dy = (toY > fromY) - (toY < fromY);
+    u32 d;
+    for (d = 0; d < DUNGEON_DIR_COUNT; d++)
+    {
+        if (Dungeon_DirX(d) == dx && Dungeon_DirY(d) == dy)
+            return d;
+    }
+    return DUNGEON_DIR_SOUTH;
+}
+
+void Dungeon_TacticsAttack(struct Dungeon *dungeon, u8 actorId, u8 moveSlot, u8 targetId)
+{
+    struct DungeonActor *actor = &dungeon->actors[actorId];
+    u8 slot = moveSlot % DUNGEON_MAX_MOVES;
+    u16 move = actor->moves[slot];
+    struct DungeonMoveRange range;
+    struct DungeonEvent *event;
+    u8 dir;
+
+    if (move == MOVE_NONE || actor->pp[slot] == 0)
+        move = MOVE_STRUGGLE;
+    else
+        actor->pp[slot]--;
+
+    Dungeon_GetMoveRange(move, &range);
+    if (range.kind == DUNGEON_RANGE_SELF || IsSelfStatMove(move))
+    {
+        event = AddEvent(dungeon, DUNGEON_EVENT_ATTACK, actorId, actorId, 0, move);
+        if (event != NULL)
+            event->flags |= DUNGEON_EVENT_FLAG_STATUS_MOVE;
+        DoStatusMove(dungeon, actorId, actorId, move);
+        return;
+    }
+
+    if (range.kind == DUNGEON_RANGE_AREA)
+    {
+        u8 targets[DUNGEON_DIR_COUNT];
+        u32 count = 0, i;
+        for (dir = 0; dir < DUNGEON_DIR_COUNT; dir++)
+        {
+            u8 other;
+            if (!Dungeon_CanStep(dungeon, actor->x, actor->y, dir))
+                continue;
+            other = Dungeon_GetActorAt(dungeon, actor->x + Dungeon_DirX(dir), actor->y + Dungeon_DirY(dir));
+            if (other != DUNGEON_MAX_ACTORS && GetTeam(&dungeon->actors[other]) != GetTeam(actor))
+                targets[count++] = other;
+        }
+        if (targetId < DUNGEON_MAX_ACTORS && dungeon->actors[targetId].active)
+            actor->facing = DirectionToward(actor->x, actor->y, dungeon->actors[targetId].x, dungeon->actors[targetId].y);
+        if (count == 0)
+        {
+            AddEvent(dungeon, DUNGEON_EVENT_MISSED, actorId, actorId, 0, move);
+            return;
+        }
+        for (i = 0; i < count; i++)
+        {
+            if (dungeon->actors[targets[i]].active)
+                ApplyMoveToTarget(dungeon, actorId, move, targets[i]);
+        }
+        return;
+    }
+
+    if (!Dungeon_CanTarget(dungeon, actorId, actor->x, actor->y, move, targetId, &dir)
+     || GetTeam(&dungeon->actors[targetId]) == GetTeam(actor))
+    {
+        AddEvent(dungeon, DUNGEON_EVENT_MISSED, actorId, actorId, 0, move);
+        return;
+    }
+    actor->facing = dir;
+    ApplyMoveToTarget(dungeon, actorId, move, targetId);
+}
+
+void Dungeon_TacticsThrowBall(struct Dungeon *dungeon, u8 actorId, u8 targetId, u16 ballItem)
+{
+    struct DungeonActor *actor = &dungeon->actors[actorId];
+    u8 dir = DUNGEON_DIR_COUNT;
+    u32 d;
+
+    if (targetId < DUNGEON_MAX_ACTORS)
+    {
+        for (d = 0; d < DUNGEON_DIR_COUNT; d++)
+        {
+            if (actor->x + Dungeon_DirX(d) == dungeon->actors[targetId].x
+             && actor->y + Dungeon_DirY(d) == dungeon->actors[targetId].y)
+                dir = d;
+        }
+    }
+    if (dir == DUNGEON_DIR_COUNT)
+        dir = actor->facing;
+    DoThrowBall(dungeon, actorId, dir, ballItem);
+}
+
+void Dungeon_TacticsEndPhase(struct Dungeon *dungeon, bool32 enemySide)
+{
+    DoEndOfTurnStatusForTeam(dungeon, enemySide ? 1 : 0);
+}
+
+static u32 GetEffectiveSpeed(const struct DungeonActor *actor)
+{
+    u32 speed = ApplyStage(actor->speed, actor->stages[DUNGEON_STAT_SPEED]);
+    if (actor->status == DUNGEON_STATUS_PARALYSIS)
+        speed /= 4;
+    return speed;
+}
+
+bool32 Dungeon_EnemyStarts(const struct Dungeon *dungeon)
+{
+    u32 i, best[2] = {0, 0};
+    for (i = 0; i < DUNGEON_MAX_ACTORS; i++)
+    {
+        const struct DungeonActor *actor = &dungeon->actors[i];
+        u32 speed;
+        if (!actor->active)
+            continue;
+        speed = GetEffectiveSpeed(actor);
+        if (speed > best[GetTeam(actor)])
+            best[GetTeam(actor)] = speed;
+    }
+    return best[1] > best[0];
+}
+
+// Nota de um ataque para a IA: dano esperado (com a chance de acerto); derrubar o
+// alvo vale muito mais. Golpes de status valem pouco, e nada se não fizerem efeito.
+static s32 ScoreAttack(const struct DungeonActor *attacker, const struct DungeonActor *target, u16 move)
+{
+    s32 damage;
+
+    if (GetMoveCategory(move) == DAMAGE_CATEGORY_STATUS)
+    {
+        if (GetMoveEffect(move) == EFFECT_NON_VOLATILE_STATUS && target->status != DUNGEON_STATUS_NONE)
+            return 0;
+        return 3;
+    }
+    damage = Dungeon_CalcDamage(attacker, target, move) * Dungeon_CalcHitChance(attacker, target, move) / 100;
+    if (damage <= 0)
+        return 0;
+    if (damage >= target->hp)
+        damage += 1000;
+    return damage + 10;
+}
+
+EWRAM_DATA static u8 sPlanReach[DUNGEON_MAX_HEIGHT][DUNGEON_MAX_WIDTH] = {0};
+
+void Dungeon_PlanEnemyUnit(const struct Dungeon *dungeon, u8 actorId, struct DungeonTacticsPlan *plan)
+{
+    const struct DungeonActor *actor = &dungeon->actors[actorId];
+    s32 bestScore = 0, bestApproach = 0x7FFF;
+    u8 bestApproachDist = DUNGEON_UNREACHABLE, bestMoveDist = DUNGEON_UNREACHABLE;
+    s8 approachX = actor->x, approachY = actor->y;
+    s32 x, y;
+    u32 slot, i;
+    bool32 anyPp = FALSE;
+
+    plan->x = actor->x;
+    plan->y = actor->y;
+    plan->moveSlot = 0;
+    plan->targetId = DUNGEON_MAX_ACTORS;
+
+    for (slot = 0; slot < DUNGEON_MAX_MOVES; slot++)
+    {
+        if (actor->moves[slot] != MOVE_NONE && actor->pp[slot] > 0)
+            anyPp = TRUE;
+    }
+
+    Dungeon_ComputeReach(dungeon, actorId, sPlanReach);
+    for (y = 0; y < dungeon->height; y++)
+    {
+        for (x = 0; x < dungeon->width; x++)
+        {
+            u8 steps = sPlanReach[y][x];
+            u8 occupant;
+            s32 nearest = 0x7FFF;
+
+            if (steps == DUNGEON_UNREACHABLE)
+                continue;
+            occupant = Dungeon_GetActorAt(dungeon, x, y);
+            if (occupant != DUNGEON_MAX_ACTORS && occupant != actorId)
+                continue; // não dá para parar em cima de alguém
+
+            for (i = 0; i < DUNGEON_MAX_ACTORS; i++)
+            {
+                const struct DungeonActor *foe = &dungeon->actors[i];
+                s32 d;
+                if (!foe->active || GetTeam(foe) == GetTeam(actor))
+                    continue;
+                d = max(abs(foe->x - x), abs(foe->y - y));
+                if (d < nearest)
+                    nearest = d;
+                for (slot = 0; slot < DUNGEON_MAX_MOVES; slot++)
+                {
+                    u16 move = actor->moves[slot];
+                    s32 score;
+                    if (anyPp ? (move == MOVE_NONE || actor->pp[slot] == 0) : slot != 0)
+                        continue;
+                    if (!anyPp)
+                        move = MOVE_STRUGGLE;
+                    if (!Dungeon_CanTarget(dungeon, actorId, x, y, move, i, NULL))
+                        continue;
+                    score = ScoreAttack(actor, foe, move);
+                    if (score > bestScore || (score == bestScore && score > 0 && steps < bestMoveDist))
+                    {
+                        bestScore = score;
+                        bestMoveDist = steps;
+                        plan->x = x;
+                        plan->y = y;
+                        plan->moveSlot = slot;
+                        plan->targetId = i;
+                    }
+                }
+            }
+            if (nearest < bestApproach || (nearest == bestApproach && steps < bestApproachDist))
+            {
+                bestApproach = nearest;
+                bestApproachDist = steps;
+                approachX = x;
+                approachY = y;
+            }
+        }
+    }
+    if (plan->targetId == DUNGEON_MAX_ACTORS)
+    {
+        plan->x = approachX;
+        plan->y = approachY;
+    }
 }

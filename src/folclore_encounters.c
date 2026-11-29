@@ -341,16 +341,34 @@ void Folclore_RollWildMon(u8 biome, u8 timeOfDay, struct FolcloreWildRoll *roll)
     }
 }
 
+// Os outros do bando são sorteados um a um no mesmo bioma (podem ser de espécies
+// diferentes), sem lendários. Sai um pouco abaixo do nível do primeiro.
 void Folclore_CreateHordeExtras(const struct FolcloreWildRoll *roll)
 {
     u32 i;
+    u8 biome = Folclore_GetMapBiome();
     for (i = 1; i < roll->hordeSize && i < FOLCLORE_MAX_HORDE; i++)
     {
         struct Pokemon *mon = &gParties[B_TRAINER_OPPONENT_A + i / PARTY_SIZE][i % PARTY_SIZE];
-        s32 level = roll->level - 1 - (s32)(Random() % 2);
+        struct FolcloreWildRoll other;
+        u32 tries;
+        s32 level;
+
+        other.species = roll->species;
+        other.rarity = RARITY_COMMON;
+        for (tries = 0; tries < 4 && biome < BIOME_COUNT; tries++)
+        {
+            Folclore_RollWildMon(biome, GetTimeOfDay(), &other);
+            if (other.rarity != RARITY_LEGENDARY)
+                break;
+            other.species = roll->species;
+        }
+        if (other.rarity == RARITY_LEGENDARY)
+            other.species = roll->species;
+        level = roll->level - 1 - (s32)(Random() % 2);
         if (level < 2)
             level = 2;
-        CreateMonWithIVs(mon, roll->species, level, Random32(), OTID_STRUCT_PLAYER_ID, USE_RANDOM_IVS);
+        CreateMonWithIVs(mon, other.species, level, Random32(), OTID_STRUCT_PLAYER_ID, USE_RANDOM_IVS);
         GiveMonInitialMoveset(mon);
     }
 }

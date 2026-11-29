@@ -378,6 +378,7 @@ static const u8 sText_Ball[] = _("  L: ");
 static const u8 sText_Times[] = _(" x");
 static const u8 sText_ChooseBall[] = _("Qual bola? A: jogar  B: voltar");
 static const u8 sText_NoBalls[] = _("Você não tem Poké Balls.");
+static const u8 sText_JaCapturou[] = _("Só dá para capturar um por bando!");
 static const u8 sText_Threw[] = _(" jogou ");
 static const u8 sText_Gotcha[] = _("Gotcha! ");
 static const u8 sText_WasCaught[] = _(" foi capturado!");
@@ -473,6 +474,8 @@ static const u8 sText_WildAppeared[] = _(" selvagem apareceu!");
 static const u8 sText_WildShinyAppeared[] = _(" brilhante apareceu!");
 static const u8 sText_HordeOf[] = _("Um bando de ");
 static const u8 sText_BigHordeOf[] = _("Um bando enorme de ");
+static const u8 sText_BandoMisto[] = _("Um bando selvagem apareceu!");
+static const u8 sText_BandoEnormeMisto[] = _("Um bando enorme apareceu!");
 static const u8 sText_HordeAppeared[] = _(" apareceu!");
 static const u8 sText_FaintedArena[] = _(" desmaiou!");
 static const u8 sText_MenuFlee[] = _("Fugir");
@@ -1694,6 +1697,19 @@ static void CB2_InitDungeon(void)
         else
         {
             struct Pokemon *wild = &gParties[B_TRAINER_OPPONENT_A][0];
+            u32 k;
+            bool32 misto = FALSE;
+            for (k = 1; k < GetEnemySlotCount(); k++)
+            {
+                if (GetMonData(GetEnemyMon(k), MON_DATA_SPECIES) != GetMonData(wild, MON_DATA_SPECIES))
+                    misto = TRUE;
+            }
+            if (misto)
+            {
+                // Bando de espécies diferentes: não dá para dizer "de X".
+                PrintMessage(GetEnemySlotCount() >= 4 ? sText_BandoEnormeMisto : sText_BandoMisto);
+                goto mensagemPronta;
+            }
             if (GetEnemySlotCount() >= 4)
                 str = StringCopy(gStringVar4, sText_BigHordeOf);
             else if (GetEnemySlotCount() >= 2 && GetMonData(&gParties[B_TRAINER_OPPONENT_A][1], MON_DATA_SPECIES) == GetMonData(wild, MON_DATA_SPECIES))
@@ -1716,6 +1732,8 @@ static void CB2_InitDungeon(void)
             }
         }
         PrintMessage(gStringVar4);
+mensagemPronta:
+        ;
     }
     else
     {
@@ -1836,6 +1854,13 @@ static void OpenBallMenu(void)
     {
         PlaySE(SE_FAILURE);
         PrintMessage(sText_NoBalls);
+        return;
+    }
+    // Regra do Rodrigo: de cada bando, só um Pokémon pode ser capturado.
+    if (sScreen.caught)
+    {
+        PlaySE(SE_FAILURE);
+        PrintMessage(sText_JaCapturou);
         return;
     }
     // Sem inimigo na casa da frente, nem abre: a bola não se perde à toa.

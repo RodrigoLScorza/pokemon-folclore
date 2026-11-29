@@ -434,6 +434,8 @@ static const u8 sText_StatusPsn[] = _(" VEN");
 static const u8 sText_StatusBrn[] = _(" QUE");
 static const u8 sText_StatusPar[] = _(" PAR");
 static const u8 sText_StatusSlp[] = _(" DOR");
+static const u8 sText_StatusFrz[] = _(" CNG");
+static const u8 sText_Frozen[] = _(" congelou!");
 static const u8 *const sStatNames[DUNGEON_STAT_COUNT] =
 {
     [DUNGEON_STAT_ATK] = COMPOUND_STRING("Ataque"),
@@ -815,8 +817,75 @@ static u8 *AppendStatusTag(u8 *str, u8 status)
     case DUNGEON_STATUS_BURN:      return StringAppend(str, sText_StatusBrn);
     case DUNGEON_STATUS_PARALYSIS: return StringAppend(str, sText_StatusPar);
     case DUNGEON_STATUS_SLEEP:     return StringAppend(str, sText_StatusSlp);
+    case DUNGEON_STATUS_FREEZE:    return StringAppend(str, sText_StatusFrz);
     default:                       return str;
     }
+}
+
+// Mensagens extras dos golpes (DUNGEON_EVENT_INFO). Com "@" no começo, o texto
+// vem sozinho; sem, vem depois do nome do Pokémon.
+static const u8 *const sInfoTexts[] =
+{
+    [DUNGEON_INFO_FROZEN]         = COMPOUND_STRING(" está congelado!"),
+    [DUNGEON_INFO_THAWED]         = COMPOUND_STRING(" descongelou!"),
+    [DUNGEON_INFO_CONFUSED]       = COMPOUND_STRING(" ficou confuso!"),
+    [DUNGEON_INFO_IS_CONFUSED]    = COMPOUND_STRING(" está confuso..."),
+    [DUNGEON_INFO_HURT_CONFUSED]  = COMPOUND_STRING(" se machucou na confusão!"),
+    [DUNGEON_INFO_SNAPPED_OUT]    = COMPOUND_STRING(" saiu da confusão!"),
+    [DUNGEON_INFO_FLINCHED]       = COMPOUND_STRING(" hesitou e não agiu!"),
+    [DUNGEON_INFO_RECOIL]         = COMPOUND_STRING(" sofreu o impacto de volta!"),
+    [DUNGEON_INFO_HIT_TIMES]      = COMPOUND_STRING("Acertou "),
+    [DUNGEON_INFO_PROTECTING]     = COMPOUND_STRING(" se protegeu!"),
+    [DUNGEON_INFO_PROTECTED]      = COMPOUND_STRING(" bloqueou o golpe!"),
+    [DUNGEON_INFO_SEEDED]         = COMPOUND_STRING(" foi semeado!"),
+    [DUNGEON_INFO_SEED_DRAIN]     = COMPOUND_STRING(" perdeu HP pela semente!"),
+    [DUNGEON_INFO_REFLECT]        = COMPOUND_STRING("Um REFLECT protege o time!"),
+    [DUNGEON_INFO_LIGHT_SCREEN]   = COMPOUND_STRING("Uma LIGHT SCREEN protege o time!"),
+    [DUNGEON_INFO_BARRIER_END]    = COMPOUND_STRING("A barreira do time sumiu."),
+    [DUNGEON_INFO_RAIN]           = COMPOUND_STRING("Começou a chover!"),
+    [DUNGEON_INFO_SUN]            = COMPOUND_STRING("O sol ficou forte!"),
+    [DUNGEON_INFO_SAND]           = COMPOUND_STRING("Uma tempestade de areia começou!"),
+    [DUNGEON_INFO_HAIL]           = COMPOUND_STRING("Começou a cair granizo!"),
+    [DUNGEON_INFO_WEATHER_END]    = COMPOUND_STRING("O tempo voltou ao normal."),
+    [DUNGEON_INFO_WEATHER_DAMAGE] = COMPOUND_STRING(" sofreu com o clima!"),
+    [DUNGEON_INFO_FOCUS]          = COMPOUND_STRING(" está concentrado!"),
+    [DUNGEON_INFO_HAZE]           = COMPOUND_STRING("Os atributos de todos voltaram ao normal!"),
+    [DUNGEON_INFO_BLOWN_AWAY]     = COMPOUND_STRING(" foi empurrado para longe!"),
+    [DUNGEON_INFO_REST]           = COMPOUND_STRING(" dormiu e recuperou tudo!"),
+    [DUNGEON_INFO_OHKO]           = COMPOUND_STRING("Nocaute em um golpe só!"),
+    [DUNGEON_INFO_BADLY_POISONED] = COMPOUND_STRING(" ficou gravemente envenenado!"),
+    [DUNGEON_INFO_FAILED]         = COMPOUND_STRING("Mas falhou!"),
+    [DUNGEON_INFO_TOXIC_DAMAGE]   = COMPOUND_STRING(" sofreu com o veneno grave!"),
+};
+
+// Mensagens que não começam com o nome do Pokémon.
+static bool32 IsInfoWithoutName(u16 info)
+{
+    switch (info)
+    {
+    case DUNGEON_INFO_HIT_TIMES:
+    case DUNGEON_INFO_REFLECT:
+    case DUNGEON_INFO_LIGHT_SCREEN:
+    case DUNGEON_INFO_BARRIER_END:
+    case DUNGEON_INFO_RAIN:
+    case DUNGEON_INFO_SUN:
+    case DUNGEON_INFO_SAND:
+    case DUNGEON_INFO_HAIL:
+    case DUNGEON_INFO_WEATHER_END:
+    case DUNGEON_INFO_HAZE:
+    case DUNGEON_INFO_OHKO:
+    case DUNGEON_INFO_FAILED:
+        return TRUE;
+    default:
+        return FALSE;
+    }
+}
+
+// Mensagens em que o Pokémon (target) perde value2 de HP.
+static bool32 IsInfoDamage(u16 info)
+{
+    return info == DUNGEON_INFO_HURT_CONFUSED || info == DUNGEON_INFO_RECOIL || info == DUNGEON_INFO_SEED_DRAIN
+        || info == DUNGEON_INFO_WEATHER_DAMAGE || info == DUNGEON_INFO_TOXIC_DAMAGE;
 }
 
 // ---------------------------------------------------------------------------
@@ -2614,7 +2683,7 @@ static void ProcessNextEvent(void)
     }
     case DUNGEON_EVENT_STATUS:
     {
-        static const u8 *const statusTexts[] = { NULL, sText_Poisoned, sText_Burned, sText_Paralyzed, sText_FellAsleep };
+        static const u8 *const statusTexts[] = { NULL, sText_Poisoned, sText_Burned, sText_Paralyzed, sText_FellAsleep, sText_Frozen };
         u8 *str = StringCopy(gStringVar4, GetSpeciesName(gDungeon->actors[event->target].species));
         if (event->value < ARRAY_COUNT(statusTexts) && statusTexts[event->value] != NULL)
             StringAppend(str, statusTexts[event->value]);
@@ -2673,6 +2742,47 @@ static void ProcessNextEvent(void)
         PrintMessage(gStringVar4);
         PrintStatus();
         sScreen.timer = 20;
+        sScreen.state = STATE_WAIT_MESSAGE;
+        break;
+    }
+    case DUNGEON_EVENT_INFO:
+    {
+        u8 *str = gStringVar4;
+        u8 who = event->target;
+        if (event->value >= ARRAY_COUNT(sInfoTexts) || sInfoTexts[event->value] == NULL)
+            break;
+        if (!IsInfoWithoutName(event->value))
+            str = StringCopy(str, GetSpeciesName(gDungeon->actors[who].species));
+        else
+            *str = EOS;
+        str = StringAppend(str, sInfoTexts[event->value]);
+        if (event->value == DUNGEON_INFO_HIT_TIMES)
+        {
+            str = ConvertIntToDecimalStringN(str, event->value2, STR_CONV_MODE_LEFT_ALIGN, 1);
+            StringAppend(str, COMPOUND_STRING(" vezes!"));
+        }
+        if (IsInfoDamage(event->value))
+        {
+            if (who == gDungeon->playerId)
+                sScreen.shownHp = (event->value2 >= sScreen.shownHp) ? 0 : sScreen.shownHp - event->value2;
+            sScreen.flashActor = who;
+        }
+        if (event->value == DUNGEON_INFO_REST && who == gDungeon->playerId)
+        {
+            sScreen.shownHp = gDungeon->actors[who].maxHp;
+            sScreen.shownStatus = DUNGEON_STATUS_SLEEP;
+        }
+        if (event->value == DUNGEON_INFO_THAWED && who == gDungeon->playerId)
+            sScreen.shownStatus = DUNGEON_STATUS_NONE;
+        if (event->value == DUNGEON_INFO_BLOWN_AWAY)
+        {
+            sScreen.fromX[who] = gDungeon->actors[who].x;
+            sScreen.fromY[who] = gDungeon->actors[who].y;
+            PlaceAllActors(STEP_FRAMES);
+        }
+        PrintMessage(gStringVar4);
+        PrintStatus();
+        sScreen.timer = 24;
         sScreen.state = STATE_WAIT_MESSAGE;
         break;
     }
@@ -3835,6 +3945,7 @@ void Dungeon_StartBattleArena(void)
         sScreen.arenaMode = ARENA_MODE_NORMAL;
     ResetScreenState(gMain.savedCallback, (gBattleTypeFlags & BATTLE_TYPE_TRAINER) ? MODE_ARENA_TRAINER : MODE_ARENA_WILD);
     gBattleOutcome = 0;
+    Dungeon_ResetField();
     // Dificuldade: nível dos adversários e inteligência deles.
     if (sScreen.arenaMode == ARENA_MODE_EASY)
     {

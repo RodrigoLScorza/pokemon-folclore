@@ -60,6 +60,21 @@ static struct DungeonEvent *AddEvent(struct Dungeon *dungeon, u8 type, u8 actor,
 }
 
 // ---------------------------------------------------------------------------
+// Campo de batalha: clima e barreiras de cada time (0 = jogador, 1 = inimigos).
+// Os contadores descem no fim da vez de cada lado (5 rodadas = 10 vezes).
+
+static u8 sWeather, sWeatherTurns;
+static u8 sReflectTurns[2], sLightScreenTurns[2];
+
+void Dungeon_ResetField(void)
+{
+    sWeather = DUNGEON_WEATHER_NONE;
+    sWeatherTurns = 0;
+    sReflectTurns[0] = sReflectTurns[1] = 0;
+    sLightScreenTurns[0] = sLightScreenTurns[1] = 0;
+}
+
+// ---------------------------------------------------------------------------
 // Sorteios (os modos fixos deixam os testes exatos)
 
 static bool32 RollHit(const struct Dungeon *dungeon, u32 chance)
@@ -110,6 +125,7 @@ static bool32 RollFullParalysis(const struct Dungeon *dungeon)
 
 void Dungeon_LoadFloor(struct Dungeon *dungeon, const char *const *rows, u8 height)
 {
+    Dungeon_ResetField();
     u32 x, y;
     u32 width = 0;
 
@@ -230,6 +246,10 @@ static void ReadStatus(struct DungeonActor *actor, u32 status1)
     {
         actor->status = DUNGEON_STATUS_PARALYSIS;
     }
+    else if (status1 & STATUS1_FREEZE)
+    {
+        actor->status = DUNGEON_STATUS_FREEZE;
+    }
 }
 
 void Dungeon_SaveActorToMon(const struct DungeonActor *actor, struct Pokemon *mon)
@@ -248,6 +268,7 @@ void Dungeon_SaveActorToMon(const struct DungeonActor *actor, struct Pokemon *mo
     case DUNGEON_STATUS_POISON:    status1 = STATUS1_POISON; break;
     case DUNGEON_STATUS_BURN:      status1 = STATUS1_BURN; break;
     case DUNGEON_STATUS_PARALYSIS: status1 = STATUS1_PARALYSIS; break;
+    case DUNGEON_STATUS_FREEZE:    status1 = STATUS1_FREEZE; break;
     case DUNGEON_STATUS_SLEEP:     status1 = STATUS1_SLEEP_TURN(actor->sleepTurns > 7 ? 7 : actor->sleepTurns); break;
     default: break;
     }
@@ -296,6 +317,9 @@ void Dungeon_ReplaceActorFromMon(struct Dungeon *dungeon, u8 actorId, struct Pok
     if (actorId >= DUNGEON_MAX_ACTORS)
         return;
     memset(dungeon->actors[actorId].stages, 0, sizeof(dungeon->actors[actorId].stages));
+    dungeon->actors[actorId].confuseTurns = 0;
+    dungeon->actors[actorId].toxicCount = 0;
+    dungeon->actors[actorId].volatiles = 0;
     FillActorFromMon(&dungeon->actors[actorId], mon);
 }
 
@@ -378,6 +402,16 @@ u32 Dungeon_CalcDamage(const struct DungeonActor *attacker, const struct Dungeon
 
     if (moveType == attacker->types[0] || moveType == attacker->types[1])
         damage = damage * 3 / 2;
+
+    // Clima: chuva fortalece Água e enfraquece Fogo; sol faz o contrário.
+    if ((sWeather == DUNGEON_WEATHER_RAIN && moveType == TYPE_WATER) || (sWeather == DUNGEON_WEATHER_SUN && moveType == TYPE_FIRE))
+        damage = damage * 3 / 2;
+    else if ((sWeather == DUNGEON_WEATHER_RAIN && moveType == TYPE_FIRE) || (sWeather == DUNGEON_WEATHER_SUN && moveType == TYPE_WATER))
+        damage /= 2;
+    // Reflect corta o dano físico pela metade; Light Screen, o especial.
+    if ((category == DAMAGE_CATEGORY_PHYSICAL && sReflectTurns[GetTeam(defender)])
+     || (category == DAMAGE_CATEGORY_SPECIAL && sLightScreenTurns[GetTeam(defender)]))
+        damage /= 2;
 
     modifier = uq4_12_multiply(modifier, GetTypeModifier(moveType, defender->types[0]));
     if (defender->types[1] != defender->types[0])
@@ -513,6 +547,7 @@ static u8 MoveEffectToStatus(enum MoveEffect moveEffect)
     case MOVE_EFFECT_TOXIC:     return DUNGEON_STATUS_POISON;
     case MOVE_EFFECT_BURN:      return DUNGEON_STATUS_BURN;
     case MOVE_EFFECT_PARALYSIS: return DUNGEON_STATUS_PARALYSIS;
+    case MOVE_EFFECT_FREEZE:    return DUNGEON_STATUS_FREEZE;
     default:                    return DUNGEON_STATUS_NONE;
     }
 }
@@ -536,17 +571,43 @@ static bool32 TryApplyStatus(struct Dungeon *dungeon, u8 userId, u8 targetId, u8
         return FALSE;
     if (status == DUNGEON_STATUS_PARALYSIS && HasType(target, TYPE_ELECTRIC))
         return FALSE;
+    if (status == DUNGEON_STATUS_FREEZE && (HasType(target, TYPE_ICE) || sWeather == DUNGEON_WEATHER_SUN))
+        return FALSE;
     target->status = status;
+    target->toxicCount = 0;
     if (status == DUNGEON_STATUS_SLEEP)
         target->sleepTurns = RollSleepTurns(dungeon);
     AddEvent(dungeon, DUNGEON_EVENT_STATUS, userId, targetId, status, 0);
     return TRUE;
 }
 
-// Golpe de status que só mexe nos atributos de quem usa (Swords Dance, Harden...).
+// Golpe de status que age em quem usa ou no campo (Swords Dance, Recover, Protect, clima...).
 static bool32 IsSelfStatMove(u16 move)
 {
     const struct AdditionalEffect *effect;
+
+    if (GetMoveCategory(move) == DAMAGE_CATEGORY_STATUS)
+    {
+        switch (GetMoveEffect(move))
+        {
+        case EFFECT_RESTORE_HP:
+        case EFFECT_SOFTBOILED:
+        case EFFECT_ROOST:
+        case EFFECT_MORNING_SUN:
+        case EFFECT_SYNTHESIS:
+        case EFFECT_MOONLIGHT:
+        case EFFECT_REST:
+        case EFFECT_PROTECT:
+        case EFFECT_REFLECT:
+        case EFFECT_LIGHT_SCREEN:
+        case EFFECT_WEATHER:
+        case EFFECT_FOCUS_ENERGY:
+        case EFFECT_HAZE:
+            return TRUE;
+        default:
+            break;
+        }
+    }
 
     if (GetMoveCategory(move) != DAMAGE_CATEGORY_STATUS || GetMoveEffect(move) != EFFECT_STAT_CHANGE
      || GetMoveAdditionalEffectCount(move) == 0)
@@ -555,8 +616,119 @@ static bool32 IsSelfStatMove(u16 move)
     return effect->moveEffect == STAT_CHANGE_EFFECT_PLUS;
 }
 
+
+// ---------------------------------------------------------------------------
+// Efeitos especiais dos golpes
+
+static void Info(struct Dungeon *dungeon, u8 actorId, u8 targetId, u16 info, u16 number)
+{
+    AddEvent(dungeon, DUNGEON_EVENT_INFO, actorId, targetId, info, number);
+}
+
+static void LoseHp(struct Dungeon *dungeon, u8 actorId, u32 amount, u16 info, u8 sourceId)
+{
+    struct DungeonActor *actor = &dungeon->actors[actorId];
+    if (!actor->active || actor->hp == 0)
+        return;
+    if (amount == 0)
+        amount = 1;
+    if (amount > actor->hp)
+        amount = actor->hp;
+    actor->hp -= amount;
+    Info(dungeon, actorId, actorId, info, amount);
+    if (actor->hp == 0)
+        Faint(dungeon, actorId, sourceId);
+}
+
+static void Heal(struct Dungeon *dungeon, u8 actorId, u32 amount, u16 move)
+{
+    struct DungeonActor *actor = &dungeon->actors[actorId];
+    if (actor->hp + amount > actor->maxHp)
+        amount = actor->maxHp - actor->hp;
+    if (amount == 0)
+    {
+        Info(dungeon, actorId, actorId, DUNGEON_INFO_FAILED, 0);
+        return;
+    }
+    actor->hp += amount;
+    AddEvent(dungeon, DUNGEON_EVENT_HEALED, actorId, actorId, amount, move);
+}
+
+static void TryConfuse(struct Dungeon *dungeon, u8 userId, u8 targetId)
+{
+    struct DungeonActor *target = &dungeon->actors[targetId];
+    if (!target->active || target->confuseTurns > 0)
+        return;
+    target->confuseTurns = (dungeon->rollMode != DUNGEON_ROLLS_RANDOM) ? 2 : 2 + Random() % 4;
+    Info(dungeon, userId, targetId, DUNGEON_INFO_CONFUSED, 0);
+}
+
+static void SetWeather(struct Dungeon *dungeon, u8 actorId, u8 weather)
+{
+    static const u16 infos[] = { 0, DUNGEON_INFO_RAIN, DUNGEON_INFO_SUN, DUNGEON_INFO_SAND, DUNGEON_INFO_HAIL };
+    if (weather == DUNGEON_WEATHER_NONE || sWeather == weather)
+    {
+        Info(dungeon, actorId, actorId, DUNGEON_INFO_FAILED, 0);
+        return;
+    }
+    sWeather = weather;
+    sWeatherTurns = 10;
+    Info(dungeon, actorId, actorId, infos[weather], 0);
+}
+
+static u8 MoveWeatherToDungeon(u16 move)
+{
+    switch (GetMoveWeatherType(move))
+    {
+    case BATTLE_WEATHER_RAIN:      return DUNGEON_WEATHER_RAIN;
+    case BATTLE_WEATHER_SUN:       return DUNGEON_WEATHER_SUN;
+    case BATTLE_WEATHER_SANDSTORM: return DUNGEON_WEATHER_SAND;
+    case BATTLE_WEATHER_HAIL:
+    case BATTLE_WEATHER_SNOW:      return DUNGEON_WEATHER_HAIL;
+    default:                       return DUNGEON_WEATHER_NONE;
+    }
+}
+
+// Roar e Whirlwind: empurram o alvo até 2 casas para longe de quem usou.
+static void BlowAway(struct Dungeon *dungeon, u8 actorId, u8 targetId)
+{
+    struct DungeonActor *actor = &dungeon->actors[actorId];
+    struct DungeonActor *target = &dungeon->actors[targetId];
+    s32 dx = (target->x > actor->x) - (target->x < actor->x);
+    s32 dy = (target->y > actor->y) - (target->y < actor->y);
+    u32 d, step, moved = 0;
+
+    for (d = 0; d < DUNGEON_DIR_COUNT; d++)
+    {
+        if (Dungeon_DirX(d) == dx && Dungeon_DirY(d) == dy)
+            break;
+    }
+    for (step = 0; step < 2 && d < DUNGEON_DIR_COUNT; step++)
+    {
+        if (!Dungeon_CanStep(dungeon, target->x, target->y, d)
+         || Dungeon_GetActorAt(dungeon, target->x + dx, target->y + dy) != DUNGEON_MAX_ACTORS)
+            break;
+        target->x += dx;
+        target->y += dy;
+        moved++;
+    }
+    Info(dungeon, actorId, targetId, moved ? DUNGEON_INFO_BLOWN_AWAY : DUNGEON_INFO_FAILED, moved);
+}
+
+static u32 HealAmountForWeather(const struct DungeonActor *actor)
+{
+    if (sWeather == DUNGEON_WEATHER_SUN)
+        return actor->maxHp * 2 / 3;
+    if (sWeather != DUNGEON_WEATHER_NONE)
+        return actor->maxHp / 4;
+    return actor->maxHp / 2;
+}
+
 static void DoStatusMove(struct Dungeon *dungeon, u8 actorId, u8 targetId, u16 move)
 {
+    struct DungeonActor *actor = &dungeon->actors[actorId];
+    struct DungeonActor *target = &dungeon->actors[targetId];
+    u8 team = GetTeam(actor);
     u32 eventsBefore = dungeon->eventCount;
 
     switch (GetMoveEffect(move))
@@ -572,8 +744,93 @@ static void DoStatusMove(struct Dungeon *dungeon, u8 actorId, u8 targetId, u16 m
         }
         break;
     case EFFECT_NON_VOLATILE_STATUS:
-        TryApplyStatus(dungeon, actorId, targetId, MoveEffectToStatus(GetMoveNonVolatileStatus(move)));
+        if (TryApplyStatus(dungeon, actorId, targetId, MoveEffectToStatus(GetMoveNonVolatileStatus(move)))
+         && GetMoveNonVolatileStatus(move) == MOVE_EFFECT_TOXIC)
+        {
+            target->toxicCount = 1;
+            Info(dungeon, actorId, targetId, DUNGEON_INFO_BADLY_POISONED, 0);
+        }
         break;
+    case EFFECT_CONFUSE:
+        TryConfuse(dungeon, actorId, targetId);
+        break;
+    case EFFECT_SWAGGER:
+        if (GetMoveAdditionalEffectCount(move) > 0)
+            ApplyStatChanges(dungeon, actorId, targetId, GetMoveAdditionalEffectById(move, 0), FALSE);
+        TryConfuse(dungeon, actorId, targetId);
+        break;
+    case EFFECT_RESTORE_HP:
+    case EFFECT_SOFTBOILED:
+    case EFFECT_ROOST:
+        Heal(dungeon, actorId, actor->maxHp / 2, move);
+        break;
+    case EFFECT_MORNING_SUN:
+    case EFFECT_SYNTHESIS:
+    case EFFECT_MOONLIGHT:
+        Heal(dungeon, actorId, HealAmountForWeather(actor), move);
+        break;
+    case EFFECT_REST:
+        if (actor->hp >= actor->maxHp)
+        {
+            Info(dungeon, actorId, actorId, DUNGEON_INFO_FAILED, 0);
+            break;
+        }
+        actor->hp = actor->maxHp;
+        actor->status = DUNGEON_STATUS_SLEEP;
+        actor->sleepTurns = 2;
+        actor->toxicCount = 0;
+        Info(dungeon, actorId, actorId, DUNGEON_INFO_REST, 0);
+        break;
+    case EFFECT_PROTECT:
+        // Seguido, o Protect pode falhar (metade das vezes).
+        if ((actor->volatiles & DUNGEON_VOLATILE_PROTECT_LAST) && dungeon->rollMode == DUNGEON_ROLLS_RANDOM && (Random() & 1))
+        {
+            actor->volatiles &= ~DUNGEON_VOLATILE_PROTECT_LAST;
+            Info(dungeon, actorId, actorId, DUNGEON_INFO_FAILED, 0);
+            break;
+        }
+        actor->volatiles |= DUNGEON_VOLATILE_PROTECT | DUNGEON_VOLATILE_PROTECT_LAST;
+        Info(dungeon, actorId, actorId, DUNGEON_INFO_PROTECTING, 0);
+        return;
+    case EFFECT_LEECH_SEED:
+        if ((target->volatiles & DUNGEON_VOLATILE_SEEDED) || HasType(target, TYPE_GRASS))
+            break;
+        target->volatiles |= DUNGEON_VOLATILE_SEEDED;
+        target->seederId = actorId;
+        Info(dungeon, actorId, targetId, DUNGEON_INFO_SEEDED, 0);
+        break;
+    case EFFECT_REFLECT:
+        if (sReflectTurns[team])
+            break;
+        sReflectTurns[team] = 10;
+        Info(dungeon, actorId, actorId, DUNGEON_INFO_REFLECT, 0);
+        break;
+    case EFFECT_LIGHT_SCREEN:
+        if (sLightScreenTurns[team])
+            break;
+        sLightScreenTurns[team] = 10;
+        Info(dungeon, actorId, actorId, DUNGEON_INFO_LIGHT_SCREEN, 0);
+        break;
+    case EFFECT_WEATHER:
+        SetWeather(dungeon, actorId, MoveWeatherToDungeon(move));
+        return;
+    case EFFECT_FOCUS_ENERGY:
+        if (actor->volatiles & DUNGEON_VOLATILE_FOCUS)
+            break;
+        actor->volatiles |= DUNGEON_VOLATILE_FOCUS;
+        Info(dungeon, actorId, actorId, DUNGEON_INFO_FOCUS, 0);
+        break;
+    case EFFECT_HAZE:
+    {
+        u32 i;
+        for (i = 0; i < DUNGEON_MAX_ACTORS; i++)
+            memset(dungeon->actors[i].stages, 0, sizeof(dungeon->actors[i].stages));
+        Info(dungeon, actorId, actorId, DUNGEON_INFO_HAZE, 0);
+        break;
+    }
+    case EFFECT_ROAR:
+        BlowAway(dungeon, actorId, targetId);
+        return;
     default:
         break;
     }
@@ -621,6 +878,25 @@ static void DoSecondaryEffects(struct Dungeon *dungeon, u8 actorId, u8 targetId,
             if (dungeon->actors[affected].active && RollEffect(dungeon, effect->chance))
                 ApplyStatChanges(dungeon, actorId, affected, effect, effect->moveEffect == MOVE_EFFECT_STAT_MINUS);
             break;
+        case MOVE_EFFECT_FREEZE:
+            if (dungeon->actors[affected].active && RollEffect(dungeon, effect->chance))
+                TryApplyStatus(dungeon, actorId, affected, DUNGEON_STATUS_FREEZE);
+            break;
+        case MOVE_EFFECT_CONFUSION:
+            if (dungeon->actors[affected].active && RollEffect(dungeon, effect->chance))
+                TryConfuse(dungeon, actorId, affected);
+            break;
+        case MOVE_EFFECT_FLINCH:
+            if (dungeon->actors[affected].active && RollEffect(dungeon, effect->chance))
+                dungeon->actors[affected].volatiles |= DUNGEON_VOLATILE_FLINCH;
+            break;
+        case MOVE_EFFECT_RANDOM_FROM_LIST:
+            if (dungeon->actors[affected].active && RollEffect(dungeon, effect->chance))
+            {
+                static const u8 triStatus[] = { DUNGEON_STATUS_BURN, DUNGEON_STATUS_PARALYSIS, DUNGEON_STATUS_FREEZE };
+                TryApplyStatus(dungeon, actorId, affected, triStatus[Random() % 3]);
+            }
+            break;
         default:
             break;
         }
@@ -637,7 +913,16 @@ static void ApplyMoveToTarget(struct Dungeon *dungeon, u8 actorId, u16 move, u8 
     u32 damage;
     bool32 critical = FALSE;
 
+    u32 hits = 1, hit, total = 0;
+    enum BattleMoveEffects moveEffect = GetMoveEffect(move);
+
     target = &dungeon->actors[targetId];
+
+    if ((target->volatiles & DUNGEON_VOLATILE_PROTECT) && GetTeam(target) != GetTeam(actor))
+    {
+        Info(dungeon, actorId, targetId, DUNGEON_INFO_PROTECTED, 0);
+        return;
+    }
 
     if (!RollHit(dungeon, Dungeon_CalcHitChance(actor, target, move)))
     {
@@ -654,33 +939,102 @@ static void ApplyMoveToTarget(struct Dungeon *dungeon, u8 actorId, u16 move, u8 
         return;
     }
 
-    damage = Dungeon_CalcDamage(actor, target, move);
-    if (damage > 0)
+    // Dream Eater só funciona em quem está dormindo.
+    if (moveEffect == EFFECT_DREAM_EATER && target->status != DUNGEON_STATUS_SLEEP)
     {
-        critical = RollCritical(dungeon);
-        if (critical)
-            damage = damage * 3 / 2;
-        damage = damage * RollDamagePercent(dungeon) / 100;
-        if (damage == 0)
-            damage = 1;
+        AddEvent(dungeon, DUNGEON_EVENT_NO_EFFECT, actorId, targetId, 0, move);
+        return;
     }
-    if (damage >= target->hp)
-        target->hp = 0;
-    else
-        target->hp -= damage;
 
-    event = AddEvent(dungeon, DUNGEON_EVENT_ATTACK, actorId, targetId, damage, move);
+    if (GetMoveStrikeCount(move) > 1)
+        hits = GetMoveStrikeCount(move);
+    else if (IsMultiHitMove(move))
+    {
+        u32 r = (dungeon->rollMode != DUNGEON_ROLLS_RANDOM) ? 0 : Random() % 100;
+        hits = (r < 35) ? 2 : (r < 70) ? 3 : (r < 85) ? 4 : 5;
+    }
+
+    for (hit = 0; hit < hits && target->hp > 0; hit++)
+    {
+        bool32 immune = (Dungeon_GetEffectiveness(target, move) == DUNGEON_EFFECT_IMMUNE);
+        critical = FALSE;
+        switch (moveEffect)
+        {
+        case EFFECT_FIXED_HP_DAMAGE:
+            damage = immune ? 0 : GetMoveFixedHPDamage(move);
+            break;
+        case EFFECT_LEVEL_DAMAGE:
+            damage = immune ? 0 : actor->level;
+            break;
+        case EFFECT_PSYWAVE:
+            damage = immune ? 0 : actor->level * (50 + ((dungeon->rollMode != DUNGEON_ROLLS_RANDOM) ? 50 : Random() % 101)) / 100;
+            break;
+        case EFFECT_FIXED_PERCENT_DAMAGE:
+            damage = immune ? 0 : max(1, target->hp * GetMoveDamagePercentage(move) / 100);
+            break;
+        case EFFECT_OHKO:
+            if (immune || actor->level < target->level)
+            {
+                Info(dungeon, actorId, targetId, DUNGEON_INFO_FAILED, 0);
+                return;
+            }
+            damage = target->hp;
+            break;
+        default:
+            damage = Dungeon_CalcDamage(actor, target, move);
+            if (damage > 0)
+            {
+                critical = RollCritical(dungeon)
+                        || ((actor->volatiles & DUNGEON_VOLATILE_FOCUS) && dungeon->rollMode == DUNGEON_ROLLS_RANDOM && (Random() % 4) == 0);
+                if (critical)
+                    damage = damage * 3 / 2;
+                damage = damage * RollDamagePercent(dungeon) / 100;
+                if (damage == 0)
+                    damage = 1;
+            }
+            break;
+        }
+        if (damage >= target->hp)
+            target->hp = 0;
+        else
+            target->hp -= damage;
+        total += damage;
+        if (damage == 0)
+            break;
+    }
+
+    event = AddEvent(dungeon, DUNGEON_EVENT_ATTACK, actorId, targetId, total, move);
     if (event != NULL)
     {
         event->effectiveness = Dungeon_GetEffectiveness(target, move);
         if (critical)
             event->flags |= DUNGEON_EVENT_FLAG_CRITICAL;
     }
+    if (hits > 1 && total > 0)
+        Info(dungeon, actorId, targetId, DUNGEON_INFO_HIT_TIMES, hit);
+    if (moveEffect == EFFECT_OHKO && total > 0)
+        Info(dungeon, actorId, targetId, DUNGEON_INFO_OHKO, 0);
 
-    if (damage > 0)
-        DoSecondaryEffects(dungeon, actorId, targetId, move, damage);
+    // Fogo descongela quem leva o golpe.
+    if (total > 0 && target->status == DUNGEON_STATUS_FREEZE && GetMoveType(move) == TYPE_FIRE)
+    {
+        target->status = DUNGEON_STATUS_NONE;
+        Info(dungeon, targetId, targetId, DUNGEON_INFO_THAWED, 0);
+    }
+
+    if (total > 0)
+        DoSecondaryEffects(dungeon, actorId, targetId, move, total);
     if (target->hp == 0 && target->active)
         Faint(dungeon, targetId, actorId);
+
+    // Dano de volta (Take Down, Double-Edge) e Struggle.
+    if (total > 0 && actor->active)
+    {
+        if (moveEffect == EFFECT_RECOIL)
+            LoseHp(dungeon, actorId, total * GetMoveRecoil(move) / 100, DUNGEON_INFO_RECOIL, targetId);
+        else if (move == MOVE_STRUGGLE)
+            LoseHp(dungeon, actorId, actor->maxHp / 4, DUNGEON_INFO_RECOIL, targetId);
+    }
 }
 
 static void DoAttack(struct Dungeon *dungeon, u8 actorId, u8 dir, u8 moveSlot)
@@ -725,6 +1079,29 @@ static bool32 CanAct(struct Dungeon *dungeon, u8 actorId)
 {
     struct DungeonActor *actor = &dungeon->actors[actorId];
 
+    // O Protect dura até a próxima ação de quem usou.
+    actor->volatiles &= ~DUNGEON_VOLATILE_PROTECT;
+
+    if (actor->volatiles & DUNGEON_VOLATILE_FLINCH)
+    {
+        actor->volatiles &= ~DUNGEON_VOLATILE_FLINCH;
+        Info(dungeon, actorId, actorId, DUNGEON_INFO_FLINCHED, 0);
+        return FALSE;
+    }
+    if (actor->status == DUNGEON_STATUS_FREEZE)
+    {
+        if (dungeon->rollMode == DUNGEON_ROLLS_RANDOM && (Random() % 5) == 0)
+        {
+            actor->status = DUNGEON_STATUS_NONE;
+            Info(dungeon, actorId, actorId, DUNGEON_INFO_THAWED, 0);
+        }
+        else
+        {
+            Info(dungeon, actorId, actorId, DUNGEON_INFO_FROZEN, 0);
+            return FALSE;
+        }
+    }
+
     // Dorme por sleepTurns turnos; no turno seguinte acorda e já age.
     if (actor->status == DUNGEON_STATUS_SLEEP)
     {
@@ -743,6 +1120,25 @@ static bool32 CanAct(struct Dungeon *dungeon, u8 actorId)
         AddEvent(dungeon, DUNGEON_EVENT_PARALYZED, actorId, actorId, 0, 0);
         return FALSE;
     }
+    // Confusão: 1 em 3 de se machucar com um golpe de força 40.
+    if (actor->confuseTurns > 0)
+    {
+        actor->confuseTurns--;
+        if (actor->confuseTurns == 0)
+        {
+            Info(dungeon, actorId, actorId, DUNGEON_INFO_SNAPPED_OUT, 0);
+            return TRUE;
+        }
+        Info(dungeon, actorId, actorId, DUNGEON_INFO_IS_CONFUSED, 0);
+        if (dungeon->rollMode == DUNGEON_ROLLS_RANDOM && (Random() % 3) == 0)
+        {
+            u32 attack = ApplyStage(actor->attack, actor->stages[DUNGEON_STAT_ATK]);
+            u32 defense = ApplyStage(actor->defense, actor->stages[DUNGEON_STAT_DEF]);
+            u32 damage = ((2 * actor->level) / 5 + 2) * 40 * attack / (defense ? defense : 1) / 50 + 2;
+            LoseHp(dungeon, actorId, damage, DUNGEON_INFO_HURT_CONFUSED, DUNGEON_MAX_ACTORS);
+            return FALSE;
+        }
+    }
     return TRUE;
 }
 
@@ -757,9 +1153,42 @@ static void DoEndOfTurnStatusForTeam(struct Dungeon *dungeon, u8 team)
         struct DungeonActor *actor = &dungeon->actors[i];
         u32 damage;
 
-        if (!actor->active || (actor->status != DUNGEON_STATUS_POISON && actor->status != DUNGEON_STATUS_BURN))
+        if (!actor->active || (team != 2 && GetTeam(actor) != team))
             continue;
-        if (team != 2 && GetTeam(actor) != team)
+        // Leech Seed: tira 1/8 e cura quem plantou.
+        if (actor->volatiles & DUNGEON_VOLATILE_SEEDED)
+        {
+            u32 drain = max(1, actor->maxHp / 8);
+            u8 seeder = actor->seederId;
+            if (drain > actor->hp)
+                drain = actor->hp;
+            LoseHp(dungeon, i, drain, DUNGEON_INFO_SEED_DRAIN, seeder);
+            if (seeder < DUNGEON_MAX_ACTORS && dungeon->actors[seeder].active
+             && dungeon->actors[seeder].hp < dungeon->actors[seeder].maxHp)
+            {
+                u32 heal = min(drain, (u32)(dungeon->actors[seeder].maxHp - dungeon->actors[seeder].hp));
+                dungeon->actors[seeder].hp += heal;
+                AddEvent(dungeon, DUNGEON_EVENT_HEALED, seeder, seeder, heal, MOVE_LEECH_SEED);
+            }
+            if (!actor->active)
+                continue;
+        }
+        // Tempestade de areia e granizo machucam quem não é imune.
+        if ((sWeather == DUNGEON_WEATHER_SAND && !HasType(actor, TYPE_ROCK) && !HasType(actor, TYPE_GROUND) && !HasType(actor, TYPE_STEEL))
+         || (sWeather == DUNGEON_WEATHER_HAIL && !HasType(actor, TYPE_ICE)))
+        {
+            LoseHp(dungeon, i, actor->maxHp / 16, DUNGEON_INFO_WEATHER_DAMAGE, DUNGEON_MAX_ACTORS);
+            if (!actor->active)
+                continue;
+        }
+        if (actor->status == DUNGEON_STATUS_POISON && actor->toxicCount > 0)
+        {
+            LoseHp(dungeon, i, actor->maxHp * actor->toxicCount / 16, DUNGEON_INFO_TOXIC_DAMAGE, DUNGEON_MAX_ACTORS);
+            if (actor->toxicCount < 15)
+                actor->toxicCount++;
+            continue;
+        }
+        if (actor->status != DUNGEON_STATUS_POISON && actor->status != DUNGEON_STATUS_BURN)
             continue;
         damage = actor->maxHp / 8;
         if (damage == 0)
@@ -1393,7 +1822,28 @@ void Dungeon_TacticsThrowBall(struct Dungeon *dungeon, u8 actorId, u8 targetId, 
 
 void Dungeon_TacticsEndPhase(struct Dungeon *dungeon, bool32 enemySide)
 {
-    DoEndOfTurnStatusForTeam(dungeon, enemySide ? 1 : 0);
+    u8 team = enemySide ? 1 : 0;
+    u8 anyone = DUNGEON_MAX_ACTORS;
+    u32 i;
+
+    DoEndOfTurnStatusForTeam(dungeon, team);
+    for (i = 0; i < DUNGEON_MAX_ACTORS; i++)
+    {
+        if (dungeon->actors[i].active && GetTeam(&dungeon->actors[i]) == team)
+        {
+            anyone = i;
+            break;
+        }
+    }
+    if (anyone == DUNGEON_MAX_ACTORS)
+        anyone = 0;
+    if ((sReflectTurns[team] && --sReflectTurns[team] == 0) | (sLightScreenTurns[team] && --sLightScreenTurns[team] == 0))
+        Info(dungeon, anyone, anyone, DUNGEON_INFO_BARRIER_END, team);
+    if (sWeatherTurns && --sWeatherTurns == 0)
+    {
+        sWeather = DUNGEON_WEATHER_NONE;
+        Info(dungeon, anyone, anyone, DUNGEON_INFO_WEATHER_END, 0);
+    }
 }
 
 static u32 GetEffectiveSpeed(const struct DungeonActor *actor)
@@ -1445,9 +1895,28 @@ static s32 ScoreAttack(const struct DungeonActor *attacker, const struct Dungeon
 
     if (GetMoveCategory(move) == DAMAGE_CATEGORY_STATUS)
     {
-        if (GetMoveEffect(move) == EFFECT_NON_VOLATILE_STATUS && target->status != DUNGEON_STATUS_NONE)
-            return 0;
-        return 3;
+        switch (GetMoveEffect(move))
+        {
+        case EFFECT_NON_VOLATILE_STATUS:
+            return (target->status != DUNGEON_STATUS_NONE) ? 0 : 3;
+        case EFFECT_CONFUSE:
+        case EFFECT_SWAGGER:
+            return (target->confuseTurns > 0) ? 0 : 3;
+        case EFFECT_LEECH_SEED:
+            return ((target->volatiles & DUNGEON_VOLATILE_SEEDED) || HasType(target, TYPE_GRASS)) ? 0 : 4;
+        case EFFECT_RESTORE_HP:
+        case EFFECT_SOFTBOILED:
+        case EFFECT_ROOST:
+        case EFFECT_MORNING_SUN:
+        case EFFECT_SYNTHESIS:
+        case EFFECT_MOONLIGHT:
+        case EFFECT_REST:
+            return (attacker->hp * 2 < attacker->maxHp) ? 150 : 0;
+        case EFFECT_PROTECT:
+            return 1;
+        default:
+            return 3;
+        }
     }
     damage = Dungeon_CalcDamage(attacker, target, move) * Dungeon_CalcHitChance(attacker, target, move) / 100;
     if (damage <= 0)

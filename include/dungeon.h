@@ -79,6 +79,59 @@ enum DungeonStatus
     DUNGEON_STATUS_BURN,
     DUNGEON_STATUS_PARALYSIS,
     DUNGEON_STATUS_SLEEP,
+    DUNGEON_STATUS_FREEZE,
+};
+
+// Efeitos que somem quando o Pokémon sai de campo (DungeonActor.volatiles).
+#define DUNGEON_VOLATILE_FLINCH       (1 << 0) // hesitou: perde a próxima ação
+#define DUNGEON_VOLATILE_PROTECT      (1 << 1) // Protect ativo até a próxima ação dele
+#define DUNGEON_VOLATILE_PROTECT_LAST (1 << 2) // usou Protect na última ação
+#define DUNGEON_VOLATILE_FOCUS        (1 << 3) // Focus Energy: mais crítico
+#define DUNGEON_VOLATILE_SEEDED       (1 << 4) // Leech Seed
+
+// Clima do tabuleiro (Rain Dance, Sunny Day, Sandstorm, Hail/Snowscape).
+enum DungeonWeather
+{
+    DUNGEON_WEATHER_NONE,
+    DUNGEON_WEATHER_RAIN,
+    DUNGEON_WEATHER_SUN,
+    DUNGEON_WEATHER_SAND,
+    DUNGEON_WEATHER_HAIL,
+};
+
+// Mensagens extras (DUNGEON_EVENT_INFO): value = um destes, value2 = número (dano, cura, vezes).
+enum DungeonInfo
+{
+    DUNGEON_INFO_FROZEN,        // actor está congelado e não agiu
+    DUNGEON_INFO_THAWED,        // actor descongelou
+    DUNGEON_INFO_CONFUSED,      // target ficou confuso
+    DUNGEON_INFO_IS_CONFUSED,   // actor está confuso
+    DUNGEON_INFO_HURT_CONFUSED, // actor se machucou na confusão (value2 = dano)
+    DUNGEON_INFO_SNAPPED_OUT,   // actor saiu da confusão
+    DUNGEON_INFO_FLINCHED,      // actor hesitou
+    DUNGEON_INFO_RECOIL,        // actor sofreu value2 de dano de volta
+    DUNGEON_INFO_HIT_TIMES,     // acertou value2 vezes
+    DUNGEON_INFO_PROTECTING,    // actor se protegeu
+    DUNGEON_INFO_PROTECTED,     // target bloqueou o golpe
+    DUNGEON_INFO_SEEDED,        // target foi semeado
+    DUNGEON_INFO_SEED_DRAIN,    // target perdeu value2 de HP pela semente
+    DUNGEON_INFO_REFLECT,       // o time de actor ergueu Reflect
+    DUNGEON_INFO_LIGHT_SCREEN,  // o time de actor ergueu Light Screen
+    DUNGEON_INFO_BARRIER_END,   // a barreira do time de actor acabou
+    DUNGEON_INFO_RAIN,
+    DUNGEON_INFO_SUN,
+    DUNGEON_INFO_SAND,
+    DUNGEON_INFO_HAIL,
+    DUNGEON_INFO_WEATHER_END,
+    DUNGEON_INFO_WEATHER_DAMAGE, // target perdeu value2 de HP pelo clima
+    DUNGEON_INFO_FOCUS,          // actor está concentrado (Focus Energy)
+    DUNGEON_INFO_HAZE,           // os atributos de todos voltaram ao normal
+    DUNGEON_INFO_BLOWN_AWAY,     // target foi empurrado para longe
+    DUNGEON_INFO_REST,           // actor dormiu e recuperou tudo
+    DUNGEON_INFO_OHKO,           // nocaute em um golpe
+    DUNGEON_INFO_BADLY_POISONED, // target ficou gravemente envenenado
+    DUNGEON_INFO_FAILED,         // o golpe falhou
+    DUNGEON_INFO_TOXIC_DAMAGE,   // target perdeu value2 de HP pelo veneno grave
 };
 
 // Sorteios do motor. Os testes usam os modos fixos para ter resultados exatos.
@@ -104,6 +157,10 @@ struct DungeonActor
     s8 stages[DUNGEON_STAT_COUNT];   // de -6 a +6, como nas batalhas
     u8 status;                       // enum DungeonStatus
     u8 sleepTurns;
+    u8 confuseTurns;                 // 0 = não está confuso
+    u8 toxicCount;                   // > 0 = veneno grave (Toxic), cresce a cada turno
+    u8 volatiles;                    // DUNGEON_VOLATILE_*
+    u8 seederId;                     // quem plantou a Leech Seed
     u8 level;
     u8 types[2];
     s8 x;
@@ -134,6 +191,7 @@ enum DungeonEventType
     DUNGEON_EVENT_WOKE_UP,     // actor acordou
     DUNGEON_EVENT_PARALYZED,   // actor travou de paralisia e não agiu
     DUNGEON_EVENT_HEALED,      // actor recuperou value HP (drenar, como Absorb)
+    DUNGEON_EVENT_INFO,        // mensagem extra: value = enum DungeonInfo, value2 = número
 };
 
 #define DUNGEON_EVENT_FLAG_CRITICAL    (1 << 0)
@@ -297,5 +355,6 @@ struct DungeonTacticsPlan
 };
 void Dungeon_PlanEnemyUnit(const struct Dungeon *dungeon, u8 actorId, struct DungeonTacticsPlan *plan);
 void Dungeon_SetAiLevel(u8 level); // 0 = fácil, 1 = médio, 2 = difícil
+void Dungeon_ResetField(void);      // tira clima e barreiras (início de cada batalha)
 
 #endif // GUARD_DUNGEON_H

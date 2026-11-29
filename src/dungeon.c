@@ -1104,21 +1104,30 @@ u8 Dungeon_GetMoveDistance(const struct DungeonActor *actor)
     u32 baseSpeed = gSpeciesInfo[SanitizeSpeciesId(actor->species)].baseSpeed;
     s32 distance;
 
-    if (baseSpeed < 50)
+    // O alcance cresce com o nível...
+    if (actor->level < 15)
+        distance = 1;
+    else if (actor->level < 35)
         distance = 2;
-    else if (baseSpeed < 80)
+    else if (actor->level < 60)
         distance = 3;
-    else if (baseSpeed < 110)
+    else if (actor->level < 85)
         distance = 4;
     else
         distance = 5;
+    // ...e a Velocidade base da espécie dá um bônus.
+    if (baseSpeed >= 100)
+        distance += 2;
+    else if (baseSpeed >= 60)
+        distance += 1;
+
     if (actor->status == DUNGEON_STATUS_PARALYSIS)
         distance--;
     distance += actor->stages[DUNGEON_STAT_SPEED] / 2;
     if (distance < 1)
         distance = 1;
-    if (distance > 6)
-        distance = 6;
+    if (distance > 7)
+        distance = 7;
     return distance;
 }
 

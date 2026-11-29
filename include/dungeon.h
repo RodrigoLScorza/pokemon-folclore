@@ -257,9 +257,9 @@ struct DungeonMoveRange
 // status no inimigo 2; golpes que pegam os dois adversários = área; em si = SELF.
 void Dungeon_GetMoveRange(u16 move, struct DungeonMoveRange *range);
 
-// Casas que o Pokémon anda por vez, pela Velocidade base da espécie:
-// até 49 = 2, 50 a 79 = 3, 80 a 109 = 4, 110 ou mais = 5. Paralisia tira 1 e
-// cada 2 estágios de Velocidade somam ou tiram 1 (mínimo 1).
+// Casas que o Pokémon anda por vez. Pelo nível: 1-14 = 1, 15-34 = 2, 35-59 = 3,
+// 60-84 = 4, 85-100 = 5. Bônus pela Velocidade base: 60-99 = +1, 100 ou mais = +2.
+// Paralisia tira 1 e cada 2 estágios de Velocidade somam ou tiram 1 (de 1 a 7).
 u8 Dungeon_GetMoveDistance(const struct DungeonActor *actor);
 
 // Distância (em passos) de cada casa que o ator alcança nesta vez, ou

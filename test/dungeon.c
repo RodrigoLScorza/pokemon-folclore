@@ -646,22 +646,31 @@ TEST("(Dungeon) Absorb devolve metade do dano como HP")
 // ---------------------------------------------------------------------------
 // Batalha tática
 
-TEST("(Dungeon) Alcance de movimento pela Velocidade base, com paralisia e estágios")
+TEST("(Dungeon) Alcance de movimento cresce com o nível, com bônus da Velocidade")
 {
     struct DungeonActor actor = MakeActor(DUNGEON_SIDE_PLAYER, 1, 1, TYPE_NORMAL, MOVE_TACKLE);
-    actor.species = SPECIES_SQUIRTLE;   // 43
+    actor.level = 5;
+    actor.species = SPECIES_SQUIRTLE;   // Velocidade 43: sem bônus
+    EXPECT_EQ(Dungeon_GetMoveDistance(&actor), 1);
+    actor.species = SPECIES_TREECKO;    // 70: +1
     EXPECT_EQ(Dungeon_GetMoveDistance(&actor), 2);
-    actor.species = SPECIES_TREECKO;    // 70
+    actor.species = SPECIES_JOLTEON;    // 130: +2
     EXPECT_EQ(Dungeon_GetMoveDistance(&actor), 3);
-    actor.species = SPECIES_TAILLOW;    // 85
-    EXPECT_EQ(Dungeon_GetMoveDistance(&actor), 4);
-    actor.species = SPECIES_JOLTEON;    // 130
+    actor.level = 40;
+    actor.species = SPECIES_SQUIRTLE;
+    EXPECT_EQ(Dungeon_GetMoveDistance(&actor), 3);
+    actor.level = 100;
     EXPECT_EQ(Dungeon_GetMoveDistance(&actor), 5);
+    actor.species = SPECIES_JOLTEON;
+    EXPECT_EQ(Dungeon_GetMoveDistance(&actor), 7);
     actor.status = DUNGEON_STATUS_PARALYSIS;
-    EXPECT_EQ(Dungeon_GetMoveDistance(&actor), 4);
+    EXPECT_EQ(Dungeon_GetMoveDistance(&actor), 6);
     actor.status = DUNGEON_STATUS_NONE;
-    actor.stages[DUNGEON_STAT_SPEED] = -2;
-    EXPECT_EQ(Dungeon_GetMoveDistance(&actor), 4);
+    actor.stages[DUNGEON_STAT_SPEED] = -4;
+    EXPECT_EQ(Dungeon_GetMoveDistance(&actor), 5);
+    actor.level = 5;
+    actor.species = SPECIES_SQUIRTLE;
+    EXPECT_EQ(Dungeon_GetMoveDistance(&actor), 1); // nunca menos que 1
 }
 
 TEST("(Dungeon) Alcance dos golpes: contato, à distância, área e em si")
@@ -686,10 +695,11 @@ TEST("(Dungeon) Alcance dos golpes: contato, à distância, área e em si")
 
 TEST("(Dungeon) As casas alcançáveis passam por aliado, não por inimigo, e respeitam o limite")
 {
-    struct DungeonActor player = MakeActor(DUNGEON_SIDE_PLAYER, 1, 1, TYPE_NORMAL, MOVE_TACKLE); // Wobbuffet: 2 casas
+    struct DungeonActor player = MakeActor(DUNGEON_SIDE_PLAYER, 1, 1, TYPE_NORMAL, MOVE_TACKLE);
     struct DungeonActor ally = MakeActor(DUNGEON_SIDE_ALLY, 2, 1, TYPE_NORMAL, MOVE_TACKLE);
     struct DungeonActor enemy = MakeActor(DUNGEON_SIDE_ENEMY, 1, 2, TYPE_NORMAL, MOVE_TACKLE);
     static u8 dist[DUNGEON_MAX_HEIGHT][DUNGEON_MAX_WIDTH];
+    player.level = 20; // Wobbuffet nível 20: 2 casas
     LoadFloorFixed(sLongCorridor, ARRAY_COUNT(sLongCorridor));
     Dungeon_AddActor(gDungeon, &player);
     Dungeon_AddActor(gDungeon, &ally);
@@ -714,6 +724,7 @@ TEST("(Dungeon) O caminho leva até a casa escolhida")
 {
     struct DungeonActor player = MakeActor(DUNGEON_SIDE_PLAYER, 1, 1, TYPE_NORMAL, MOVE_TACKLE);
     u8 dirs[8];
+    player.level = 20; // 2 casas
     LoadRoom();
     Dungeon_AddActor(gDungeon, &player);
     EXPECT_EQ(Dungeon_GetPathTo(gDungeon, 0, 3, 1, dirs, 8), 2);
@@ -777,8 +788,9 @@ TEST("(Dungeon) Começa o lado com o Pokémon mais rápido; empate é do jogador
 TEST("(Dungeon) A IA do inimigo anda até onde alcança e ataca; sem alcance, se aproxima")
 {
     struct DungeonActor player = MakeActor(DUNGEON_SIDE_PLAYER, 1, 1, TYPE_NORMAL, MOVE_TACKLE);
-    struct DungeonActor enemy = MakeActor(DUNGEON_SIDE_ENEMY, 3, 1, TYPE_NORMAL, MOVE_TACKLE); // anda 2
+    struct DungeonActor enemy = MakeActor(DUNGEON_SIDE_ENEMY, 3, 1, TYPE_NORMAL, MOVE_TACKLE);
     struct DungeonTacticsPlan plan;
+    enemy.level = 20; // anda 2
     LoadRoom();
     Dungeon_AddActor(gDungeon, &player);
     Dungeon_AddActor(gDungeon, &enemy);

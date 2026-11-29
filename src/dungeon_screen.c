@@ -339,14 +339,14 @@ static const char *const sArenaRows[] =
 // Onde os Pokémon do jogador entram (o primeiro é o controlado).
 static const s8 sArenaPlayerSpots[][2] =
 {
-    {8, 8}, {9, 8}, {7, 8}, {10, 8}, {8, 9}, {9, 9},
+    {8, 7}, {9, 7}, {7, 7}, {10, 7}, {8, 8}, {9, 8},
 };
 
 // Onde os Pokémon do adversário entram, na ordem do time.
 static const s8 sArenaEnemySpots[][2] =
 {
-    {8, 2}, {6, 2}, {10, 2}, {7, 1}, {9, 1}, {5, 1},
-    {11, 1}, {4, 2}, {12, 2}, {3, 1}, {13, 1}, {8, 1},
+    {8, 3}, {6, 3}, {10, 3}, {7, 2}, {9, 2}, {5, 2},
+    {11, 2}, {4, 3}, {12, 3}, {3, 2}, {13, 2}, {8, 2},
 };
 
 // ---------------------------------------------------------------------------

@@ -383,6 +383,14 @@
       "y": 8,
       "respawn_map": "MAP_FOLCLORE_PEQUIZAL_POKEMON_CENTER_1F",
       "respawn_npc": "LOCALID_FOLCLORE_PEQUIZAL_NURSE"
+    },
+    {
+      "id": "HEAL_LOCATION_FOLCLORE_TUPA",
+      "map": "MAP_FOLCLORE_CIDADE_TUPA",
+      "x": 23,
+      "y": 9,
+      "respawn_map": "MAP_FOLCLORE_CIDADE_TUPA_POKEMON_CENTER_1F",
+      "respawn_npc": "LOCALID_FOLCLORE_TUPA_NURSE"
     }
   ]
 }

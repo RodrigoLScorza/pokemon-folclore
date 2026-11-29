@@ -120,6 +120,47 @@ static const struct FolcloreBiomeMon sBiomeCerrado[] =
     FAMILY(SPINARAK,  NIGHT),
 };
 
+// Caverna: pedras, morcegos e o que vive no escuro.
+static const struct FolcloreBiomeMon sBiomeCaverna[] =
+{
+    FAMILY(ZUBAT,      ALL),
+    FAMILY(GEODUDE,    ALL),
+    FAMILY(ROGGENROLA, ALL),
+    FAMILY(WOOBAT,     ALL),
+    FAMILY(DIGLETT,    ALL),
+    FAMILY(ONIX,       ALL),
+    FAMILY(DRILBUR,    ALL),
+    FAMILY(NOIBAT,     NIGHT),
+    FAMILY(ROLYCOLY,   ALL),
+    FAMILY(NOSEPASS,   ALL),
+    FAMILY(ARON,       ALL),
+    FAMILY(SABLEYE,    NIGHT),
+    FAMILY(MAWILE,     DAY),
+    FAMILY(DUNSPARCE,  ALL),
+    FAMILY(BRONZOR,    ALL),
+};
+
+// Serra: subida com vento e trovoada; os elétricos aparecem por aqui.
+static const struct FolcloreBiomeMon sBiomeSerra[] =
+{
+    FAMILY(MAREEP,     LIGHT),
+    FAMILY(SHINX,      ALL),
+    FAMILY(ELECTRIKE,  ALL),
+    FAMILY(PICHU,      DAY),
+    FAMILY(ELEKID,     DAY),
+    FAMILY(JOLTIK,     NIGHT),
+    FAMILY(BLITZLE,    LIGHT),
+    FAMILY(SPEAROW,    LIGHT),
+    FAMILY(MACHOP,     ALL),
+    FAMILY(MANKEY,     LIGHT),
+    FAMILY(SKIDDO,     LIGHT),
+    FAMILY(PACHIRISU,  DAY),
+    FAMILY(YAMPER,     DAY),
+    FAMILY(PAWMI,      MORNING),
+    FAMILY(MURKROW,    NIGHT),
+    FAMILY(GEODUDE,    ALL),
+};
+
 struct FolcloreBiomeInfo
 {
     const struct FolcloreBiomeMon *mons;
@@ -133,6 +174,8 @@ static const struct FolcloreBiomeInfo sBiomes[BIOME_COUNT] =
     [BIOME_MATA]    = { sBiomeMata,    ARRAY_COUNT(sBiomeMata),    1 },
     [BIOME_CAMPO]   = { sBiomeCampo,   ARRAY_COUNT(sBiomeCampo),   0 },
     [BIOME_CERRADO] = { sBiomeCerrado, ARRAY_COUNT(sBiomeCerrado), 1 },
+    [BIOME_CAVERNA] = { sBiomeCaverna, ARRAY_COUNT(sBiomeCaverna), 2 },
+    [BIOME_SERRA]   = { sBiomeSerra,   ARRAY_COUNT(sBiomeSerra),   2 },
 };
 
 // Peso de cada raridade no sorteio e quanto ela soma ao nível.
@@ -158,6 +201,8 @@ static const struct FolcloreMapBiome sMapBiomes[] =
     { MAP_KEY(MAP_FOLCLORE_ROTA_4), BIOME_LITORAL, 7, 13 },
     { MAP_KEY(MAP_FOLCLORE_ROTA_5), BIOME_CAMPO, 9, 15 },
     { MAP_KEY(MAP_FOLCLORE_ROTA_6), BIOME_CERRADO, 11, 18 },
+    { MAP_KEY(MAP_FOLCLORE_GRUTA_SUMIDOURO), BIOME_CAVERNA, 14, 20 },
+    { MAP_KEY(MAP_FOLCLORE_ROTA_7), BIOME_SERRA, 16, 22 },
 };
 
 static const struct FolcloreMapBiome *GetMapEntry(void)

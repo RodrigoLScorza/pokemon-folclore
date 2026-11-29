@@ -243,6 +243,18 @@ static void FillConnection(s32 x, s32 y, const struct MapHeader *connectedMapHea
     for (i = 0; i < height; i++)
     {
         CpuCopy16(src, dest, width * 2);
+        // Pokémon: Folclore — o mapa vizinho usa outro tileset secundário: os blocos
+        // dele que dependem desse tileset viram grama até o jogador atravessar
+        // (senão aparecem embaralhados). A colisão continua a original.
+        if (connectedMapHeader->mapLayout->secondaryTileset != gMapHeader.mapLayout->secondaryTileset)
+        {
+            s32 j;
+            for (j = 0; j < width; j++)
+            {
+                if ((dest[j] & MAPGRID_METATILE_ID_MASK) >= NUM_METATILES_IN_PRIMARY)
+                    dest[j] = (dest[j] & ~MAPGRID_METATILE_ID_MASK) | 0x001;
+            }
+        }
         dest += gBackupMapLayout.width;
         src += mapWidth;
     }

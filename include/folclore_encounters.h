@@ -19,6 +19,8 @@ enum FolcloreBiome
     BIOME_MATA,      // matas fechadas (Trilha dos Pés Virados)
     BIOME_CAMPO,     // campos abertos (Rota 1)
     BIOME_CERRADO,   // cerrado seco (Rota 6, perto do Pequizal)
+    BIOME_CAVERNA,   // cavernas (Gruta do Sumidouro)
+    BIOME_SERRA,     // serra com tempestades (Rota 7, perto de Tupã)
     BIOME_COUNT,
 };
 

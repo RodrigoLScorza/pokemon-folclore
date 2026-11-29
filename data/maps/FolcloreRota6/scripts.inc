@@ -134,9 +134,11 @@ FolcloreRota6_Text_TDepois:
 
 FolcloreRota6_Text_Gruta:
 	.string "Ali fica a GRUTA DO SUMIDOURO.\n"
-	.string "Lá dentro é escuro que só!\p"
-	.string "Estão abrindo o caminho. Volte\n"
-	.string "daqui a pouco.$"
+	.string "É o único caminho pra serra.\p"
+	.string "Mas tem gente de roupa escura\n"
+	.string "rondando o cerrado... Melhor\l"
+	.string "ninguém entrar enquanto eles\l"
+	.string "estiverem por aqui.$"
 
 FolcloreRota6_Text_Placa:
 	.string "ROTA 6 - CERRADO\n"

@@ -9363,7 +9363,7 @@
       "width": 26,
       "height": 40,
       "primary_tileset": "gTileset_General",
-      "secondary_tileset": "gTileset_Petalburg",
+      "secondary_tileset": "gTileset_Rustboro",
       "border_filepath": "data/layouts/FolcloreRota1/border.bin",
       "blockdata_filepath": "data/layouts/FolcloreRota1/map.bin",
       "layout_version": "emerald"
@@ -9396,7 +9396,7 @@
       "width": 44,
       "height": 18,
       "primary_tileset": "gTileset_General",
-      "secondary_tileset": "gTileset_Petalburg",
+      "secondary_tileset": "gTileset_Rustboro",
       "border_filepath": "data/layouts/FolcloreRota2/border.bin",
       "blockdata_filepath": "data/layouts/FolcloreRota2/map.bin",
       "layout_version": "emerald"
@@ -9487,6 +9487,50 @@
       "secondary_tileset": "gTileset_RustboroGym",
       "border_filepath": "data/layouts/FolcloreGinasioPequizal/border.bin",
       "blockdata_filepath": "data/layouts/FolcloreGinasioPequizal/map.bin",
+      "layout_version": "emerald"
+    },
+    {
+      "id": "LAYOUT_FOLCLORE_GRUTA_SUMIDOURO",
+      "name": "FolcloreGrutaSumidouro_Layout",
+      "width": 36,
+      "height": 28,
+      "primary_tileset": "gTileset_General",
+      "secondary_tileset": "gTileset_Cave",
+      "border_filepath": "data/layouts/FolcloreGrutaSumidouro/border.bin",
+      "blockdata_filepath": "data/layouts/FolcloreGrutaSumidouro/map.bin",
+      "layout_version": "emerald"
+    },
+    {
+      "id": "LAYOUT_FOLCLORE_ROTA_7",
+      "name": "FolcloreRota7_Layout",
+      "width": 28,
+      "height": 44,
+      "primary_tileset": "gTileset_General",
+      "secondary_tileset": "gTileset_Mauville",
+      "border_filepath": "data/layouts/FolcloreRota7/border.bin",
+      "blockdata_filepath": "data/layouts/FolcloreRota7/map.bin",
+      "layout_version": "emerald"
+    },
+    {
+      "id": "LAYOUT_FOLCLORE_CIDADE_TUPA",
+      "name": "FolcloreCidadeTupa_Layout",
+      "width": 34,
+      "height": 30,
+      "primary_tileset": "gTileset_General",
+      "secondary_tileset": "gTileset_Mauville",
+      "border_filepath": "data/layouts/FolcloreCidadeTupa/border.bin",
+      "blockdata_filepath": "data/layouts/FolcloreCidadeTupa/map.bin",
+      "layout_version": "emerald"
+    },
+    {
+      "id": "LAYOUT_FOLCLORE_GINASIO_TUPA",
+      "name": "FolcloreGinasioTupa_Layout",
+      "width": 11,
+      "height": 20,
+      "primary_tileset": "gTileset_Building",
+      "secondary_tileset": "gTileset_RustboroGym",
+      "border_filepath": "data/layouts/FolcloreGinasioTupa/border.bin",
+      "blockdata_filepath": "data/layouts/FolcloreGinasioTupa/map.bin",
       "layout_version": "emerald"
     }
   ]

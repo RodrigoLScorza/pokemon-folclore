@@ -26,6 +26,10 @@ def sign(x, y, script, elev=0):
     return {'type': 'sign', 'x': x, 'y': y, 'elevation': elev, 'player_facing_dir': 'BG_EVENT_PLAYER_FACING_ANY', 'script': script}
 
 
+def coord(x, y, var, value, script):
+    return {'type': 'trigger', 'x': x, 'y': y, 'elevation': 3, 'var': var, 'var_value': str(value), 'script': script}
+
+
 def conn(mapid, direction, offset):
     return {'map': mapid, 'offset': offset, 'direction': direction}
 
@@ -72,6 +76,12 @@ PQPC = 'MAP_FOLCLORE_PEQUIZAL_POKEMON_CENTER_1F'
 PQMART = 'MAP_FOLCLORE_PEQUIZAL_MART'
 GYM3 = 'MAP_FOLCLORE_PEQUIZAL_GYM'
 R6 = 'MAP_FOLCLORE_ROTA_6'
+GRUTA = 'MAP_FOLCLORE_GRUTA_SUMIDOURO'
+R7 = 'MAP_FOLCLORE_ROTA_7'
+TUPA = 'MAP_FOLCLORE_CIDADE_TUPA'
+TUPAPC = 'MAP_FOLCLORE_CIDADE_TUPA_POKEMON_CENTER_1F'
+TUPAMART = 'MAP_FOLCLORE_CIDADE_TUPA_MART'
+GYM4 = 'MAP_FOLCLORE_CIDADE_TUPA_GYM'
 
 # Casa do protagonista ---------------------------------------------------------
 add(mapjson('FolcloreCasa2F', C2, 'LAYOUT_FOLCLORE_CASA_2F', 'MUS_LITTLEROOT', 'MAPSEC_LITTLEROOT_TOWN', 'MAP_TYPE_INDOOR',
@@ -121,7 +131,9 @@ add(mapjson('FolcloreCidadeIpe', IPE, 'LAYOUT_FOLCLORE_CIDADE_IPE', 'MUS_RUSTBOR
              warp(27, 12, 'MAP_DEWFORD_TOWN_GYM', 0)],
             [sign(15, 25, 'FolcloreCidadeIpe_EventScript_Placa'), sign(23, 12, 'FolcloreCidadeIpe_EventScript_PlacaGinasio'),
              sign(8, 24, 'FolcloreCidadeIpe_EventScript_PortaFechada'), sign(26, 23, 'FolcloreCidadeIpe_EventScript_PortaFechada')],
-            conns=[conn(R1, 'down', 4), conn(R2, 'right', 6)]))
+            conns=[conn(R1, 'down', 4), conn(R2, 'right', 6)],
+            coords=[coord(32, 14, 'VAR_TEMP_0', 0, 'FolcloreCidadeIpe_EventScript_SemInsignia'),
+                    coord(32, 15, 'VAR_TEMP_0', 0, 'FolcloreCidadeIpe_EventScript_SemInsignia')]))
 
 add(mapjson('FolcloreScorza1F', SC, 'LAYOUT_FOLCLORE_SCORZA_1F', 'MUS_BIRCH_LAB', 'MAPSEC_RUSTBORO_CITY', 'MAP_TYPE_INDOOR',
             [obj('OBJ_EVENT_GFX_WOMAN_2', 7, 5, 'FolcloreScorza1F_EventScript_Jacira', local_id='LOCALID_FOLCLORE_JACIRA'),
@@ -148,8 +160,6 @@ add(mapjson('FolcloreCidadeIpe_Mart', MART, 'LAYOUT_MART', 'MUS_POKE_MART', 'MAP
             running=False))
 
 
-def coord(x, y, var, value, script):
-    return {'type': 'trigger', 'x': x, 'y': y, 'elevation': 3, 'var': var, 'var_value': str(value), 'script': script}
 
 
 # Rota 2 -----------------------------------------------------------------------------
@@ -261,12 +271,60 @@ add(mapjson('FolcloreRota6', R6, 'LAYOUT_FOLCLORE_ROTA_6', 'MUS_ROUTE113', 'MAPS
              dict(trainer('OBJ_EVENT_GFX_AQUA_MEMBER_F', 13, 18, 'FolcloreRota6_EventScript_Recruta2', 'MOVEMENT_TYPE_FACE_LEFT', 4), flag='FLAG_FOLCLORE_ACAMPAMENTO_OK'),
              obj('OBJ_EVENT_GFX_AQUA_MEMBER_F', 9, 22, 'FolcloreRota6_EventScript_Chefe', move='MOVEMENT_TYPE_FACE_UP',
                  flag='FLAG_FOLCLORE_ACAMPAMENTO_OK', local_id='LOCALID_FOLCLORE_CHEFE_CS'),
-             obj('OBJ_EVENT_GFX_HIKER', 31, 24, 'FolcloreRota6_EventScript_Gruta', move='MOVEMENT_TYPE_FACE_LEFT'),
+             obj('OBJ_EVENT_GFX_HIKER', 23, 26, 'FolcloreRota6_EventScript_Gruta', move='MOVEMENT_TYPE_FACE_DOWN',
+                 flag='FLAG_FOLCLORE_ACAMPAMENTO_OK'),
              trainer('OBJ_EVENT_GFX_PICNICKER', 24, 10, 'FolcloreRota6_EventScript_Treinadora', 'MOVEMENT_TYPE_FACE_DOWN', 3)],
-            [], [sign(13, 3, 'FolcloreRota6_EventScript_Placa')],
+            [warp(23, 25, GRUTA, 0)], [sign(13, 3, 'FolcloreRota6_EventScript_Placa')],
             conns=[conn(PQ, 'up', 0)],
             coords=[coord(14, 5, 'VAR_FOLCLORE_CORPO_SECO', 0, 'FolcloreRota6_EventScript_Caipora'),
                     coord(15, 5, 'VAR_FOLCLORE_CORPO_SECO', 0, 'FolcloreRota6_EventScript_Caipora')]))
+
+# Ato 3: Gruta do Sumidouro, Rota 7 e Cidade Tupã ------------------------------------
+add(mapjson('FolcloreGrutaSumidouro', GRUTA, 'LAYOUT_FOLCLORE_GRUTA_SUMIDOURO', 'MUS_CAVE_OF_ORIGIN', 'MAPSEC_GRANITE_CAVE', 'MAP_TYPE_UNDERGROUND',
+            [trainer('OBJ_EVENT_GFX_HIKER', 10, 6, 'FolcloreGrutaSumidouro_EventScript_Trilheiro', 'MOVEMENT_TYPE_FACE_LEFT', 4),
+             trainer('OBJ_EVENT_GFX_HIKER', 23, 9, 'FolcloreGrutaSumidouro_EventScript_Espeleologo', 'MOVEMENT_TYPE_FACE_DOWN', 4),
+             trainer('OBJ_EVENT_GFX_PICNICKER', 20, 16, 'FolcloreGrutaSumidouro_EventScript_Aventureira', 'MOVEMENT_TYPE_FACE_LEFT', 3),
+             obj('OBJ_EVENT_GFX_ITEM_BALL', 11, 14, 'FolcloreGrutaSumidouro_EventScript_Item', flag='FLAG_ITEM_GRANITE_CAVE_1F_ESCAPE_ROPE'),
+             obj('OBJ_EVENT_GFX_WALLY', 30, 22, 'FolcloreGrutaSumidouro_EventScript_CaioFala', move='MOVEMENT_TYPE_FACE_UP',
+                 flag='FLAG_HIDE_FOLCLORE_CAIO_GRUTA', local_id='LOCALID_FOLCLORE_CAIO_GRUTA')],
+            [warp(6, 24, R6, 0), warp(30, 24, R7, 0)],
+            [sign(4, 22, 'FolcloreGrutaSumidouro_EventScript_Placa')],
+            coords=[coord(x, 20, 'VAR_FOLCLORE_CAIO', 1, 'FolcloreGrutaSumidouro_EventScript_Caio') for x in range(27, 33)],
+            show_name=True, running=True, escaping=True))
+
+add(mapjson('FolcloreRota7', R7, 'LAYOUT_FOLCLORE_ROTA_7', 'MUS_ROUTE110', 'MAPSEC_ROUTE_112', 'MAP_TYPE_ROUTE',
+            [trainer('OBJ_EVENT_GFX_HIKER', 8, 30, 'FolcloreRota7_EventScript_Escalador', 'MOVEMENT_TYPE_FACE_RIGHT', 4),
+             trainer('OBJ_EVENT_GFX_CAMPER', 17, 21, 'FolcloreRota7_EventScript_Campista', 'MOVEMENT_TYPE_FACE_LEFT', 4),
+             trainer('OBJ_EVENT_GFX_PICNICKER', 12, 8, 'FolcloreRota7_EventScript_Montanhista', 'MOVEMENT_TYPE_FACE_DOWN', 3),
+             obj('OBJ_EVENT_GFX_OLD_MAN', 7, 17, 'FolcloreRota7_EventScript_Velho', move='MOVEMENT_TYPE_FACE_RIGHT')],
+            [warp(17, 35, GRUTA, 1)], [sign(12, 2, 'FolcloreRota7_EventScript_Placa')],
+            conns=[conn(TUPA, 'up', 0)], weather='WEATHER_SUNNY_CLOUDS'))
+
+add(mapjson('FolcloreCidadeTupa', TUPA, 'LAYOUT_FOLCLORE_CIDADE_TUPA', 'MUS_RUSTBORO', 'MAPSEC_MAUVILLE_CITY', 'MAP_TYPE_CITY',
+            [obj('OBJ_EVENT_GFX_OLD_WOMAN', 12, 13, 'FolcloreCidadeTupa_EventScript_Contadora', move='MOVEMENT_TYPE_FACE_DOWN'),
+             obj('OBJ_EVENT_GFX_SCIENTIST_1', 20, 12, 'FolcloreCidadeTupa_EventScript_Cientista', move='MOVEMENT_TYPE_WANDER_AROUND', rx=2, ry=1),
+             obj('OBJ_EVENT_GFX_YOUNGSTER', 6, 13, 'FolcloreCidadeTupa_EventScript_Menino', move='MOVEMENT_TYPE_FACE_UP'),
+             obj('OBJ_EVENT_GFX_WORKER_M', 15, 3, 'FolcloreCidadeTupa_EventScript_Operario', move='MOVEMENT_TYPE_FACE_DOWN')],
+            [warp(7, 8, GYM4, 0), warp(23, 8, TUPAPC, 0), warp(25, 21, TUPAMART, 0)],
+            [sign(13, 9, 'FolcloreCidadeTupa_EventScript_Placa'), sign(11, 8, 'FolcloreCidadeTupa_EventScript_PlacaGinasio'),
+             sign(7, 21, 'FolcloreCidadeTupa_EventScript_PortaFechada'), sign(19, 21, 'FolcloreCidadeTupa_EventScript_PortaFechada')],
+            conns=[conn(R7, 'down', 0)], weather='WEATHER_SUNNY_CLOUDS'))
+
+add(mapjson('FolcloreCidadeTupa_PokemonCenter_1F', TUPAPC, 'LAYOUT_POKEMON_CENTER_1F', 'MUS_POKE_CENTER', 'MAPSEC_MAUVILLE_CITY', 'MAP_TYPE_INDOOR',
+            [obj('OBJ_EVENT_GFX_NURSE', 7, 2, 'FolcloreCidadeTupa_PokemonCenter_1F_EventScript_Nurse', local_id='LOCALID_FOLCLORE_TUPA_NURSE')],
+            [warp(7, 8, TUPA, 1, 3), warp(6, 8, TUPA, 1, 3)], running=False))
+
+add(mapjson('FolcloreCidadeTupa_Mart', TUPAMART, 'LAYOUT_MART', 'MUS_POKE_MART', 'MAPSEC_MAUVILLE_CITY', 'MAP_TYPE_INDOOR',
+            [obj('OBJ_EVENT_GFX_MART_EMPLOYEE', 1, 3, 'FolcloreCidadeTupa_Mart_EventScript_Clerk', move='MOVEMENT_TYPE_FACE_RIGHT')],
+            [warp(3, 7, TUPA, 2), warp(4, 7, TUPA, 2)], running=False))
+
+add(mapjson('FolcloreCidadeTupa_Gym', GYM4, 'LAYOUT_FOLCLORE_GINASIO_TUPA', 'MUS_GYM', 'MAPSEC_MAUVILLE_CITY', 'MAP_TYPE_INDOOR',
+            [obj('OBJ_EVENT_GFX_MAN_3', 5, 2, 'FolcloreCidadeTupa_Gym_EventScript_Arua'),
+             trainer('OBJ_EVENT_GFX_YOUNGSTER', 9, 18, 'FolcloreCidadeTupa_Gym_EventScript_Faisca', 'MOVEMENT_TYPE_FACE_LEFT', 5),
+             trainer('OBJ_EVENT_GFX_YOUNGSTER', 1, 14, 'FolcloreCidadeTupa_Gym_EventScript_Volt', 'MOVEMENT_TYPE_FACE_RIGHT', 6),
+             trainer('OBJ_EVENT_GFX_BLACK_BELT', 9, 10, 'FolcloreCidadeTupa_Gym_EventScript_Trovao', 'MOVEMENT_TYPE_FACE_LEFT', 6),
+             obj('OBJ_EVENT_GFX_MAN_2', 7, 18, 'FolcloreCidadeTupa_Gym_EventScript_Guia', move='MOVEMENT_TYPE_FACE_DOWN')],
+            [warp(5, 19, TUPA, 0), warp(6, 19, TUPA, 0)], running=False))
 
 
 def main():

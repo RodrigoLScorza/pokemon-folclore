@@ -118,3 +118,22 @@ FolcloreCidadeIpe_Text_PlacaGinasio:
 
 FolcloreCidadeIpe_Text_PortaFechada:
 	.string "A porta está trancada.$"
+
+@ Não deixa seguir para a Rota 2 sem vencer o ginásio da Iracema.
+FolcloreCidadeIpe_EventScript_SemInsignia::
+	goto_if_set FLAG_BADGE02_GET, FolcloreCidadeIpe_EventScript_SemInsigniaFim
+	lockall
+	msgbox FolcloreCidadeIpe_Text_SemInsignia, MSGBOX_DEFAULT
+	closemessage
+	applymovement LOCALID_PLAYER, Common_Movement_WalkLeft
+	waitmovement 0
+	releaseall
+FolcloreCidadeIpe_EventScript_SemInsigniaFim::
+	end
+
+FolcloreCidadeIpe_Text_SemInsignia:
+	.string "Uma voz ecoa no rádio da SCORZA:\p"
+	.string "{PLAYER}, antes de sair da cidade,\n"
+	.string "vença a IRACEMA no ginásio!\p"
+	.string "Sem a primeira insígnia, a SCORZA\n"
+	.string "não libera o estágio de campo.$"

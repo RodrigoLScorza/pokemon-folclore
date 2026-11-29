@@ -123,7 +123,7 @@ def casa_2f():
 
 
 # Rota 1 ----------------------------------------------------------------------
-@build('LAYOUT_FOLCLORE_ROTA_1', 'FolcloreRota1', 'gTileset_General', 'gTileset_Petalburg')
+@build('LAYOUT_FOLCLORE_ROTA_1', 'FolcloreRota1', 'gTileset_General', 'gTileset_Rustboro')
 def rota_1():
     m = Map(26, 40)
     m.forest(0, 0, 4, 40)
@@ -227,7 +227,7 @@ def scorza_1f():
 
 
 # Rota 2 (bosque) ---------------------------------------------------------------
-@build('LAYOUT_FOLCLORE_ROTA_2', 'FolcloreRota2', 'gTileset_General', 'gTileset_Petalburg')
+@build('LAYOUT_FOLCLORE_ROTA_2', 'FolcloreRota2', 'gTileset_General', 'gTileset_Rustboro')
 def rota_2():
     m = Map(44, 18)
     m.forest(0, 0, 44, 6)
@@ -331,6 +331,14 @@ def rota_4():
     return m
 
 
+R116 = 'LAYOUT_ROUTE116'
+
+
+def cave_mouth(m, x, y):
+    """Paredão de pedra 7x4 com a boca de uma caverna (entrada em x+3, y+3)."""
+    m.stamp(R116, 44, 5, 7, 4, x, y)
+
+
 # Cerrado: Rota 5, Pequizal e Rota 6 (tileset Petalburg) ----------------------------
 PB = 'LAYOUT_PETALBURG_CITY'
 
@@ -376,17 +384,17 @@ def pequizal():
 def rota_6():
     m = Map(34, 34)
     m.forest(0, 0, 34, 2); m.forest(0, 32, 34, 2); m.forest(0, 0, 2, 34); m.forest(32, 0, 2, 34)
-    m.clear_trees(14, 0, 2, 2); m.clear_trees(30, 24, 4, 2)
-    # trilha do cerrado até a gruta (leste, em baixo)
-    m.path(14, 0, 2, 10); m.path(14, 8, 16, 2); m.path(28, 8, 2, 18); m.path(28, 24, 6, 2)
+    m.clear_trees(14, 0, 2, 2)
+    # trilha do cerrado até a gruta (sudeste)
+    m.path(14, 0, 2, 10); m.path(14, 8, 16, 2); m.path(28, 8, 2, 20); m.path(22, 26, 8, 2)
     # acampamento do Corpo-Seco (oeste)
     m.path(4, 14, 12, 10); m.path(14, 10, 2, 4)
     m.paths_now()
     m.forest(2, 12, 2, 14); m.forest(4, 24, 12, 2); m.forest(16, 14, 2, 12)
     m.stamp(PB, 23, 22, 2, 2, 6, 16)                    # caixotes do acampamento
     m.stamp(PB, 23, 22, 2, 2, 11, 20)
-    m.rect(18, 2, 12, 5, TALL); m.rect(4, 3, 9, 5, TALL); m.rect(20, 12, 7, 6, TALL); m.rect(20, 26, 10, 5, TALL)
-    m.forest(20, 20, 6, 4)
+    m.rect(18, 2, 12, 5, TALL); m.rect(4, 3, 9, 5, TALL); m.rect(20, 12, 7, 6, TALL); m.rect(18, 29, 14, 3, TALL)
+    cave_mouth(m, 20, 22)                               # Gruta do Sumidouro (entrada 23,25)
     m.set(13, 3, SIGN)
     return m.finish()
 
@@ -407,6 +415,99 @@ def ginasio_pequizal():
     return m
 
 
+# Ato 3: Gruta do Sumidouro, Rota 7 (subida da serra) e Cidade Tupã -------------------
+CAVES = ['LAYOUT_GRANITE_CAVE_1F', 'LAYOUT_GRANITE_CAVE_B1F', 'LAYOUT_GRANITE_CAVE_B2F',
+         'LAYOUT_ALTERING_CAVE', 'LAYOUT_ARTISAN_CAVE_B1F', 'LAYOUT_ARTISAN_CAVE_1F']
+CAVE_DENY = {0x204, 0x206, 0x22F, 0x23C, 0x23D, 0x23E, 0x23F, 0xE8, 0x20E, 0x20F, 0x216, 0x217} | set(range(0x290, 0x2D0))
+CAVE_EXIT = 0x3207   # tapete escuro de saída da caverna (anda e sai)
+
+
+@build('LAYOUT_FOLCLORE_GRUTA_SUMIDOURO', 'FolcloreGrutaSumidouro', 'gTileset_General', 'gTileset_Cave')
+def gruta_sumidouro():
+    import autotile
+    w, h = 36, 28
+    mask = [0] * (w * h)
+
+    def room(x, y, rw, rh):
+        for yy in range(y, y + rh):
+            for xx in range(x, x + rw):
+                mask[yy * w + xx] = 1
+    room(2, 20, 10, 5)     # entrada (vinda da Rota 6)
+    room(4, 10, 3, 10)     # corredor para o norte
+    room(4, 4, 14, 6)      # salão de cima
+    room(17, 6, 6, 3)      # passagem para o leste
+    room(22, 4, 4, 11)     # galeria do leste
+    room(14, 10, 4, 8)     # poço do meio
+    room(14, 15, 18, 4)    # corredor de baixo
+    room(27, 19, 6, 6)     # saída (para a Rota 7)
+    room(9, 13, 5, 3)      # bolsão escondido
+    L = autotile.Learner(CAVES)
+    m = Map(w, h)
+    m.b = L.paint(mask, w, h, seed=7, deny=CAVE_DENY)
+    m.set(6, 24, CAVE_EXIT)     # saída para a Rota 6
+    m.set(30, 24, CAVE_EXIT)    # saída para a Rota 7
+    return m
+
+
+@build('LAYOUT_FOLCLORE_ROTA_7', 'FolcloreRota7', 'gTileset_General', 'gTileset_Mauville')
+def rota_7():
+    m = Map(28, 44)
+    m.forest(0, 0, 4, 44); m.forest(24, 0, 4, 44)
+    m.forest(4, 0, 10, 2); m.forest(16, 0, 8, 2)
+    m.forest(4, 40, 20, 4)
+    # serra: a trilha sobe em zigue-zague
+    m.path(14, 0, 2, 8); m.path(6, 6, 10, 2); m.path(6, 6, 2, 12); m.path(6, 16, 14, 2)
+    m.path(18, 16, 2, 12); m.path(10, 26, 10, 2); m.path(10, 26, 2, 12); m.path(10, 36, 10, 2)
+    m.paths_now()
+    m.forest(9, 9, 8, 6); m.forest(4, 20, 12, 4); m.forest(21, 6, 3, 8)
+    m.rect(16, 2, 7, 4, TALL); m.rect(9, 18, 8, 2, TALL); m.rect(13, 28, 10, 4, TALL); m.rect(4, 28, 5, 8, TALL)
+    m.ledge(12, 24, 6); m.ledge(4, 26, 5)
+    cave_mouth(m, 14, 32)        # saída da Gruta do Sumidouro (entrada 17,35)
+    m.set(12, 2, SIGN)
+    return m.finish()
+
+
+MV = 'LAYOUT_MAUVILLE_CITY'
+
+
+@build('LAYOUT_FOLCLORE_CIDADE_TUPA', 'FolcloreCidadeTupa', 'gTileset_General', 'gTileset_Mauville')
+def cidade_tupa():
+    m = Map(34, 30)
+    m.forest(0, 0, 34, 2); m.forest(0, 28, 34, 2); m.forest(0, 0, 2, 30); m.forest(32, 0, 2, 30)
+    m.forest(2, 2, 2, 2); m.forest(30, 2, 2, 2); m.forest(28, 24, 4, 4)
+    m.clear_trees(14, 28, 2, 2)
+    m.path(14, 2, 2, 28); m.path(3, 11, 28, 2); m.path(7, 9, 2, 2); m.path(23, 9, 1, 2)
+    m.path(7, 21, 1, 2); m.path(25, 21, 1, 2); m.path(19, 21, 1, 2)
+    m.paths_now()
+    m.stamp(MV, 5, 1, 6, 5, 4, 4)       # ginásio do Aruã (porta 7,8)
+    m.stamp(MV, 21, 2, 4, 4, 22, 5)     # Centro Pokémon (porta 23,8)
+    m.stamp(MV, 22, 11, 4, 4, 24, 18)   # loja (porta 25,21)
+    m.stamp(MV, 18, 11, 4, 4, 6, 18)    # casa (porta 7,21)
+    m.stamp(MV, 18, 11, 4, 4, 18, 18)   # casa (porta 19,21)
+    m.set(13, 9, SIGN); m.set(11, 8, SIGN)
+    for (x, y) in [(10, 14), (11, 15), (20, 14), (21, 15), (3, 24), (4, 25)]:
+        m.set(x, y, FLOWER)
+    return m.finish()
+
+
+@build('LAYOUT_FOLCLORE_GINASIO_TUPA', 'FolcloreGinasioTupa', 'gTileset_Building', 'gTileset_RustboroGym')
+def ginasio_tupa():
+    m = Map(11, 20, fill=W(0x201))
+    m.stamp(GYMRB, 0, 0, 11, 4, 0, 0)
+    for y in range(4, 20):
+        m.set(0, y, W(0x216))
+
+    def coluna(x, y):
+        m.stamp(GYMRB, 2, 17, 1, 2, x, y)
+    # colunas em xadrez: o caminho serpenteia como um raio
+    for x in (1, 2, 3, 4, 5, 6, 7, 8): coluna(x, 16)
+    for x in (2, 3, 4, 5, 6, 7, 8, 9, 10): coluna(x, 12)
+    for x in (1, 2, 3, 4, 5, 6, 7, 8): coluna(x, 8)
+    for x in (3, 7): coluna(x, 5)
+    m.stamp(GYMRB, 5, 19, 2, 1, 5, 19)
+    return m
+
+
 def run(render_dir=None):
     for name, (lid, prim, sec, fn) in MAPS.items():
         m = fn()
@@ -415,6 +516,9 @@ def run(render_dir=None):
             import struct
             src = 'LittlerootTown_ProfessorBirchsLab' if sec == 'gTileset_Lab' else 'LittlerootTown_BrendansHouse_2F'
             border = list(struct.unpack('<4H', open(os.path.join(ROOT_DIR, 'data/layouts', src, 'border.bin'), 'rb').read()))
+        if sec == 'gTileset_Cave':
+            import struct
+            border = list(struct.unpack('<4H', open(os.path.join(ROOT_DIR, 'data/layouts/GraniteCave_1F/border.bin'), 'rb').read()))
         m.save(name, border)
         register_layout(lid, name, m.w, m.h, prim, sec)
         if render_dir:

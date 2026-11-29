@@ -57,7 +57,7 @@
 #define FLAG_FOLCLORE_IARA_ROTA4    0x23 // Folclore: a Iara ferida já fugiu da Rota 4
 #define FLAG_HIDE_FOLCLORE_CAIPORA    0x24 // Folclore: a Caipora já guiou o jogador na Rota 6
 #define FLAG_FOLCLORE_ACAMPAMENTO_OK    0x25 // Folclore: acampamento do Corpo-Seco desmontado (Rota 6)
-#define FLAG_UNUSED_0x026    0x26 // Unused Flag
+#define FLAG_HIDE_FOLCLORE_CAIO_GRUTA    0x26 // Folclore: o Caio já foi embora da Gruta do Sumidouro
 #define FLAG_UNUSED_0x027    0x27 // Unused Flag
 #define FLAG_UNUSED_0x028    0x28 // Unused Flag
 #define FLAG_UNUSED_0x029    0x29 // Unused Flag

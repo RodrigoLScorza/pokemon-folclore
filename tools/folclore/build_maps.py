@@ -685,6 +685,233 @@ def ginasio_brasa():
     return m
 
 
+# Atos 4 e 5: do Monte Brasa até a Liga --------------------------------------------
+def cave_from_rooms(w, h, rooms, layouts, deny, seed):
+    import autotile
+    mask = [0] * (w * h)
+    for (x, y, rw, rh) in rooms:
+        for yy in range(y, y + rh):
+            for xx in range(x, x + rw):
+                mask[yy * w + xx] = 1
+    m = Map(w, h)
+    m.b = autotile.Learner(layouts).paint(mask, w, h, seed=seed, deny=deny)
+    return m
+
+
+VOLCAO = ['LAYOUT_FIERY_PATH', 'LAYOUT_MAGMA_HIDEOUT_1F']
+
+
+@build('LAYOUT_FOLCLORE_MONTE_BRASA', 'FolcloreMonteBrasa', 'gTileset_General', 'gTileset_Lavaridge')
+def monte_brasa():
+    rooms = [(12, 22, 8, 4), (14, 15, 4, 7), (4, 13, 24, 3), (4, 5, 4, 8), (24, 5, 4, 8), (8, 4, 16, 3), (12, 1, 8, 4)]
+    m = cave_from_rooms(32, 27, rooms, VOLCAO, set(), 5)
+    for x in (15, 16):          # saída do vulcão (como no Caminho de Fogo)
+        m.set(x, 24, 0x3308); m.set(x, 25, 0x3309); m.set(x, 26, 0x060E)
+    return m
+
+
+@build('LAYOUT_FOLCLORE_ROTA_12', 'FolcloreRota12', 'gTileset_General', 'gTileset_Lavaridge')
+def rota_12():
+    m = Map(30, 44)
+    m.forest(0, 0, 4, 44); m.forest(26, 0, 4, 44)
+    m.forest(4, 0, 10, 2); m.forest(16, 0, 10, 2); m.forest(4, 42, 10, 2); m.forest(16, 42, 10, 2)
+    m.path(14, 0, 2, 44); m.path(16, 32, 6, 2)
+    m.paths_now()
+    cave_mouth(m, 19, 27)                 # Monte Brasa (entrada 22,30)
+    m.rect(4, 4, 8, 10, TALL); m.rect(18, 4, 8, 8, TALL); m.rect(4, 20, 8, 8, TALL); m.rect(4, 34, 8, 6, TALL)
+    m.forest(18, 14, 8, 8); m.forest(8, 29, 4, 4)
+    m.ledge(4, 17, 9)
+    m.set(13, 40, SIGN)
+    return m.finish()
+
+
+@build('LAYOUT_FOLCLORE_ROTA_13', 'FolcloreRota13', 'gTileset_General', 'gTileset_Dewford')
+def rota_13():
+    m = Map(30, 40, fill=SAND)
+    praia_arvores(m, 0, 0, 4, 40); praia_arvores(m, 26, 0, 4, 40)
+    praia_arvores(m, 4, 0, 10, 2); praia_arvores(m, 16, 0, 10, 2); praia_arvores(m, 4, 38, 10, 2); praia_arvores(m, 16, 38, 10, 2)
+    # dunas: bosques de coqueiros no meio da areia
+    praia_arvores(m, 8, 6, 4, 4); praia_arvores(m, 18, 10, 6, 4); praia_arvores(m, 6, 18, 6, 4)
+    praia_arvores(m, 16, 22, 4, 6); praia_arvores(m, 6, 30, 4, 4); praia_arvores(m, 20, 32, 4, 4)
+    m.set(13, 36, SIGN)
+    return m
+
+
+@build('LAYOUT_FOLCLORE_ITAPUA', 'FolcloreItapua', 'gTileset_General', 'gTileset_Dewford')
+def itapua():
+    m = Map(30, 26, fill=SAND)
+    praia_arvores(m, 0, 0, 3, 26); praia_arvores(m, 27, 0, 3, 26)
+    praia_arvores(m, 3, 0, 11, 2); praia_arvores(m, 16, 0, 11, 2)
+    praia_arvores(m, 3, 24, 11, 2); praia_arvores(m, 16, 24, 11, 2)
+    m.stamp(DW, 1, 7, 4, 4, 4, 4)         # Centro Pokémon (porta 5,7)
+    m.stamp(DW, 5, 13, 6, 5, 18, 4)       # ginásio do Bento (porta 21,8)
+    m.stamp(DW, 1, 0, 5, 4, 4, 15)        # casa (porta 6,18)
+    m.stamp(DW, 7, 5, 4, 4, 20, 16)       # casa (porta 21,19)
+    praia_arvores(m, 10, 10, 2, 2); praia_arvores(m, 18, 11, 2, 2)
+    m.set(13, 21, SIGN); m.set(17, 8, SIGN)
+    return m
+
+
+@build('LAYOUT_FOLCLORE_ROTA_14', 'FolcloreRota14', 'gTileset_General', 'gTileset_Dewford')
+def rota_14():
+    m = Map(28, 40)
+    m.forest(0, 0, 4, 40); m.forest(24, 0, 4, 40)
+    m.forest(4, 38, 10, 2); m.forest(16, 38, 8, 2); m.forest(4, 0, 20, 2)
+    m.path(14, 8, 2, 32); m.path(6, 20, 8, 2); m.path(6, 10, 2, 12); m.path(6, 8, 10, 2)
+    m.paths_now()
+    cave_mouth(m, 9, 2)                   # Caverna do Mapinguari (entrada 12,5)
+    m.path(12, 6, 2, 2)
+    m.rect(17, 4, 7, 12, TALL); m.rect(8, 23, 6, 8, TALL); m.rect(17, 26, 7, 10, TALL)
+    m.forest(8, 12, 6, 7); m.ledge(16, 18, 8)
+    m.set(13, 36, SIGN)
+    return m.finish()
+
+
+GRANITO = ['LAYOUT_VICTORY_ROAD_1F', 'LAYOUT_GRANITE_CAVE_1F', 'LAYOUT_GRANITE_CAVE_B1F']
+
+
+@build('LAYOUT_FOLCLORE_CAVERNA_MAPINGUARI', 'FolcloreCavernaMapinguari', 'gTileset_General', 'gTileset_Cave')
+def caverna_mapinguari():
+    rooms = [(3, 20, 8, 5), (5, 10, 3, 10), (5, 7, 22, 4), (24, 11, 3, 10), (14, 11, 4, 6), (18, 18, 12, 4), (26, 20, 6, 5)]
+    m = cave_from_rooms(36, 27, rooms, GRANITO, CAVE_DENY, 9)
+    m.set(6, 24, CAVE_EXIT); m.set(29, 24, CAVE_EXIT)
+    return m
+
+
+@build('LAYOUT_FOLCLORE_ROTA_15', 'FolcloreRota15', 'gTileset_General', 'gTileset_Fortree')
+def rota_15():
+    m = Map(28, 40)
+    m.forest(0, 0, 4, 40); m.forest(24, 0, 4, 40)
+    m.forest(4, 0, 10, 2); m.forest(16, 0, 8, 2); m.forest(4, 38, 20, 2)
+    m.path(14, 0, 2, 30); m.path(14, 28, 6, 2); m.path(8, 14, 8, 2)
+    m.paths_now()
+    cave_mouth(m, 15, 31)                 # saída da Caverna do Mapinguari (entrada 18,34)
+    m.path(17, 35, 4, 2); m.path(19, 28, 2, 9)
+    m.rect(4, 4, 8, 8, TALL); m.rect(18, 4, 6, 10, TALL); m.rect(4, 18, 9, 10, TALL); m.rect(4, 31, 8, 6, TALL)
+    m.forest(17, 16, 7, 8); m.ledge(4, 16, 4)
+    m.set(13, 2, SIGN)
+    return m.finish()
+
+
+FT = 'LAYOUT_FORTREE_CITY'
+
+
+@build('LAYOUT_FOLCLORE_CIDADE_JACI', 'FolcloreCidadeJaci', 'gTileset_General', 'gTileset_Fortree')
+def cidade_jaci():
+    m = Map(32, 28)
+    m.forest(0, 0, 32, 2); m.forest(0, 26, 32, 2); m.forest(0, 0, 2, 28); m.forest(30, 0, 2, 28)
+    m.clear_trees(14, 26, 2, 2); m.clear_trees(14, 0, 2, 2)
+    m.path(14, 0, 2, 28); m.path(3, 13, 26, 2); m.path(6, 11, 1, 2); m.path(22, 11, 1, 2)
+    m.paths_now()
+    m.stamp(FT, 4, 3, 4, 4, 5, 8)         # Centro Pokémon (porta 6,11)
+    m.stamp(FT, 19, 7, 6, 5, 19, 7)       # ginásio do Cauã (porta 22,11)
+    m.stamp(FT, 3, 11, 4, 4, 5, 17)       # loja (porta 6,20)
+    m.stamp(FT, 8, 1, 5, 6, 20, 17)       # casa na árvore
+    m.stamp(FT, 8, 1, 5, 6, 4, 2)         # casa na árvore
+    m.forest(24, 2, 6, 5); m.forest(9, 17, 4, 6)
+    m.set(13, 23, SIGN); m.set(18, 12, SIGN)
+    return m.finish()
+
+
+@build('LAYOUT_FOLCLORE_GINASIO_JACI', 'FolcloreGinasioJaci', 'gTileset_Building', 'gTileset_RustboroGym')
+def ginasio_jaci():
+    m = Map(11, 22, fill=W(0x201))
+    m.stamp(GYMRB, 0, 0, 11, 4, 0, 0)
+    for y in range(4, 22):
+        m.set(0, y, W(0x216))
+
+    def coluna(x, y):
+        m.stamp(GYMRB, 2, 17, 1, 2, x, y)
+    # um corredor que serpenteia como a Cobra Grande
+    for x in range(1, 10): coluna(x, 17)
+    for x in range(2, 11): coluna(x, 13)
+    for x in range(1, 10): coluna(x, 9)
+    for x in range(2, 11): coluna(x, 5)
+    m.stamp(GYMRB, 5, 19, 2, 1, 5, 21)
+    return m
+
+
+@build('LAYOUT_FOLCLORE_ROTA_16', 'FolcloreRota16', 'gTileset_General', 'gTileset_Fortree')
+def rota_16():
+    m = Map(28, 44)
+    m.forest(0, 0, 4, 44); m.forest(24, 0, 4, 44)
+    m.forest(4, 0, 10, 2); m.forest(16, 0, 8, 2); m.forest(4, 42, 10, 2); m.forest(16, 42, 8, 2)
+    m.path(14, 0, 2, 44)
+    m.paths_now()
+    # o rio corre ao lado da trilha
+    m.rect(17, 2, 7, 40, 0x1170)
+    m.rect(4, 2, 7, 40, 0x1170)
+    m.rect(11, 6, 3, 8, TALL); m.rect(16, 20, 1, 10, TALL); m.rect(11, 28, 3, 10, TALL)
+    m.set(13, 40, SIGN)
+    return m.finish()
+
+
+@build('LAYOUT_FOLCLORE_SANTUARIO', 'FolcloreSantuario', 'gTileset_General', 'gTileset_Fortree')
+def santuario():
+    m = Map(34, 36)
+    m.forest(0, 0, 34, 2); m.forest(0, 34, 34, 2); m.forest(0, 0, 3, 36); m.forest(31, 0, 3, 36)
+    m.clear_trees(14, 34, 2, 2); m.clear_trees(14, 0, 2, 2)
+    # floresta alagada: lagoas e bosques, com a trilha em zigue-zague até o altar
+    m.path(14, 28, 2, 8); m.path(6, 28, 10, 2); m.path(6, 20, 2, 10); m.path(6, 20, 20, 2); m.path(24, 12, 2, 10)
+    m.path(12, 12, 14, 2); m.path(12, 6, 2, 8); m.path(12, 6, 4, 2); m.path(14, 0, 2, 8)
+    m.paths_now()
+    WATER = 0x1170   # água (elevação 1, como nos lagos do Emerald)
+    for (x, y, w, h) in [(3, 2, 8, 9), (17, 2, 14, 9), (9, 23, 13, 4), (17, 14, 6, 5), (3, 23, 3, 10), (26, 14, 5, 18), (17, 28, 8, 6)]:
+        m.rect(x, y, w, h, WATER)
+    m.forest(8, 14, 3, 5); m.forest(3, 13, 3, 6); m.forest(9, 30, 4, 4)
+    m.rect(14, 15, 3, 4, TALL); m.rect(23, 23, 3, 4, TALL)
+    return m.finish()
+
+
+@build('LAYOUT_FOLCLORE_ROTA_17', 'FolcloreRota17', 'gTileset_General', 'gTileset_EverGrande')
+def rota_17():
+    m = Map(28, 40)
+    m.forest(0, 0, 4, 40); m.forest(24, 0, 4, 40)
+    m.forest(4, 0, 10, 2); m.forest(16, 0, 8, 2); m.forest(4, 38, 10, 2); m.forest(16, 38, 8, 2)
+    m.path(14, 0, 2, 40); m.path(6, 18, 8, 2); m.path(16, 26, 6, 2)
+    m.paths_now()
+    m.rect(4, 3, 9, 13, TALL); m.rect(17, 3, 7, 20, TALL); m.rect(4, 22, 9, 14, TALL); m.rect(17, 29, 7, 8, TALL)
+    m.ledge(17, 24, 7); m.ledge(4, 20, 2)
+    m.set(13, 36, SIGN)
+    return m.finish()
+
+
+EG = 'LAYOUT_EVER_GRANDE_CITY'
+
+
+@build('LAYOUT_FOLCLORE_PLANALTO', 'FolclorePlanalto', 'gTileset_General', 'gTileset_EverGrande')
+def planalto():
+    m = Map(30, 24)
+    m.forest(0, 0, 30, 2); m.forest(0, 22, 30, 2); m.forest(0, 0, 2, 24); m.forest(28, 0, 2, 24)
+    m.clear_trees(14, 22, 2, 2)
+    m.path(14, 9, 2, 15); m.path(5, 15, 20, 2)
+    m.paths_now()
+    m.stamp(EG, 13, 0, 11, 7, 10, 2)      # sede da Liga (porta 15,7)
+    m.stamp(EG, 26, 45, 4, 4, 21, 11)     # Centro Pokémon (porta 22,14)
+    for (x, y) in [(5, 10), (6, 11), (24, 19), (25, 18), (5, 19), (6, 20)]:
+        m.set(x, y, FLOWER)
+    m.set(13, 18, SIGN)
+    return m.finish()
+
+
+@build('LAYOUT_FOLCLORE_LIGA', 'FolcloreLiga', 'gTileset_Building', 'gTileset_RustboroGym')
+def liga():
+    m = Map(11, 40, fill=W(0x201))
+    m.stamp(GYMRB, 0, 0, 11, 4, 0, 0)
+    for y in range(4, 40):
+        m.set(0, y, W(0x216))
+
+    def coluna(x, y):
+        m.stamp(GYMRB, 2, 17, 1, 2, x, y)
+    # cinco salões separados por paredes de colunas; cada membro guarda a passagem
+    for y in (31, 24, 17, 10):
+        for x in range(1, 11):
+            if x != 5:
+                coluna(x, y)
+    m.stamp(GYMRB, 5, 19, 2, 1, 5, 39)
+    return m
+
+
 def run(render_dir=None):
     for name, (lid, prim, sec, fn) in MAPS.items():
         m = fn()

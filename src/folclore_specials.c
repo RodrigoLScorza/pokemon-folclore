@@ -88,6 +88,9 @@ static bool32 IsCaioTrainer(u16 trainerId)
     case TRAINER_MAY_ROUTE_103_TORCHIC:
     case TRAINER_MAY_ROUTE_103_MUDKIP:
     case TRAINER_MAY_ROUTE_110_TREECKO:
+    case TRAINER_MAY_ROUTE_119_TREECKO:
+    case TRAINER_MAY_LILYCOVE_TREECKO:
+    case TRAINER_BRENDAN_LILYCOVE_TREECKO:
         return TRUE;
     default:
         return FALSE;

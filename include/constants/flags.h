@@ -62,12 +62,12 @@
 #define FLAG_HIDE_FOLCLORE_VAZ_USINA    0x28 // Folclore: Doutor Vaz escondido na usina
 #define FLAG_HIDE_FOLCLORE_MULA    0x29 // Folclore: Mula sem cabeça (só de noite na Rota 10)
 #define FLAG_HIDE_FOLCLORE_PASSADO    0x2A // Folclore: pessoas da visão do passado (Celebi)
-#define FLAG_UNUSED_0x02B    0x2B // Unused Flag
-#define FLAG_UNUSED_0x02C    0x2C // Unused Flag
-#define FLAG_UNUSED_0x02D    0x2D // Unused Flag
-#define FLAG_UNUSED_0x02E    0x2E // Unused Flag
-#define FLAG_UNUSED_0x02F    0x2F // Unused Flag
-#define FLAG_UNUSED_0x030    0x30 // Unused Flag
+#define FLAG_FOLCLORE_BOITATA_OK    0x2B // Folclore
+#define FLAG_HIDE_FOLCLORE_CAIO_R12    0x2C // Folclore
+#define FLAG_FOLCLORE_MAPINGUARI_OK    0x2D // Folclore
+#define FLAG_HIDE_FOLCLORE_CAIO_JACI    0x2E // Folclore
+#define FLAG_FOLCLORE_SANTUARIO_OK    0x2F // Folclore
+#define FLAG_HIDE_FOLCLORE_CAIO_R17    0x30 // Folclore
 #define FLAG_UNUSED_0x031    0x31 // Unused Flag
 #define FLAG_UNUSED_0x032    0x32 // Unused Flag
 #define FLAG_UNUSED_0x033    0x33 // Unused Flag

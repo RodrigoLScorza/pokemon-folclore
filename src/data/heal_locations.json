@@ -407,6 +407,30 @@
       "y": 9,
       "respawn_map": "MAP_FOLCLORE_BRASA_ALTA_POKEMON_CENTER_1F",
       "respawn_npc": "LOCALID_FOLCLORE_BRASA_NURSE"
+    },
+    {
+      "id": "HEAL_LOCATION_FOLCLORE_ITAPUA",
+      "map": "MAP_FOLCLORE_ITAPUA",
+      "x": 5,
+      "y": 8,
+      "respawn_map": "MAP_FOLCLORE_ITAPUA_POKEMON_CENTER_1F",
+      "respawn_npc": "LOCALID_FOLCLORE_ITAPUA_NURSE"
+    },
+    {
+      "id": "HEAL_LOCATION_FOLCLORE_JACI",
+      "map": "MAP_FOLCLORE_CIDADE_JACI",
+      "x": 6,
+      "y": 12,
+      "respawn_map": "MAP_FOLCLORE_CIDADE_JACI_POKEMON_CENTER_1F",
+      "respawn_npc": "LOCALID_FOLCLORE_JACI_NURSE"
+    },
+    {
+      "id": "HEAL_LOCATION_FOLCLORE_PLANALTO",
+      "map": "MAP_FOLCLORE_PLANALTO",
+      "x": 22,
+      "y": 15,
+      "respawn_map": "MAP_FOLCLORE_PLANALTO_POKEMON_CENTER_1F",
+      "respawn_npc": "LOCALID_FOLCLORE_PLANALTO_NURSE"
     }
   ]
 }

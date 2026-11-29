@@ -18,6 +18,11 @@
       "map": "MAP_FOLCLORE_ROTA_11",
       "offset": 0,
       "direction": "down"
+    },
+    {
+      "map": "MAP_FOLCLORE_ROTA_12",
+      "offset": 0,
+      "direction": "up"
     }
   ],
   "object_events": [
@@ -71,7 +76,7 @@
       "trainer_type": "TRAINER_TYPE_NONE",
       "trainer_sight_or_berry_tree_id": "0",
       "script": "FolcloreBrasaAlta_EventScript_Bombeiro",
-      "flag": "0"
+      "flag": "FLAG_BADGE06_GET"
     },
     {
       "graphics_id": "OBJ_EVENT_GFX_POLICEMAN",
@@ -84,7 +89,7 @@
       "trainer_type": "TRAINER_TYPE_NONE",
       "trainer_sight_or_berry_tree_id": "0",
       "script": "FolcloreBrasaAlta_EventScript_Bombeiro",
-      "flag": "0"
+      "flag": "FLAG_BADGE06_GET"
     }
   ],
   "warp_events": [

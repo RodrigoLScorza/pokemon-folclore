@@ -95,6 +95,25 @@ BRASA = 'MAP_FOLCLORE_BRASA_ALTA'
 BRASAPC = 'MAP_FOLCLORE_BRASA_ALTA_POKEMON_CENTER_1F'
 BRASAMART = 'MAP_FOLCLORE_BRASA_ALTA_MART'
 GYM6 = 'MAP_FOLCLORE_BRASA_ALTA_GYM'
+R12 = 'MAP_FOLCLORE_ROTA_12'
+BRASAMONTE = 'MAP_FOLCLORE_MONTE_BRASA'
+R13 = 'MAP_FOLCLORE_ROTA_13'
+ITA = 'MAP_FOLCLORE_ITAPUA'
+ITAPC = 'MAP_FOLCLORE_ITAPUA_POKEMON_CENTER_1F'
+GYM7 = 'MAP_FOLCLORE_ITAPUA_GYM'
+R14 = 'MAP_FOLCLORE_ROTA_14'
+CAVMAP = 'MAP_FOLCLORE_CAVERNA_MAPINGUARI'
+R15 = 'MAP_FOLCLORE_ROTA_15'
+JACI = 'MAP_FOLCLORE_CIDADE_JACI'
+JACIPC = 'MAP_FOLCLORE_CIDADE_JACI_POKEMON_CENTER_1F'
+JACIMART = 'MAP_FOLCLORE_CIDADE_JACI_MART'
+GYM8 = 'MAP_FOLCLORE_CIDADE_JACI_GYM'
+R16 = 'MAP_FOLCLORE_ROTA_16'
+SANT = 'MAP_FOLCLORE_SANTUARIO'
+R17 = 'MAP_FOLCLORE_ROTA_17'
+PLAN = 'MAP_FOLCLORE_PLANALTO'
+PLANPC = 'MAP_FOLCLORE_PLANALTO_POKEMON_CENTER_1F'
+LIGA = 'MAP_FOLCLORE_LIGA'
 
 # Casa do protagonista ---------------------------------------------------------
 add(mapjson('FolcloreCasa2F', C2, 'LAYOUT_FOLCLORE_CASA_2F', 'MUS_LITTLEROOT', 'MAPSEC_LITTLEROOT_TOWN', 'MAP_TYPE_INDOOR',
@@ -432,12 +451,12 @@ add(mapjson('FolcloreBrasaAlta', BRASA, 'LAYOUT_FOLCLORE_BRASA_ALTA', 'MUS_OLDAL
             [obj('OBJ_EVENT_GFX_OLD_MAN', 10, 13, 'FolcloreBrasaAlta_EventScript_Contador', move='MOVEMENT_TYPE_FACE_DOWN'),
              obj('OBJ_EVENT_GFX_WOMAN_2', 9, 18, 'FolcloreBrasaAlta_EventScript_Banhista', move='MOVEMENT_TYPE_FACE_LEFT'),
              obj('OBJ_EVENT_GFX_FAT_MAN', 18, 12, 'FolcloreBrasaAlta_EventScript_Vendedor', move='MOVEMENT_TYPE_WANDER_AROUND', rx=2, ry=1),
-             obj('OBJ_EVENT_GFX_POLICEMAN', 14, 2, 'FolcloreBrasaAlta_EventScript_Bombeiro', move='MOVEMENT_TYPE_FACE_DOWN'),
-             obj('OBJ_EVENT_GFX_POLICEMAN', 15, 2, 'FolcloreBrasaAlta_EventScript_Bombeiro', move='MOVEMENT_TYPE_FACE_DOWN')],
+             obj('OBJ_EVENT_GFX_POLICEMAN', 14, 2, 'FolcloreBrasaAlta_EventScript_Bombeiro', move='MOVEMENT_TYPE_FACE_DOWN', flag='FLAG_BADGE06_GET'),
+             obj('OBJ_EVENT_GFX_POLICEMAN', 15, 2, 'FolcloreBrasaAlta_EventScript_Bombeiro', move='MOVEMENT_TYPE_FACE_DOWN', flag='FLAG_BADGE06_GET')],
             [warp(6, 8, GYM6, 0), warp(21, 8, BRASAPC, 0), warp(26, 8, BRASAMART, 0)],
             [sign(13, 12, 'FolcloreBrasaAlta_EventScript_Placa'), sign(9, 8, 'FolcloreBrasaAlta_EventScript_PlacaGinasio'),
              sign(20, 20, 'FolcloreCidadeTupa_EventScript_PortaFechada'), sign(25, 20, 'FolcloreCidadeTupa_EventScript_PortaFechada')],
-            conns=[conn(R11, 'down', 0)]))
+            conns=[conn(R11, 'down', 0), conn(R12, 'up', 0)]))
 
 add(mapjson('FolcloreBrasaAlta_PokemonCenter_1F', BRASAPC, 'LAYOUT_POKEMON_CENTER_1F', 'MUS_POKE_CENTER', 'MAPSEC_LAVARIDGE_TOWN', 'MAP_TYPE_INDOOR',
             [obj('OBJ_EVENT_GFX_NURSE', 7, 2, 'FolcloreBrasaAlta_PokemonCenter_1F_EventScript_Nurse', local_id='LOCALID_FOLCLORE_BRASA_NURSE')],
@@ -454,6 +473,154 @@ add(mapjson('FolcloreBrasaAlta_Gym', GYM6, 'LAYOUT_FOLCLORE_GINASIO_BRASA', 'MUS
              trainer('OBJ_EVENT_GFX_CAMPER', 7, 9, 'FolcloreBrasaAlta_Gym_EventScript_Malabarista', 'MOVEMENT_TYPE_FACE_LEFT', 6),
              obj('OBJ_EVENT_GFX_MAN_2', 7, 18, 'FolcloreBrasaAlta_Gym_EventScript_Guia', move='MOVEMENT_TYPE_FACE_DOWN')],
             [warp(5, 19, BRASA, 0), warp(6, 19, BRASA, 0)], running=False))
+
+# Atos 4 e 5: do Monte Brasa até a Liga -------------------------------------------
+def pc(mapname, mapid, city, nurse):
+    add(mapjson(mapname, mapid, 'LAYOUT_POKEMON_CENTER_1F', 'MUS_POKE_CENTER', 'MAPSEC_EVER_GRANDE_CITY', 'MAP_TYPE_INDOOR',
+                [obj('OBJ_EVENT_GFX_NURSE', 7, 2, mapname + '_EventScript_Nurse', local_id=nurse)],
+                [warp(7, 8, city, 1, 3), warp(6, 8, city, 1, 3)], running=False))
+
+
+def gymmap(mapname, mapid, layout, city, leader_gfx, trainers):
+    objs = [obj(leader_gfx, 5, 2, mapname + '_EventScript_Lider')]
+    for (gfx, x, y, name, mv, sight) in trainers:
+        objs.append(trainer(gfx, x, y, mapname + '_EventScript_' + name, mv, sight))
+    objs.append(obj('OBJ_EVENT_GFX_MAN_2', 7, 20 if 'JACI' in layout else 18, mapname + '_EventScript_Guia', move='MOVEMENT_TYPE_FACE_DOWN'))
+    add(mapjson(mapname, mapid, layout, 'MUS_GYM', 'MAPSEC_EVER_GRANDE_CITY', 'MAP_TYPE_INDOOR', objs,
+                [warp(5, 19 if 'JACI' not in layout else 21, city, 0), warp(6, 19 if 'JACI' not in layout else 21, city, 0)], running=False))
+
+
+add(mapjson('FolcloreRota12', R12, 'LAYOUT_FOLCLORE_ROTA_12', 'MUS_ROUTE113', 'MAPSEC_ROUTE_111', 'MAP_TYPE_ROUTE',
+            [trainer('OBJ_EVENT_GFX_PICNICKER', 8, 24, 'FolcloreRota12_EventScript_Vaqueira', 'MOVEMENT_TYPE_FACE_RIGHT', 4),
+             trainer('OBJ_EVENT_GFX_HIKER', 20, 6, 'FolcloreRota12_EventScript_Sertanejo', 'MOVEMENT_TYPE_FACE_LEFT', 4),
+             obj('OBJ_EVENT_GFX_AQUA_MEMBER_M', 14, 16, 'FolcloreRota12_EventScript_Bloqueio', move='MOVEMENT_TYPE_FACE_DOWN', flag='FLAG_FOLCLORE_BOITATA_OK'),
+             obj('OBJ_EVENT_GFX_AQUA_MEMBER_F', 15, 16, 'FolcloreRota12_EventScript_Bloqueio', move='MOVEMENT_TYPE_FACE_DOWN', flag='FLAG_FOLCLORE_BOITATA_OK'),
+             obj('OBJ_EVENT_GFX_WALLY', 14, 7, 'FolcloreRota12_EventScript_CaioFala', move='MOVEMENT_TYPE_FACE_DOWN',
+                 flag='FLAG_HIDE_FOLCLORE_CAIO_R12', local_id='LOCALID_FOLCLORE_CAIO_R12')],
+            [warp(22, 30, BRASAMONTE, 0)], [sign(13, 40, 'FolcloreRota12_EventScript_Placa')],
+            coords=[coord(x, 10, 'VAR_FOLCLORE_CAIO', 2, 'FolcloreRota12_EventScript_Caio') for x in (14, 15)],
+            conns=[conn(BRASA, 'down', 0), conn(R13, 'up', 0)], weather='WEATHER_DROUGHT'))
+
+add(mapjson('FolcloreMonteBrasa', BRASAMONTE, 'LAYOUT_FOLCLORE_MONTE_BRASA', 'MUS_AQUA_MAGMA_HIDEOUT', 'MAPSEC_MT_CHIMNEY', 'MAP_TYPE_UNDERGROUND',
+            [trainer('OBJ_EVENT_GFX_AQUA_MEMBER_M', 5, 8, 'FolcloreMonteBrasa_EventScript_Recruta1', 'MOVEMENT_TYPE_FACE_DOWN', 4),
+             trainer('OBJ_EVENT_GFX_AQUA_MEMBER_F', 25, 8, 'FolcloreMonteBrasa_EventScript_Recruta2', 'MOVEMENT_TYPE_FACE_DOWN', 4),
+             trainer('OBJ_EVENT_GFX_AQUA_MEMBER_M', 16, 14, 'FolcloreMonteBrasa_EventScript_Recruta3', 'MOVEMENT_TYPE_FACE_LEFT', 4),
+             dict(trainer('OBJ_EVENT_GFX_AQUA_MEMBER_M', 15, 5, 'FolcloreMonteBrasa_EventScript_Roque', 'MOVEMENT_TYPE_FACE_DOWN', 2),
+                  flag='FLAG_FOLCLORE_BOITATA_OK', local_id='LOCALID_FOLCLORE_ROQUE'),
+             obj('OBJ_EVENT_GFX_SPECIES(MOLTRES)', 15, 2, 'FolcloreMonteBrasa_EventScript_Boitata', move='MOVEMENT_TYPE_FACE_DOWN',
+                 flag='FLAG_FOLCLORE_BOITATA_OK', local_id='LOCALID_FOLCLORE_BOITATA')],
+            [warp(15, 25, R12, 0), warp(16, 25, R12, 0)], [], running=True, escaping=True))
+
+add(mapjson('FolcloreRota13', R13, 'LAYOUT_FOLCLORE_ROTA_13', 'MUS_ROUTE113', 'MAPSEC_ROUTE_111', 'MAP_TYPE_ROUTE',
+            [trainer('OBJ_EVENT_GFX_SWIMMER_M', 14, 26, 'FolcloreRota13_EventScript_Surfista', 'MOVEMENT_TYPE_FACE_RIGHT', 4),
+             trainer('OBJ_EVENT_GFX_PICNICKER', 22, 16, 'FolcloreRota13_EventScript_Pescadora', 'MOVEMENT_TYPE_FACE_LEFT', 4),
+             trainer('OBJ_EVENT_GFX_HIKER', 10, 12, 'FolcloreRota13_EventScript_Andarilho', 'MOVEMENT_TYPE_FACE_DOWN', 4)],
+            [], [sign(13, 36, 'FolcloreRota13_EventScript_Placa')],
+            conns=[conn(R12, 'down', 0), conn(ITA, 'up', 0)], weather='WEATHER_SANDSTORM'))
+
+add(mapjson('FolcloreItapua', ITA, 'LAYOUT_FOLCLORE_ITAPUA', 'MUS_DEWFORD', 'MAPSEC_MOSSDEEP_CITY', 'MAP_TYPE_TOWN',
+            [obj('OBJ_EVENT_GFX_OLD_MAN', 12, 12, 'FolcloreItapua_EventScript_Contador', move='MOVEMENT_TYPE_FACE_DOWN'),
+             obj('OBJ_EVENT_GFX_WOMAN_2', 22, 12, 'FolcloreItapua_EventScript_Moca', move='MOVEMENT_TYPE_WANDER_AROUND', rx=1, ry=1),
+             obj('OBJ_EVENT_GFX_POLICEMAN', 14, 2, 'FolcloreItapua_EventScript_Guarda', move='MOVEMENT_TYPE_FACE_DOWN', flag='FLAG_BADGE07_GET'),
+             obj('OBJ_EVENT_GFX_POLICEMAN', 15, 2, 'FolcloreItapua_EventScript_Guarda', move='MOVEMENT_TYPE_FACE_DOWN', flag='FLAG_BADGE07_GET')],
+            [warp(5, 7, ITAPC, 0), warp(21, 8, GYM7, 0)],
+            [sign(13, 21, 'FolcloreItapua_EventScript_Placa'), sign(17, 8, 'FolcloreItapua_EventScript_PlacaGinasio'),
+             sign(6, 18, 'FolcloreItapua_EventScript_PortaFechada'), sign(21, 19, 'FolcloreItapua_EventScript_PortaFechada')],
+            conns=[conn(R13, 'down', 0), conn(R14, 'up', 0)]))
+pc('FolcloreItapua_PokemonCenter_1F', ITAPC, ITA, 'LOCALID_FOLCLORE_ITAPUA_NURSE')
+gymmap('FolcloreItapua_Gym', GYM7, 'LAYOUT_FOLCLORE_GINASIO_CANDEIA', ITA, 'OBJ_EVENT_GFX_HIKER',
+       [('OBJ_EVENT_GFX_HIKER', 1, 18, 'Mineiro', 'MOVEMENT_TYPE_FACE_RIGHT', 4),
+        ('OBJ_EVENT_GFX_PICNICKER', 9, 11, 'Escultora', 'MOVEMENT_TYPE_FACE_LEFT', 4),
+        ('OBJ_EVENT_GFX_BLACK_BELT', 1, 7, 'Pedreiro', 'MOVEMENT_TYPE_FACE_RIGHT', 5)])
+
+add(mapjson('FolcloreRota14', R14, 'LAYOUT_FOLCLORE_ROTA_14', 'MUS_ROUTE110', 'MAPSEC_ROUTE_112', 'MAP_TYPE_ROUTE',
+            [trainer('OBJ_EVENT_GFX_HIKER', 18, 20, 'FolcloreRota14_EventScript_Alpinista', 'MOVEMENT_TYPE_FACE_LEFT', 4),
+             trainer('OBJ_EVENT_GFX_BLACK_BELT', 6, 16, 'FolcloreRota14_EventScript_Carateca', 'MOVEMENT_TYPE_FACE_DOWN', 4)],
+            [warp(12, 5, CAVMAP, 0)], [sign(13, 36, 'FolcloreRota14_EventScript_Placa')],
+            conns=[conn(ITA, 'down', 0)]))
+
+add(mapjson('FolcloreCavernaMapinguari', CAVMAP, 'LAYOUT_FOLCLORE_CAVERNA_MAPINGUARI', 'MUS_VICTORY_ROAD', 'MAPSEC_VICTORY_ROAD', 'MAP_TYPE_UNDERGROUND',
+            [trainer('OBJ_EVENT_GFX_HIKER', 6, 12, 'FolcloreCavernaMapinguari_EventScript_Trilheiro', 'MOVEMENT_TYPE_FACE_DOWN', 4),
+             trainer('OBJ_EVENT_GFX_PICNICKER', 25, 13, 'FolcloreCavernaMapinguari_EventScript_Espeleologa', 'MOVEMENT_TYPE_FACE_DOWN', 4),
+             obj('OBJ_EVENT_GFX_SPECIES(URSALUNA)', 24, 19, 'FolcloreCavernaMapinguari_EventScript_Mapinguari', move='MOVEMENT_TYPE_FACE_LEFT',
+                 flag='FLAG_FOLCLORE_MAPINGUARI_OK', local_id='LOCALID_FOLCLORE_MAPINGUARI')],
+            [warp(6, 24, R14, 0), warp(29, 24, R15, 0)], [],
+            coords=[coord(22, y, 'VAR_TEMP_1', 0, 'FolcloreCavernaMapinguari_EventScript_Bloqueio') for y in (18, 19, 20, 21)],
+            running=True, escaping=True))
+
+add(mapjson('FolcloreRota15', R15, 'LAYOUT_FOLCLORE_ROTA_15', 'MUS_ROUTE119', 'MAPSEC_ROUTE_119', 'MAP_TYPE_ROUTE',
+            [trainer('OBJ_EVENT_GFX_PICNICKER', 8, 22, 'FolcloreRota15_EventScript_Ranger', 'MOVEMENT_TYPE_FACE_RIGHT', 4),
+             trainer('OBJ_EVENT_GFX_FISHERMAN', 18, 8, 'FolcloreRota15_EventScript_Pescador', 'MOVEMENT_TYPE_FACE_LEFT', 4)],
+            [warp(18, 34, CAVMAP, 1)], [sign(13, 2, 'FolcloreRota15_EventScript_Placa')],
+            conns=[conn(JACI, 'up', 0)]))
+
+add(mapjson('FolcloreCidadeJaci', JACI, 'LAYOUT_FOLCLORE_CIDADE_JACI', 'MUS_FORTREE', 'MAPSEC_FORTREE_CITY', 'MAP_TYPE_CITY',
+            [obj('OBJ_EVENT_GFX_OLD_WOMAN', 12, 16, 'FolcloreCidadeJaci_EventScript_Contadora', move='MOVEMENT_TYPE_FACE_DOWN'),
+             obj('OBJ_EVENT_GFX_LITTLE_BOY', 18, 16, 'FolcloreCidadeJaci_EventScript_Menino', move='MOVEMENT_TYPE_WANDER_AROUND', rx=2, ry=1),
+             obj('OBJ_EVENT_GFX_POLICEMAN', 14, 2, 'FolcloreCidadeJaci_EventScript_Guarda', move='MOVEMENT_TYPE_FACE_DOWN', flag='FLAG_BADGE08_GET'),
+             obj('OBJ_EVENT_GFX_POLICEMAN', 15, 2, 'FolcloreCidadeJaci_EventScript_Guarda', move='MOVEMENT_TYPE_FACE_DOWN', flag='FLAG_BADGE08_GET'),
+             obj('OBJ_EVENT_GFX_WALLY', 15, 5, 'FolcloreCidadeJaci_EventScript_CaioFala', move='MOVEMENT_TYPE_FACE_DOWN',
+                 flag='FLAG_HIDE_FOLCLORE_CAIO_JACI', local_id='LOCALID_FOLCLORE_CAIO_JACI')],
+            [warp(6, 11, JACIPC, 0), warp(22, 11, GYM8, 0), warp(6, 20, JACIMART, 0)],
+            [sign(13, 23, 'FolcloreCidadeJaci_EventScript_Placa'), sign(18, 12, 'FolcloreCidadeJaci_EventScript_PlacaGinasio')],
+            coords=[coord(x, 8, 'VAR_FOLCLORE_CAIO', 3, 'FolcloreCidadeJaci_EventScript_Caio') for x in (14, 15)],
+            conns=[conn(R15, 'down', 0), conn(R16, 'up', 0)]))
+pc('FolcloreCidadeJaci_PokemonCenter_1F', JACIPC, JACI, 'LOCALID_FOLCLORE_JACI_NURSE')
+add(mapjson('FolcloreCidadeJaci_Mart', JACIMART, 'LAYOUT_MART', 'MUS_POKE_MART', 'MAPSEC_FORTREE_CITY', 'MAP_TYPE_INDOOR',
+            [obj('OBJ_EVENT_GFX_MART_EMPLOYEE', 1, 3, 'FolcloreCidadeJaci_Mart_EventScript_Clerk', move='MOVEMENT_TYPE_FACE_RIGHT')],
+            [warp(3, 7, JACI, 2), warp(4, 7, JACI, 2)], running=False))
+gymmap('FolcloreCidadeJaci_Gym', GYM8, 'LAYOUT_FOLCLORE_GINASIO_JACI', JACI, 'OBJ_EVENT_GFX_MAN_3',
+       [('OBJ_EVENT_GFX_BLACK_BELT', 10, 19, 'Domadora', 'MOVEMENT_TYPE_FACE_LEFT', 5),
+        ('OBJ_EVENT_GFX_HIKER', 1, 15, 'Cacador', 'MOVEMENT_TYPE_FACE_RIGHT', 6),
+        ('OBJ_EVENT_GFX_BLACK_BELT', 10, 7, 'Lanceiro', 'MOVEMENT_TYPE_FACE_LEFT', 6)])
+
+add(mapjson('FolcloreRota16', R16, 'LAYOUT_FOLCLORE_ROTA_16', 'MUS_ROUTE119', 'MAPSEC_ROUTE_119', 'MAP_TYPE_ROUTE',
+            [trainer('OBJ_EVENT_GFX_AQUA_MEMBER_M', 14, 32, 'FolcloreRota16_EventScript_Recruta1', 'MOVEMENT_TYPE_FACE_DOWN', 5),
+             trainer('OBJ_EVENT_GFX_AQUA_MEMBER_F', 15, 20, 'FolcloreRota16_EventScript_Recruta2', 'MOVEMENT_TYPE_FACE_DOWN', 5),
+             trainer('OBJ_EVENT_GFX_AQUA_MEMBER_M', 14, 8, 'FolcloreRota16_EventScript_Recruta3', 'MOVEMENT_TYPE_FACE_DOWN', 5)],
+            [], [sign(13, 40, 'FolcloreRota16_EventScript_Placa')],
+            conns=[conn(JACI, 'down', 0), conn(SANT, 'up', 0)], weather='WEATHER_RAIN'))
+
+add(mapjson('FolcloreSantuario', SANT, 'LAYOUT_FOLCLORE_SANTUARIO', 'MUS_AQUA_MAGMA_HIDEOUT', 'MAPSEC_ROUTE_120', 'MAP_TYPE_ROUTE',
+            [trainer('OBJ_EVENT_GFX_AQUA_MEMBER_M', 7, 24, 'FolcloreSantuario_EventScript_Recruta1', 'MOVEMENT_TYPE_FACE_DOWN', 4),
+             trainer('OBJ_EVENT_GFX_AQUA_MEMBER_F', 24, 16, 'FolcloreSantuario_EventScript_Recruta2', 'MOVEMENT_TYPE_FACE_DOWN', 4),
+             obj('OBJ_EVENT_GFX_ARCHIE', 12, 9, 'FolcloreSantuario_EventScript_Vaz', move='MOVEMENT_TYPE_FACE_DOWN',
+                 flag='FLAG_FOLCLORE_SANTUARIO_OK', local_id='LOCALID_FOLCLORE_VAZ'),
+             obj('OBJ_EVENT_GFX_AQUA_MEMBER_F', 13, 9, 'FolcloreSantuario_EventScript_Vaz', move='MOVEMENT_TYPE_FACE_DOWN',
+                 flag='FLAG_FOLCLORE_SANTUARIO_OK', local_id='LOCALID_FOLCLORE_VANIA'),
+             obj('OBJ_EVENT_GFX_SPECIES(SUICUNE)', 13, 6, 'FolcloreSantuario_EventScript_Vaz', move='MOVEMENT_TYPE_FACE_DOWN',
+                 flag='FLAG_FOLCLORE_SANTUARIO_OK', local_id='LOCALID_FOLCLORE_IARA'),
+             obj('OBJ_EVENT_GFX_SPECIES(CELEBI)', 12, 7, 'FolcloreRota10_EventScript_Nada', move='MOVEMENT_TYPE_FACE_DOWN',
+                 flag='FLAG_HIDE_FOLCLORE_PASSADO', local_id='LOCALID_FOLCLORE_CELEBI_SANT'),
+             obj('OBJ_EVENT_GFX_AQUA_MEMBER_M', 14, 2, 'FolcloreSantuario_EventScript_Bloqueio', move='MOVEMENT_TYPE_FACE_DOWN', flag='FLAG_FOLCLORE_SANTUARIO_OK'),
+             obj('OBJ_EVENT_GFX_AQUA_MEMBER_M', 15, 2, 'FolcloreSantuario_EventScript_Bloqueio', move='MOVEMENT_TYPE_FACE_DOWN', flag='FLAG_FOLCLORE_SANTUARIO_OK')],
+            [], [], conns=[conn(R16, 'down', 0), conn(R17, 'up', 0)], weather='WEATHER_FOG_HORIZONTAL'))
+
+add(mapjson('FolcloreRota17', R17, 'LAYOUT_FOLCLORE_ROTA_17', 'MUS_VICTORY_ROAD', 'MAPSEC_ROUTE_128', 'MAP_TYPE_ROUTE',
+            [trainer('OBJ_EVENT_GFX_COOLTRAINER_M', 8, 18, 'FolcloreRota17_EventScript_Veterano', 'MOVEMENT_TYPE_FACE_RIGHT', 4),
+             trainer('OBJ_EVENT_GFX_COOLTRAINER_F', 18, 26, 'FolcloreRota17_EventScript_Veterana', 'MOVEMENT_TYPE_FACE_LEFT', 4),
+             trainer('OBJ_EVENT_GFX_COOLTRAINER_M', 15, 30, 'FolcloreRota17_EventScript_Mestre', 'MOVEMENT_TYPE_FACE_DOWN', 3),
+             obj('OBJ_EVENT_GFX_WALLY', 14, 3, 'FolcloreRota17_EventScript_CaioFala', move='MOVEMENT_TYPE_FACE_DOWN',
+                 flag='FLAG_HIDE_FOLCLORE_CAIO_R17', local_id='LOCALID_FOLCLORE_CAIO_R17')],
+            [], [sign(13, 36, 'FolcloreRota17_EventScript_Placa')],
+            coords=[coord(x, 6, 'VAR_FOLCLORE_CAIO', 4, 'FolcloreRota17_EventScript_Caio') for x in (14, 15)],
+            conns=[conn(SANT, 'down', 0), conn(PLAN, 'up', 0)]))
+
+add(mapjson('FolclorePlanalto', PLAN, 'LAYOUT_FOLCLORE_PLANALTO', 'MUS_EVER_GRANDE', 'MAPSEC_EVER_GRANDE_CITY', 'MAP_TYPE_CITY',
+            [obj('OBJ_EVENT_GFX_POLICEMAN', 13, 9, 'FolclorePlanalto_EventScript_Guarda', move='MOVEMENT_TYPE_FACE_DOWN')],
+            [warp(15, 7, LIGA, 0), warp(22, 14, PLANPC, 0)],
+            [sign(13, 18, 'FolclorePlanalto_EventScript_Placa')],
+            conns=[conn(R17, 'down', 0)]))
+pc('FolclorePlanalto_PokemonCenter_1F', PLANPC, PLAN, 'LOCALID_FOLCLORE_PLANALTO_NURSE')
+
+add(mapjson('FolcloreLiga', LIGA, 'LAYOUT_FOLCLORE_LIGA', 'MUS_VICTORY_ROAD', 'MAPSEC_EVER_GRANDE_CITY', 'MAP_TYPE_INDOOR',
+            [obj('OBJ_EVENT_GFX_NURSE', 2, 37, 'FolcloreLiga_EventScript_Enfermeira', move='MOVEMENT_TYPE_FACE_RIGHT'),
+             obj('OBJ_EVENT_GFX_SIDNEY', 5, 32, 'FolcloreLiga_EventScript_Saci', move='MOVEMENT_TYPE_FACE_DOWN', flag='FLAG_DEFEATED_ELITE_4_SIDNEY', local_id='LOCALID_FOLCLORE_ELITE_1'),
+             obj('OBJ_EVENT_GFX_PHOEBE', 5, 25, 'FolcloreLiga_EventScript_Cuca', move='MOVEMENT_TYPE_FACE_DOWN', flag='FLAG_DEFEATED_ELITE_4_PHOEBE', local_id='LOCALID_FOLCLORE_ELITE_2'),
+             obj('OBJ_EVENT_GFX_GLACIA', 5, 18, 'FolcloreLiga_EventScript_Boto', move='MOVEMENT_TYPE_FACE_DOWN', flag='FLAG_DEFEATED_ELITE_4_GLACIA', local_id='LOCALID_FOLCLORE_ELITE_3'),
+             obj('OBJ_EVENT_GFX_DRAKE', 5, 11, 'FolcloreLiga_EventScript_Negrinho', move='MOVEMENT_TYPE_FACE_DOWN', flag='FLAG_DEFEATED_ELITE_4_DRAKE', local_id='LOCALID_FOLCLORE_ELITE_4'),
+             obj('OBJ_EVENT_GFX_LASS', 5, 2, 'FolcloreLiga_EventScript_Campea', move='MOVEMENT_TYPE_FACE_DOWN')],
+            [warp(5, 39, PLAN, 0), warp(6, 39, PLAN, 0)], [], running=False))
 
 
 def main():

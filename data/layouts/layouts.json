@@ -9631,6 +9631,160 @@
       "border_filepath": "data/layouts/FolcloreGinasioBrasa/border.bin",
       "blockdata_filepath": "data/layouts/FolcloreGinasioBrasa/map.bin",
       "layout_version": "emerald"
+    },
+    {
+      "id": "LAYOUT_FOLCLORE_MONTE_BRASA",
+      "name": "FolcloreMonteBrasa_Layout",
+      "width": 32,
+      "height": 27,
+      "primary_tileset": "gTileset_General",
+      "secondary_tileset": "gTileset_Lavaridge",
+      "border_filepath": "data/layouts/FolcloreMonteBrasa/border.bin",
+      "blockdata_filepath": "data/layouts/FolcloreMonteBrasa/map.bin",
+      "layout_version": "emerald"
+    },
+    {
+      "id": "LAYOUT_FOLCLORE_ROTA_12",
+      "name": "FolcloreRota12_Layout",
+      "width": 30,
+      "height": 44,
+      "primary_tileset": "gTileset_General",
+      "secondary_tileset": "gTileset_Lavaridge",
+      "border_filepath": "data/layouts/FolcloreRota12/border.bin",
+      "blockdata_filepath": "data/layouts/FolcloreRota12/map.bin",
+      "layout_version": "emerald"
+    },
+    {
+      "id": "LAYOUT_FOLCLORE_ROTA_13",
+      "name": "FolcloreRota13_Layout",
+      "width": 30,
+      "height": 40,
+      "primary_tileset": "gTileset_General",
+      "secondary_tileset": "gTileset_Dewford",
+      "border_filepath": "data/layouts/FolcloreRota13/border.bin",
+      "blockdata_filepath": "data/layouts/FolcloreRota13/map.bin",
+      "layout_version": "emerald"
+    },
+    {
+      "id": "LAYOUT_FOLCLORE_ITAPUA",
+      "name": "FolcloreItapua_Layout",
+      "width": 30,
+      "height": 26,
+      "primary_tileset": "gTileset_General",
+      "secondary_tileset": "gTileset_Dewford",
+      "border_filepath": "data/layouts/FolcloreItapua/border.bin",
+      "blockdata_filepath": "data/layouts/FolcloreItapua/map.bin",
+      "layout_version": "emerald"
+    },
+    {
+      "id": "LAYOUT_FOLCLORE_ROTA_14",
+      "name": "FolcloreRota14_Layout",
+      "width": 28,
+      "height": 40,
+      "primary_tileset": "gTileset_General",
+      "secondary_tileset": "gTileset_Dewford",
+      "border_filepath": "data/layouts/FolcloreRota14/border.bin",
+      "blockdata_filepath": "data/layouts/FolcloreRota14/map.bin",
+      "layout_version": "emerald"
+    },
+    {
+      "id": "LAYOUT_FOLCLORE_CAVERNA_MAPINGUARI",
+      "name": "FolcloreCavernaMapinguari_Layout",
+      "width": 36,
+      "height": 27,
+      "primary_tileset": "gTileset_General",
+      "secondary_tileset": "gTileset_Cave",
+      "border_filepath": "data/layouts/FolcloreCavernaMapinguari/border.bin",
+      "blockdata_filepath": "data/layouts/FolcloreCavernaMapinguari/map.bin",
+      "layout_version": "emerald"
+    },
+    {
+      "id": "LAYOUT_FOLCLORE_ROTA_15",
+      "name": "FolcloreRota15_Layout",
+      "width": 28,
+      "height": 40,
+      "primary_tileset": "gTileset_General",
+      "secondary_tileset": "gTileset_Fortree",
+      "border_filepath": "data/layouts/FolcloreRota15/border.bin",
+      "blockdata_filepath": "data/layouts/FolcloreRota15/map.bin",
+      "layout_version": "emerald"
+    },
+    {
+      "id": "LAYOUT_FOLCLORE_CIDADE_JACI",
+      "name": "FolcloreCidadeJaci_Layout",
+      "width": 32,
+      "height": 28,
+      "primary_tileset": "gTileset_General",
+      "secondary_tileset": "gTileset_Fortree",
+      "border_filepath": "data/layouts/FolcloreCidadeJaci/border.bin",
+      "blockdata_filepath": "data/layouts/FolcloreCidadeJaci/map.bin",
+      "layout_version": "emerald"
+    },
+    {
+      "id": "LAYOUT_FOLCLORE_GINASIO_JACI",
+      "name": "FolcloreGinasioJaci_Layout",
+      "width": 11,
+      "height": 22,
+      "primary_tileset": "gTileset_Building",
+      "secondary_tileset": "gTileset_RustboroGym",
+      "border_filepath": "data/layouts/FolcloreGinasioJaci/border.bin",
+      "blockdata_filepath": "data/layouts/FolcloreGinasioJaci/map.bin",
+      "layout_version": "emerald"
+    },
+    {
+      "id": "LAYOUT_FOLCLORE_ROTA_16",
+      "name": "FolcloreRota16_Layout",
+      "width": 28,
+      "height": 44,
+      "primary_tileset": "gTileset_General",
+      "secondary_tileset": "gTileset_Fortree",
+      "border_filepath": "data/layouts/FolcloreRota16/border.bin",
+      "blockdata_filepath": "data/layouts/FolcloreRota16/map.bin",
+      "layout_version": "emerald"
+    },
+    {
+      "id": "LAYOUT_FOLCLORE_SANTUARIO",
+      "name": "FolcloreSantuario_Layout",
+      "width": 34,
+      "height": 36,
+      "primary_tileset": "gTileset_General",
+      "secondary_tileset": "gTileset_Fortree",
+      "border_filepath": "data/layouts/FolcloreSantuario/border.bin",
+      "blockdata_filepath": "data/layouts/FolcloreSantuario/map.bin",
+      "layout_version": "emerald"
+    },
+    {
+      "id": "LAYOUT_FOLCLORE_ROTA_17",
+      "name": "FolcloreRota17_Layout",
+      "width": 28,
+      "height": 40,
+      "primary_tileset": "gTileset_General",
+      "secondary_tileset": "gTileset_EverGrande",
+      "border_filepath": "data/layouts/FolcloreRota17/border.bin",
+      "blockdata_filepath": "data/layouts/FolcloreRota17/map.bin",
+      "layout_version": "emerald"
+    },
+    {
+      "id": "LAYOUT_FOLCLORE_PLANALTO",
+      "name": "FolclorePlanalto_Layout",
+      "width": 30,
+      "height": 24,
+      "primary_tileset": "gTileset_General",
+      "secondary_tileset": "gTileset_EverGrande",
+      "border_filepath": "data/layouts/FolclorePlanalto/border.bin",
+      "blockdata_filepath": "data/layouts/FolclorePlanalto/map.bin",
+      "layout_version": "emerald"
+    },
+    {
+      "id": "LAYOUT_FOLCLORE_LIGA",
+      "name": "FolcloreLiga_Layout",
+      "width": 11,
+      "height": 40,
+      "primary_tileset": "gTileset_Building",
+      "secondary_tileset": "gTileset_RustboroGym",
+      "border_filepath": "data/layouts/FolcloreLiga/border.bin",
+      "blockdata_filepath": "data/layouts/FolcloreLiga/map.bin",
+      "layout_version": "emerald"
     }
   ]
 }

@@ -1202,6 +1202,25 @@
     "FolcloreBrasaAlta",
     "FolcloreBrasaAlta_PokemonCenter_1F",
     "FolcloreBrasaAlta_Mart",
-    "FolcloreBrasaAlta_Gym"
+    "FolcloreBrasaAlta_Gym",
+    "FolcloreRota12",
+    "FolcloreMonteBrasa",
+    "FolcloreRota13",
+    "FolcloreItapua",
+    "FolcloreItapua_PokemonCenter_1F",
+    "FolcloreItapua_Gym",
+    "FolcloreRota14",
+    "FolcloreCavernaMapinguari",
+    "FolcloreRota15",
+    "FolcloreCidadeJaci",
+    "FolcloreCidadeJaci_PokemonCenter_1F",
+    "FolcloreCidadeJaci_Mart",
+    "FolcloreCidadeJaci_Gym",
+    "FolcloreRota16",
+    "FolcloreSantuario",
+    "FolcloreRota17",
+    "FolclorePlanalto",
+    "FolclorePlanalto_PokemonCenter_1F",
+    "FolcloreLiga"
   ]
 }

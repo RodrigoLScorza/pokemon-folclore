@@ -7,6 +7,7 @@ FolcloreCasa2F_MapScripts::
 
 FolcloreCasa2F_OnFrame:
 	map_script_2 VAR_FOLCLORE_INTRO, 0, FolcloreCasa2F_EventScript_Intro
+	map_script_2 VAR_FOLCLORE_INTRO, 2, FolcloreCasa2F_EventScript_Final
 	.2byte 0
 
 FolcloreCasa2F_EventScript_Intro::
@@ -115,3 +116,40 @@ FolcloreCasa2F_Text_PC:
 FolcloreCasa2F_Text_Videogame:
 	.string "Um videogame. Hoje não dá tempo\n"
 	.string "de jogar!$"
+
+FolcloreCasa2F_EventScript_Final::
+	lockall
+	delay 30
+	playse SE_EXIT
+	delay 20
+	applymovement LOCALID_FOLCLORE_PAI_2F, FolcloreCasa2F_Movement_PaiVem
+	waitmovement 0
+	applymovement LOCALID_PLAYER, Common_Movement_FaceLeft
+	waitmovement 0
+	msgbox FolcloreCasa2F_Text_Final, MSGBOX_DEFAULT
+	closemessage
+	applymovement LOCALID_FOLCLORE_PAI_2F, FolcloreCasa2F_Movement_PaiVai
+	waitmovement 0
+	playse SE_EXIT
+	removeobject LOCALID_FOLCLORE_PAI_2F
+	setflag FLAG_HIDE_FOLCLORE_PAI_2F
+	setvar VAR_FOLCLORE_INTRO, 3
+	msgbox FolcloreCasa2F_Text_Fim, MSGBOX_DEFAULT
+	releaseall
+	end
+FolcloreCasa2F_Text_Final:
+	.string "Acorda! A SCORZA ligou!\p"
+	.string "Disseram que querem te\n"
+	.string "contratar. E não é mais como\l"
+	.string "estagiário!\p"
+	.string "...Campeão de Pindorama, hein?\n"
+	.string "Eu sabia. O BOITATÁ também\l"
+	.string "sabia.\p"
+	.string "Desce, que o café está na\n"
+	.string "mesa.$"
+FolcloreCasa2F_Text_Fim:
+	.string "FIM da história principal de\n"
+	.string "POKÉMON: FOLCLORE.\p"
+	.string "Obrigado por jogar! As lendas\n"
+	.string "de Pindorama ainda esperam por\l"
+	.string "você...$"

@@ -1873,11 +1873,13 @@ bool32 Dungeon_EnemyStarts(const struct Dungeon *dungeon)
 // Nota de um ataque para a IA: dano esperado (com a chance de acerto); derrubar o
 // alvo vale muito mais. Golpes de status valem pouco, e nada se não fizerem efeito.
 // Inteligência do adversário (0 = fácil, 1 = médio, 2 = difícil). Ver Dungeon_SetAiLevel.
-static u8 sAiLevel = 1;
+// Guardado como nível + 1, para que o zero (memória limpa) valha como médio.
+static u8 sAiLevelPlusOne;
+#define sAiLevel (sAiLevelPlusOne ? sAiLevelPlusOne - 1 : 1)
 
 void Dungeon_SetAiLevel(u8 level)
 {
-    sAiLevel = level;
+    sAiLevelPlusOne = level + 1;
 }
 
 static s32 ScoreAttack(const struct DungeonActor *attacker, const struct DungeonActor *target, u16 move)

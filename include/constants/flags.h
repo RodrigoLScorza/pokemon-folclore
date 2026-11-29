@@ -58,8 +58,8 @@
 #define FLAG_HIDE_FOLCLORE_CAIPORA    0x24 // Folclore: a Caipora já guiou o jogador na Rota 6
 #define FLAG_FOLCLORE_ACAMPAMENTO_OK    0x25 // Folclore: acampamento do Corpo-Seco desmontado (Rota 6)
 #define FLAG_HIDE_FOLCLORE_CAIO_GRUTA    0x26 // Folclore: o Caio já foi embora da Gruta do Sumidouro
-#define FLAG_UNUSED_0x027    0x27 // Unused Flag
-#define FLAG_UNUSED_0x028    0x28 // Unused Flag
+#define FLAG_FOLCLORE_USINA_OK    0x27 // Folclore: Usina da Serra liberada
+#define FLAG_HIDE_FOLCLORE_VAZ_USINA    0x28 // Folclore: Doutor Vaz escondido na usina
 #define FLAG_UNUSED_0x029    0x29 // Unused Flag
 #define FLAG_UNUSED_0x02A    0x2A // Unused Flag
 #define FLAG_UNUSED_0x02B    0x2B // Unused Flag

@@ -9532,6 +9532,61 @@
       "border_filepath": "data/layouts/FolcloreGinasioTupa/border.bin",
       "blockdata_filepath": "data/layouts/FolcloreGinasioTupa/map.bin",
       "layout_version": "emerald"
+    },
+    {
+      "id": "LAYOUT_FOLCLORE_ROTA_8",
+      "name": "FolcloreRota8_Layout",
+      "width": 34,
+      "height": 40,
+      "primary_tileset": "gTileset_General",
+      "secondary_tileset": "gTileset_Mauville",
+      "border_filepath": "data/layouts/FolcloreRota8/border.bin",
+      "blockdata_filepath": "data/layouts/FolcloreRota8/map.bin",
+      "layout_version": "emerald"
+    },
+    {
+      "id": "LAYOUT_FOLCLORE_USINA",
+      "name": "FolcloreUsina_Layout",
+      "width": 30,
+      "height": 22,
+      "primary_tileset": "gTileset_General",
+      "secondary_tileset": "gTileset_BikeShop",
+      "border_filepath": "data/layouts/FolcloreUsina/border.bin",
+      "blockdata_filepath": "data/layouts/FolcloreUsina/map.bin",
+      "layout_version": "emerald"
+    },
+    {
+      "id": "LAYOUT_FOLCLORE_ROTA_9",
+      "name": "FolcloreRota9_Layout",
+      "width": 28,
+      "height": 40,
+      "primary_tileset": "gTileset_General",
+      "secondary_tileset": "gTileset_Fallarbor",
+      "border_filepath": "data/layouts/FolcloreRota9/border.bin",
+      "blockdata_filepath": "data/layouts/FolcloreRota9/map.bin",
+      "layout_version": "emerald"
+    },
+    {
+      "id": "LAYOUT_FOLCLORE_VILA_CANDEIA",
+      "name": "FolcloreVilaCandeia_Layout",
+      "width": 30,
+      "height": 26,
+      "primary_tileset": "gTileset_General",
+      "secondary_tileset": "gTileset_Fallarbor",
+      "border_filepath": "data/layouts/FolcloreVilaCandeia/border.bin",
+      "blockdata_filepath": "data/layouts/FolcloreVilaCandeia/map.bin",
+      "layout_version": "emerald"
+    },
+    {
+      "id": "LAYOUT_FOLCLORE_GINASIO_CANDEIA",
+      "name": "FolcloreGinasioCandeia_Layout",
+      "width": 11,
+      "height": 20,
+      "primary_tileset": "gTileset_Building",
+      "secondary_tileset": "gTileset_RustboroGym",
+      "border_filepath": "data/layouts/FolcloreGinasioCandeia/border.bin",
+      "blockdata_filepath": "data/layouts/FolcloreGinasioCandeia/map.bin",
+      "layout_version": "emerald"
     }
   ]
 }

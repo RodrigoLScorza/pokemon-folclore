@@ -61,8 +61,9 @@ FolcloreCidadeTupa_Text_Operario:
 	.string "A estrada pra serra de cima está\n"
 	.string "fechada. Deslizamento por causa\l"
 	.string "da chuva.\p"
-	.string "Enquanto isso, que tal desafiar o\n"
-	.string "ARUÃ no ginásio?$"
+	.string "Só liberamos pra quem tiver a\n"
+	.string "insígnia do ARUÃ. Lá em cima o\l"
+	.string "caminho é perigoso!$"
 
 FolcloreCidadeTupa_Text_Placa:
 	.string "CIDADE TUPÃ\n"

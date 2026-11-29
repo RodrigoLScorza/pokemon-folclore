@@ -475,8 +475,8 @@ def cidade_tupa():
     m = Map(34, 30)
     m.forest(0, 0, 34, 2); m.forest(0, 28, 34, 2); m.forest(0, 0, 2, 30); m.forest(32, 0, 2, 30)
     m.forest(2, 2, 2, 2); m.forest(30, 2, 2, 2); m.forest(28, 24, 4, 4)
-    m.clear_trees(14, 28, 2, 2)
-    m.path(14, 2, 2, 28); m.path(3, 11, 28, 2); m.path(7, 9, 2, 2); m.path(23, 9, 1, 2)
+    m.clear_trees(14, 28, 2, 2); m.clear_trees(14, 0, 2, 2)
+    m.path(14, 0, 2, 30); m.path(3, 11, 28, 2); m.path(7, 9, 2, 2); m.path(23, 9, 1, 2)
     m.path(7, 21, 1, 2); m.path(25, 21, 1, 2); m.path(19, 21, 1, 2)
     m.paths_now()
     m.stamp(MV, 5, 1, 6, 5, 4, 4)       # ginásio do Aruã (porta 7,8)
@@ -504,6 +504,106 @@ def ginasio_tupa():
     for x in (2, 3, 4, 5, 6, 7, 8, 9, 10): coluna(x, 12)
     for x in (1, 2, 3, 4, 5, 6, 7, 8): coluna(x, 8)
     for x in (3, 7): coluna(x, 5)
+    m.stamp(GYMRB, 5, 19, 2, 1, 5, 19)
+    return m
+
+
+# Ato 3 (parte 2): Rota 8, Usina da Serra, Rota 9 e Vila Candeia -----------------------
+@build('LAYOUT_FOLCLORE_ROTA_8', 'FolcloreRota8', 'gTileset_General', 'gTileset_Mauville')
+def rota_8():
+    m = Map(34, 40)
+    m.forest(0, 0, 4, 40); m.forest(30, 0, 4, 40)
+    m.forest(4, 0, 10, 2); m.forest(16, 0, 14, 2); m.forest(4, 38, 10, 2); m.forest(16, 38, 14, 2)
+    m.path(14, 0, 2, 40); m.path(8, 18, 8, 2); m.path(16, 26, 10, 2); m.path(24, 8, 2, 20); m.path(16, 8, 10, 2)
+    m.paths_now()
+    m.stamp(MV, 36, 11, 4, 4, 7, 14)       # Usina da Serra
+    m.set(8, 17, W(0x2AC))                  # porta da usina
+    m.forest(4, 4, 8, 8); m.forest(18, 12, 5, 12); m.forest(4, 24, 8, 4); m.forest(27, 30, 3, 8)
+    m.rect(16, 2, 12, 5, TALL); m.rect(4, 30, 9, 7, TALL); m.rect(17, 29, 9, 6, TALL); m.rect(26, 10, 4, 12, TALL)
+    m.ledge(4, 21, 9)
+    m.set(13, 36, SIGN); m.set(11, 19, SIGN)
+    return m.finish()
+
+
+NM = 'LAYOUT_NEW_MAUVILLE_INSIDE'
+USINA_EXIT = 0x3276   # porta de saída na parede de cima
+
+
+@build('LAYOUT_FOLCLORE_USINA', 'FolcloreUsina', 'gTileset_General', 'gTileset_BikeShop')
+def usina():
+    import autotile
+    w, h = 30, 22
+    mask = [0] * (w * h)
+
+    def room(x, y, rw, rh):
+        for yy in range(y, y + rh):
+            for xx in range(x, x + rw):
+                mask[yy * w + xx] = 1
+    room(12, 2, 6, 5)      # entrada
+    room(3, 6, 24, 4)      # salão das turbinas
+    room(3, 10, 4, 9)      # ala oeste
+    room(23, 10, 4, 9)     # ala leste
+    room(12, 10, 6, 5)     # sala de controle
+    room(7, 15, 16, 4)     # gerador (onde está a máquina)
+    L = autotile.Learner([NM])
+    m = Map(w, h)
+    m.b = L.paint(mask, w, h, seed=3, deny={0x22F, 0x2D7, 0x23E, 0x23F})
+    m.set(14, 2, USINA_EXIT); m.set(15, 2, USINA_EXIT)
+    return m
+
+
+@build('LAYOUT_FOLCLORE_ROTA_9', 'FolcloreRota9', 'gTileset_General', 'gTileset_Fallarbor')
+def rota_9():
+    m = Map(28, 40)
+    m.forest(0, 0, 4, 40); m.forest(24, 0, 4, 40)
+    m.forest(4, 0, 10, 2); m.forest(16, 0, 8, 2); m.forest(4, 38, 10, 2); m.forest(16, 38, 8, 2)
+    # vale com neblina: a trilha se divide e volta a se juntar
+    m.path(14, 30, 2, 10); m.path(6, 30, 10, 2); m.path(18, 30, 4, 2); m.path(6, 18, 2, 14); m.path(20, 18, 2, 14)
+    m.path(6, 18, 16, 2); m.path(14, 0, 2, 20)
+    m.paths_now()
+    m.forest(9, 21, 10, 8); m.forest(4, 4, 8, 10); m.forest(17, 6, 7, 9)
+    m.rect(8, 32, 14, 5, TALL); m.rect(4, 20, 2, 10, TALL); m.rect(22, 20, 2, 10, TALL); m.rect(12, 3, 2, 12, TALL)
+    m.set(13, 37, SIGN)
+    return m.finish()
+
+
+FB = 'LAYOUT_FALLARBOR_TOWN'
+
+
+@build('LAYOUT_FOLCLORE_VILA_CANDEIA', 'FolcloreVilaCandeia', 'gTileset_General', 'gTileset_Fallarbor')
+def vila_candeia():
+    m = Map(30, 26)
+    m.forest(0, 0, 30, 2); m.forest(0, 24, 30, 2); m.forest(0, 0, 2, 26); m.forest(28, 0, 2, 26)
+    m.clear_trees(14, 24, 2, 2)
+    m.path(14, 11, 2, 15); m.path(3, 11, 24, 2); m.path(6, 9, 1, 2); m.path(22, 9, 1, 2)
+    m.paths_now()
+    m.stamp(FB, 6, 3, 5, 5, 4, 4)       # ginásio da Dona Lurdes (porta 6,8)
+    m.stamp(FB, 13, 4, 4, 4, 21, 5)     # Centro Pokémon (porta 22,8)
+    m.stamp(FB, 14, 12, 4, 4, 20, 15)   # loja (porta 21,18)
+    m.stamp(FB, 0, 3, 4, 4, 4, 15)      # casa (porta 5,18)
+    m.stamp(FB, 5, 14, 4, 4, 9, 17)     # casa com antena (porta 10,20)
+    m.forest(24, 15, 4, 6); m.forest(2, 21, 3, 3)
+    m.set(13, 21, SIGN); m.set(10, 9, SIGN)
+    for (x, y) in [(17, 15), (18, 16), (12, 4), (13, 5), (25, 3), (3, 3)]:
+        m.set(x, y, FLOWER)
+    return m.finish()
+
+
+@build('LAYOUT_FOLCLORE_GINASIO_CANDEIA', 'FolcloreGinasioCandeia', 'gTileset_Building', 'gTileset_RustboroGym')
+def ginasio_candeia():
+    m = Map(11, 20, fill=W(0x201))
+    m.stamp(GYMRB, 0, 0, 11, 4, 0, 0)
+    for y in range(4, 20):
+        m.set(0, y, W(0x216))
+
+    def coluna(x, y):
+        m.stamp(GYMRB, 2, 17, 1, 2, x, y)
+    # corredores estreitos, como as ruas escuras da vila
+    for y in (5, 9, 13):
+        for x in (2, 4, 6, 8, 10):
+            coluna(x, y)
+    for x in (1, 3, 5, 7, 9):
+        coluna(x, 16)
     m.stamp(GYMRB, 5, 19, 2, 1, 5, 19)
     return m
 

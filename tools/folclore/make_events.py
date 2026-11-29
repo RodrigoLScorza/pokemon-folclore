@@ -82,6 +82,13 @@ TUPA = 'MAP_FOLCLORE_CIDADE_TUPA'
 TUPAPC = 'MAP_FOLCLORE_CIDADE_TUPA_POKEMON_CENTER_1F'
 TUPAMART = 'MAP_FOLCLORE_CIDADE_TUPA_MART'
 GYM4 = 'MAP_FOLCLORE_CIDADE_TUPA_GYM'
+R8 = 'MAP_FOLCLORE_ROTA_8'
+USINA = 'MAP_FOLCLORE_USINA'
+R9 = 'MAP_FOLCLORE_ROTA_9'
+CAND = 'MAP_FOLCLORE_VILA_CANDEIA'
+CANDPC = 'MAP_FOLCLORE_VILA_CANDEIA_POKEMON_CENTER_1F'
+CANDMART = 'MAP_FOLCLORE_VILA_CANDEIA_MART'
+GYM5 = 'MAP_FOLCLORE_VILA_CANDEIA_GYM'
 
 # Casa do protagonista ---------------------------------------------------------
 add(mapjson('FolcloreCasa2F', C2, 'LAYOUT_FOLCLORE_CASA_2F', 'MUS_LITTLEROOT', 'MAPSEC_LITTLEROOT_TOWN', 'MAP_TYPE_INDOOR',
@@ -304,11 +311,12 @@ add(mapjson('FolcloreCidadeTupa', TUPA, 'LAYOUT_FOLCLORE_CIDADE_TUPA', 'MUS_RUST
             [obj('OBJ_EVENT_GFX_OLD_WOMAN', 12, 13, 'FolcloreCidadeTupa_EventScript_Contadora', move='MOVEMENT_TYPE_FACE_DOWN'),
              obj('OBJ_EVENT_GFX_SCIENTIST_1', 20, 12, 'FolcloreCidadeTupa_EventScript_Cientista', move='MOVEMENT_TYPE_WANDER_AROUND', rx=2, ry=1),
              obj('OBJ_EVENT_GFX_YOUNGSTER', 6, 13, 'FolcloreCidadeTupa_EventScript_Menino', move='MOVEMENT_TYPE_FACE_UP'),
-             obj('OBJ_EVENT_GFX_WORKER_M', 15, 3, 'FolcloreCidadeTupa_EventScript_Operario', move='MOVEMENT_TYPE_FACE_DOWN')],
+             obj('OBJ_EVENT_GFX_WORKER_M', 14, 2, 'FolcloreCidadeTupa_EventScript_Operario', move='MOVEMENT_TYPE_FACE_DOWN', flag='FLAG_BADGE04_GET'),
+             obj('OBJ_EVENT_GFX_WORKER_M', 15, 2, 'FolcloreCidadeTupa_EventScript_Operario', move='MOVEMENT_TYPE_FACE_DOWN', flag='FLAG_BADGE04_GET')],
             [warp(7, 8, GYM4, 0), warp(23, 8, TUPAPC, 0), warp(25, 21, TUPAMART, 0)],
             [sign(13, 9, 'FolcloreCidadeTupa_EventScript_Placa'), sign(11, 8, 'FolcloreCidadeTupa_EventScript_PlacaGinasio'),
              sign(7, 21, 'FolcloreCidadeTupa_EventScript_PortaFechada'), sign(19, 21, 'FolcloreCidadeTupa_EventScript_PortaFechada')],
-            conns=[conn(R7, 'down', 0)], weather='WEATHER_SUNNY_CLOUDS'))
+            conns=[conn(R7, 'down', 0), conn(R8, 'up', 0)], weather='WEATHER_SUNNY_CLOUDS'))
 
 add(mapjson('FolcloreCidadeTupa_PokemonCenter_1F', TUPAPC, 'LAYOUT_POKEMON_CENTER_1F', 'MUS_POKE_CENTER', 'MAPSEC_MAUVILLE_CITY', 'MAP_TYPE_INDOOR',
             [obj('OBJ_EVENT_GFX_NURSE', 7, 2, 'FolcloreCidadeTupa_PokemonCenter_1F_EventScript_Nurse', local_id='LOCALID_FOLCLORE_TUPA_NURSE')],
@@ -325,6 +333,64 @@ add(mapjson('FolcloreCidadeTupa_Gym', GYM4, 'LAYOUT_FOLCLORE_GINASIO_TUPA', 'MUS
              trainer('OBJ_EVENT_GFX_BLACK_BELT', 9, 10, 'FolcloreCidadeTupa_Gym_EventScript_Trovao', 'MOVEMENT_TYPE_FACE_LEFT', 6),
              obj('OBJ_EVENT_GFX_MAN_2', 7, 18, 'FolcloreCidadeTupa_Gym_EventScript_Guia', move='MOVEMENT_TYPE_FACE_DOWN')],
             [warp(5, 19, TUPA, 0), warp(6, 19, TUPA, 0)], running=False))
+
+# Ato 3 (parte 2): Rota 8, Usina, Rota 9 e Vila Candeia ----------------------------
+add(mapjson('FolcloreRota8', R8, 'LAYOUT_FOLCLORE_ROTA_8', 'MUS_ROUTE119', 'MAPSEC_ROUTE_119', 'MAP_TYPE_ROUTE',
+            [trainer('OBJ_EVENT_GFX_FISHERMAN', 16, 28, 'FolcloreRota8_EventScript_Pescador', 'MOVEMENT_TYPE_FACE_RIGHT', 4),
+             trainer('OBJ_EVENT_GFX_BLACK_BELT', 24, 14, 'FolcloreRota8_EventScript_Lutador', 'MOVEMENT_TYPE_FACE_DOWN', 4),
+             obj('OBJ_EVENT_GFX_SCIENTIST_1', 10, 19, 'FolcloreRota8_EventScript_Tecnico', move='MOVEMENT_TYPE_FACE_UP',
+                 flag='FLAG_FOLCLORE_USINA_OK'),
+             obj('OBJ_EVENT_GFX_AQUA_MEMBER_M', 14, 3, 'FolcloreRota8_EventScript_Bloqueio', move='MOVEMENT_TYPE_FACE_DOWN', flag='FLAG_FOLCLORE_USINA_OK'),
+             obj('OBJ_EVENT_GFX_AQUA_MEMBER_F', 15, 3, 'FolcloreRota8_EventScript_Bloqueio', move='MOVEMENT_TYPE_FACE_DOWN', flag='FLAG_FOLCLORE_USINA_OK')],
+            [warp(8, 17, USINA, 0)],
+            [sign(13, 36, 'FolcloreRota8_EventScript_Placa'), sign(11, 19, 'FolcloreRota8_EventScript_PlacaUsina')],
+            conns=[conn(TUPA, 'down', 0), conn(R9, 'up', 0)], weather='WEATHER_RAIN'))
+
+add(mapjson('FolcloreUsina', USINA, 'LAYOUT_FOLCLORE_USINA', 'MUS_AQUA_MAGMA_HIDEOUT', 'MAPSEC_NEW_MAUVILLE', 'MAP_TYPE_INDOOR',
+            [trainer('OBJ_EVENT_GFX_AQUA_MEMBER_M', 5, 12, 'FolcloreUsina_EventScript_Recruta1', 'MOVEMENT_TYPE_FACE_DOWN', 4),
+             trainer('OBJ_EVENT_GFX_AQUA_MEMBER_F', 24, 12, 'FolcloreUsina_EventScript_Recruta2', 'MOVEMENT_TYPE_FACE_DOWN', 4),
+             trainer('OBJ_EVENT_GFX_AQUA_MEMBER_M', 15, 11, 'FolcloreUsina_EventScript_Recruta3', 'MOVEMENT_TYPE_FACE_DOWN', 3),
+             obj('OBJ_EVENT_GFX_AQUA_MEMBER_F', 15, 17, 'FolcloreUsina_EventScript_Vania', move='MOVEMENT_TYPE_FACE_UP',
+                 flag='FLAG_FOLCLORE_USINA_OK', local_id='LOCALID_FOLCLORE_VANIA_USINA'),
+             obj('OBJ_EVENT_GFX_ARCHIE', 9, 17, 'FolcloreUsina_EventScript_Vania', move='MOVEMENT_TYPE_FACE_RIGHT',
+                 flag='FLAG_HIDE_FOLCLORE_VAZ_USINA', local_id='LOCALID_FOLCLORE_VAZ_USINA'),
+             obj('OBJ_EVENT_GFX_SCIENTIST_1', 25, 7, 'FolcloreUsina_EventScript_Tecnico', move='MOVEMENT_TYPE_FACE_LEFT'),
+             obj('OBJ_EVENT_GFX_ITEM_BALL', 4, 17, 'FolcloreUsina_EventScript_Item', flag='FLAG_ITEM_NEW_MAUVILLE_ULTRA_BALL')],
+            [warp(14, 2, R8, 0), warp(15, 2, R8, 0)], [], running=True))
+
+add(mapjson('FolcloreRota9', R9, 'LAYOUT_FOLCLORE_ROTA_9', 'MUS_ROUTE120', 'MAPSEC_ROUTE_120', 'MAP_TYPE_ROUTE',
+            [trainer('OBJ_EVENT_GFX_HEX_MANIAC', 6, 24, 'FolcloreRota9_EventScript_Benzedeira', 'MOVEMENT_TYPE_FACE_RIGHT', 3),
+             trainer('OBJ_EVENT_GFX_CAMPER', 21, 22, 'FolcloreRota9_EventScript_Andarilho', 'MOVEMENT_TYPE_FACE_LEFT', 3),
+             trainer('OBJ_EVENT_GFX_PICNICKER', 15, 12, 'FolcloreRota9_EventScript_Viajante', 'MOVEMENT_TYPE_FACE_DOWN', 3),
+             obj('OBJ_EVENT_GFX_OLD_MAN', 16, 31, 'FolcloreRota9_EventScript_Velho', move='MOVEMENT_TYPE_FACE_LEFT')],
+            [], [sign(13, 37, 'FolcloreRota9_EventScript_Placa')],
+            conns=[conn(R8, 'down', 0), conn(CAND, 'up', 0)], weather='WEATHER_FOG_HORIZONTAL'))
+
+add(mapjson('FolcloreVilaCandeia', CAND, 'LAYOUT_FOLCLORE_VILA_CANDEIA', 'MUS_FALLARBOR', 'MAPSEC_FALLARBOR_TOWN', 'MAP_TYPE_TOWN',
+            [obj('OBJ_EVENT_GFX_OLD_WOMAN', 17, 13, 'FolcloreVilaCandeia_EventScript_Contadora', move='MOVEMENT_TYPE_FACE_DOWN'),
+             obj('OBJ_EVENT_GFX_HEX_MANIAC', 8, 13, 'FolcloreVilaCandeia_EventScript_Rezadeira', move='MOVEMENT_TYPE_FACE_DOWN'),
+             obj('OBJ_EVENT_GFX_LITTLE_BOY', 24, 12, 'FolcloreVilaCandeia_EventScript_Menino', move='MOVEMENT_TYPE_WANDER_AROUND', rx=1, ry=1),
+             obj('OBJ_EVENT_GFX_MAN_2', 26, 12, 'FolcloreVilaCandeia_EventScript_Guarda', move='MOVEMENT_TYPE_FACE_LEFT')],
+            [warp(6, 8, GYM5, 0), warp(22, 8, CANDPC, 0), warp(21, 18, CANDMART, 0)],
+            [sign(13, 21, 'FolcloreVilaCandeia_EventScript_Placa'), sign(10, 9, 'FolcloreVilaCandeia_EventScript_PlacaGinasio'),
+             sign(5, 18, 'FolcloreCidadeTupa_EventScript_PortaFechada'), sign(10, 20, 'FolcloreCidadeTupa_EventScript_PortaFechada')],
+            conns=[conn(R9, 'down', 0)]))
+
+add(mapjson('FolcloreVilaCandeia_PokemonCenter_1F', CANDPC, 'LAYOUT_POKEMON_CENTER_1F', 'MUS_POKE_CENTER', 'MAPSEC_FALLARBOR_TOWN', 'MAP_TYPE_INDOOR',
+            [obj('OBJ_EVENT_GFX_NURSE', 7, 2, 'FolcloreVilaCandeia_PokemonCenter_1F_EventScript_Nurse', local_id='LOCALID_FOLCLORE_CANDEIA_NURSE')],
+            [warp(7, 8, CAND, 1, 3), warp(6, 8, CAND, 1, 3)], running=False))
+
+add(mapjson('FolcloreVilaCandeia_Mart', CANDMART, 'LAYOUT_MART', 'MUS_POKE_MART', 'MAPSEC_FALLARBOR_TOWN', 'MAP_TYPE_INDOOR',
+            [obj('OBJ_EVENT_GFX_MART_EMPLOYEE', 1, 3, 'FolcloreVilaCandeia_Mart_EventScript_Clerk', move='MOVEMENT_TYPE_FACE_RIGHT')],
+            [warp(3, 7, CAND, 2), warp(4, 7, CAND, 2)], running=False))
+
+add(mapjson('FolcloreVilaCandeia_Gym', GYM5, 'LAYOUT_FOLCLORE_GINASIO_CANDEIA', 'MUS_GYM', 'MAPSEC_FALLARBOR_TOWN', 'MAP_TYPE_INDOOR',
+            [obj('OBJ_EVENT_GFX_OLD_WOMAN', 5, 2, 'FolcloreVilaCandeia_Gym_EventScript_Lurdes'),
+             trainer('OBJ_EVENT_GFX_HEX_MANIAC', 1, 18, 'FolcloreVilaCandeia_Gym_EventScript_Rezadeira', 'MOVEMENT_TYPE_FACE_RIGHT', 4),
+             trainer('OBJ_EVENT_GFX_HEX_MANIAC', 9, 11, 'FolcloreVilaCandeia_Gym_EventScript_Benzedeira', 'MOVEMENT_TYPE_FACE_LEFT', 4),
+             trainer('OBJ_EVENT_GFX_PSYCHIC_M', 1, 7, 'FolcloreVilaCandeia_Gym_EventScript_Vidente', 'MOVEMENT_TYPE_FACE_RIGHT', 5),
+             obj('OBJ_EVENT_GFX_MAN_2', 7, 18, 'FolcloreVilaCandeia_Gym_EventScript_Guia', move='MOVEMENT_TYPE_FACE_DOWN')],
+            [warp(5, 19, CAND, 0), warp(6, 19, CAND, 0)], running=False))
 
 
 def main():

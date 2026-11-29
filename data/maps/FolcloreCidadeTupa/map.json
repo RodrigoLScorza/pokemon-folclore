@@ -18,6 +18,11 @@
       "map": "MAP_FOLCLORE_ROTA_7",
       "offset": 0,
       "direction": "down"
+    },
+    {
+      "map": "MAP_FOLCLORE_ROTA_8",
+      "offset": 0,
+      "direction": "up"
     }
   ],
   "object_events": [
@@ -62,8 +67,8 @@
     },
     {
       "graphics_id": "OBJ_EVENT_GFX_WORKER_M",
-      "x": 15,
-      "y": 3,
+      "x": 14,
+      "y": 2,
       "elevation": 3,
       "movement_type": "MOVEMENT_TYPE_FACE_DOWN",
       "movement_range_x": 0,
@@ -71,7 +76,20 @@
       "trainer_type": "TRAINER_TYPE_NONE",
       "trainer_sight_or_berry_tree_id": "0",
       "script": "FolcloreCidadeTupa_EventScript_Operario",
-      "flag": "0"
+      "flag": "FLAG_BADGE04_GET"
+    },
+    {
+      "graphics_id": "OBJ_EVENT_GFX_WORKER_M",
+      "x": 15,
+      "y": 2,
+      "elevation": 3,
+      "movement_type": "MOVEMENT_TYPE_FACE_DOWN",
+      "movement_range_x": 0,
+      "movement_range_y": 0,
+      "trainer_type": "TRAINER_TYPE_NONE",
+      "trainer_sight_or_berry_tree_id": "0",
+      "script": "FolcloreCidadeTupa_EventScript_Operario",
+      "flag": "FLAG_BADGE04_GET"
     }
   ],
   "warp_events": [

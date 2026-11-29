@@ -21,6 +21,7 @@ enum FolcloreBiome
     BIOME_CERRADO,   // cerrado seco (Rota 6, perto do Pequizal)
     BIOME_CAVERNA,   // cavernas (Gruta do Sumidouro)
     BIOME_SERRA,     // serra com tempestades (Rota 7, perto de Tupã)
+    BIOME_VALE,      // vale com neblina (Rota 9, perto da Vila Candeia)
     BIOME_COUNT,
 };
 

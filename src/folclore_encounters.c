@@ -161,6 +161,27 @@ static const struct FolcloreBiomeMon sBiomeSerra[] =
     FAMILY(GEODUDE,    ALL),
 };
 
+// Vale com neblina: o que anda no escuro e na névoa.
+static const struct FolcloreBiomeMon sBiomeVale[] =
+{
+    FAMILY(GASTLY,     NIGHT),
+    FAMILY(MISDREAVUS, NIGHT),
+    FAMILY(DUSKULL,    NIGHT),
+    FAMILY(SHUPPET,    ALL),
+    FAMILY(PHANTUMP,   ALL),
+    FAMILY(PUMPKABOO,  NIGHT),
+    FAMILY(LITWICK,    NIGHT),
+    FAMILY(HOOTHOOT,   NIGHT),
+    FAMILY(ODDISH,     ALL),
+    FAMILY(STUNKY,     ALL),
+    FAMILY(NATU,       DAY),
+    FAMILY(SWABLU,     LIGHT),
+    FAMILY(DRIFLOON,   ALL),
+    FAMILY(ZORUA,      NIGHT),
+    FAMILY(ZIGZAGOON,  DAY),
+    FAMILY(SINISTEA,   ALL),
+};
+
 struct FolcloreBiomeInfo
 {
     const struct FolcloreBiomeMon *mons;
@@ -176,6 +197,7 @@ static const struct FolcloreBiomeInfo sBiomes[BIOME_COUNT] =
     [BIOME_CERRADO] = { sBiomeCerrado, ARRAY_COUNT(sBiomeCerrado), 1 },
     [BIOME_CAVERNA] = { sBiomeCaverna, ARRAY_COUNT(sBiomeCaverna), 2 },
     [BIOME_SERRA]   = { sBiomeSerra,   ARRAY_COUNT(sBiomeSerra),   2 },
+    [BIOME_VALE]    = { sBiomeVale,    ARRAY_COUNT(sBiomeVale),    3 },
 };
 
 // Peso de cada raridade no sorteio e quanto ela soma ao nível.
@@ -203,6 +225,8 @@ static const struct FolcloreMapBiome sMapBiomes[] =
     { MAP_KEY(MAP_FOLCLORE_ROTA_6), BIOME_CERRADO, 11, 18 },
     { MAP_KEY(MAP_FOLCLORE_GRUTA_SUMIDOURO), BIOME_CAVERNA, 14, 20 },
     { MAP_KEY(MAP_FOLCLORE_ROTA_7), BIOME_SERRA, 16, 22 },
+    { MAP_KEY(MAP_FOLCLORE_ROTA_8), BIOME_SERRA, 20, 26 },
+    { MAP_KEY(MAP_FOLCLORE_ROTA_9), BIOME_VALE, 23, 29 },
 };
 
 static const struct FolcloreMapBiome *GetMapEntry(void)

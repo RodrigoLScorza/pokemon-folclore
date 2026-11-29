@@ -391,6 +391,14 @@
       "y": 9,
       "respawn_map": "MAP_FOLCLORE_CIDADE_TUPA_POKEMON_CENTER_1F",
       "respawn_npc": "LOCALID_FOLCLORE_TUPA_NURSE"
+    },
+    {
+      "id": "HEAL_LOCATION_FOLCLORE_CANDEIA",
+      "map": "MAP_FOLCLORE_VILA_CANDEIA",
+      "x": 22,
+      "y": 9,
+      "respawn_map": "MAP_FOLCLORE_VILA_CANDEIA_POKEMON_CENTER_1F",
+      "respawn_npc": "LOCALID_FOLCLORE_CANDEIA_NURSE"
     }
   ]
 }

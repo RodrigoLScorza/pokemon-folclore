@@ -18,6 +18,7 @@ enum FolcloreBiome
     BIOME_LITORAL,   // Vila Maré e praias
     BIOME_MATA,      // matas fechadas (Trilha dos Pés Virados)
     BIOME_CAMPO,     // campos abertos (Rota 1)
+    BIOME_CERRADO,   // cerrado seco (Rota 6, perto do Pequizal)
     BIOME_COUNT,
 };
 

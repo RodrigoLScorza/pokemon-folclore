@@ -9444,6 +9444,50 @@
       "border_filepath": "data/layouts/FolcloreRota4/border.bin",
       "blockdata_filepath": "data/layouts/FolcloreRota4/map.bin",
       "layout_version": "emerald"
+    },
+    {
+      "id": "LAYOUT_FOLCLORE_ROTA_5",
+      "name": "FolcloreRota5_Layout",
+      "width": 30,
+      "height": 32,
+      "primary_tileset": "gTileset_General",
+      "secondary_tileset": "gTileset_Petalburg",
+      "border_filepath": "data/layouts/FolcloreRota5/border.bin",
+      "blockdata_filepath": "data/layouts/FolcloreRota5/map.bin",
+      "layout_version": "emerald"
+    },
+    {
+      "id": "LAYOUT_FOLCLORE_PEQUIZAL",
+      "name": "FolclorePequizal_Layout",
+      "width": 32,
+      "height": 28,
+      "primary_tileset": "gTileset_General",
+      "secondary_tileset": "gTileset_Petalburg",
+      "border_filepath": "data/layouts/FolclorePequizal/border.bin",
+      "blockdata_filepath": "data/layouts/FolclorePequizal/map.bin",
+      "layout_version": "emerald"
+    },
+    {
+      "id": "LAYOUT_FOLCLORE_ROTA_6",
+      "name": "FolcloreRota6_Layout",
+      "width": 34,
+      "height": 34,
+      "primary_tileset": "gTileset_General",
+      "secondary_tileset": "gTileset_Petalburg",
+      "border_filepath": "data/layouts/FolcloreRota6/border.bin",
+      "blockdata_filepath": "data/layouts/FolcloreRota6/map.bin",
+      "layout_version": "emerald"
+    },
+    {
+      "id": "LAYOUT_FOLCLORE_GINASIO_PEQUIZAL",
+      "name": "FolcloreGinasioPequizal_Layout",
+      "width": 11,
+      "height": 20,
+      "primary_tileset": "gTileset_Building",
+      "secondary_tileset": "gTileset_RustboroGym",
+      "border_filepath": "data/layouts/FolcloreGinasioPequizal/border.bin",
+      "blockdata_filepath": "data/layouts/FolcloreGinasioPequizal/map.bin",
+      "layout_version": "emerald"
     }
   ]
 }

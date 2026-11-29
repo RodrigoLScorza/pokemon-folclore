@@ -34,7 +34,8 @@ Na região de Ybyrá, a Mineradora Brasa tira Pedras-Fogo da Serra do Fogo e dei
 - [x] Ato 1 com mapas novos (desenhados do zero com os tiles do Emerald por `tools/folclore/build_maps.py`; eventos em `tools/folclore/make_events.py`): o jogo começa de manhã no quarto da casa na Vila Aurora (sem ginásio); o pai, Rodrigo, acorda o jovem e dá os Tênis de Corrida. Rota 1 com mato do bioma de campo e saliências; Cidade Ipê com a sede da Scorza Corporation (a Dra. Jacira entrega o inicial), Centro Pokémon, loja, o ginásio da Iracema e o guia da Trilha na saída leste. Ao cruzar a divisa entre mapas de tilesets diferentes a tela é redesenhada (src/overworld.c)
 - [x] Rota 2 (bosque) com a primeira batalha contra o rival Caio (time conforme o seu inicial) e o guia da Trilha; quem chega ao fim da Trilha sai na Rota 3 (praia), que leva à nova Vila Maré (Centro Pokémon, píer, contadora da lenda da Iara; ginásio da Janaína ainda fechado)
 - [x] Ginásio 2 (Água) em mapa novo: líder Janaína (Horsea, Marill e Corphish, níveis 16 a 18), dois boias e um marujo, Insígnia Maré e TM Pulso d'Água. Rota 4 (mangue) liberada com a insígnia: a Iara (Suicune) aparece ferida e foge para o mar
-- [ ] Pequizal (ginásio 3, Inseto) e Rota 5/6
+- [x] Rota 5 (campo), Pequizal (cerrado) com Centro, loja e ginásio 3 (Inseto, líder Tião: Nincada, Kricketune e Beautifly, níveis 21 a 24; Insígnia Casulo; TM Rajada de Sementes). Rota 6 (bioma cerrado): a Caipora mostra o acampamento do Corpo-Seco; dois recrutas e a chefe Vânia
+- [ ] Gruta do Sumidouro, segunda batalha do Caio e Cidade Tupã
 - [ ] Trilha dos Pés Virados (3 andares)
 
 ## Testar a dungeon

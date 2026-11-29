@@ -375,6 +375,14 @@
       "y": 8,
       "respawn_map": "MAP_FOLCLORE_VILA_MARE_POKEMON_CENTER_1F",
       "respawn_npc": "LOCALID_FOLCLORE_MARE_NURSE"
+    },
+    {
+      "id": "HEAL_LOCATION_FOLCLORE_PEQUIZAL",
+      "map": "MAP_FOLCLORE_PEQUIZAL",
+      "x": 22,
+      "y": 8,
+      "respawn_map": "MAP_FOLCLORE_PEQUIZAL_POKEMON_CENTER_1F",
+      "respawn_npc": "LOCALID_FOLCLORE_PEQUIZAL_NURSE"
     }
   ]
 }

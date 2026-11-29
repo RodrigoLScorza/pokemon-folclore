@@ -100,6 +100,26 @@ static const struct FolcloreBiomeMon sBiomeCampo[] =
     FAMILY(SPINARAK,  NIGHT),
 };
 
+// Cerrado: chão seco, árvores tortas e muito inseto (Rota 6).
+static const struct FolcloreBiomeMon sBiomeCerrado[] =
+{
+    FAMILY(SANDSHREW, DAY),
+    FAMILY(TRAPINCH,  DAY),
+    FAMILY(CACNEA,    LIGHT),
+    FAMILY(PHANPY,    LIGHT),
+    FAMILY(EKANS,     ALL),
+    FAMILY(DODUO,     DAY),
+    FAMILY(DIGLETT,   ALL),
+    FAMILY(DRILBUR,   ALL),
+    FAMILY(YANMA,     DAY),
+    FAMILY(SEEDOT,    MORNING),
+    FAMILY(WURMPLE,   MORNING),
+    FAMILY(PARAS,     EVENING),
+    FAMILY(VENONAT,   NIGHT),
+    FAMILY(ZUBAT,     NIGHT),
+    FAMILY(SPINARAK,  NIGHT),
+};
+
 struct FolcloreBiomeInfo
 {
     const struct FolcloreBiomeMon *mons;
@@ -112,6 +132,7 @@ static const struct FolcloreBiomeInfo sBiomes[BIOME_COUNT] =
     [BIOME_LITORAL] = { sBiomeLitoral, ARRAY_COUNT(sBiomeLitoral), 0 },
     [BIOME_MATA]    = { sBiomeMata,    ARRAY_COUNT(sBiomeMata),    1 },
     [BIOME_CAMPO]   = { sBiomeCampo,   ARRAY_COUNT(sBiomeCampo),   0 },
+    [BIOME_CERRADO] = { sBiomeCerrado, ARRAY_COUNT(sBiomeCerrado), 1 },
 };
 
 // Peso de cada raridade no sorteio e quanto ela soma ao nível.
@@ -133,6 +154,8 @@ static const struct FolcloreMapBiome sMapBiomes[] =
     { MAP_KEY(MAP_FOLCLORE_ROTA_2), BIOME_MATA },
     { MAP_KEY(MAP_FOLCLORE_ROTA_3), BIOME_LITORAL },
     { MAP_KEY(MAP_FOLCLORE_ROTA_4), BIOME_LITORAL },
+    { MAP_KEY(MAP_FOLCLORE_ROTA_5), BIOME_CAMPO },
+    { MAP_KEY(MAP_FOLCLORE_ROTA_6), BIOME_CERRADO },
 };
 
 u8 Folclore_GetMapBiome(void)

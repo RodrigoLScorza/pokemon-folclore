@@ -18,6 +18,11 @@
       "map": "MAP_FOLCLORE_VILA_MARE",
       "offset": 0,
       "direction": "up"
+    },
+    {
+      "map": "MAP_FOLCLORE_ROTA_5",
+      "offset": 0,
+      "direction": "down"
     }
   ],
   "object_events": [
@@ -59,7 +64,7 @@
       "trainer_type": "TRAINER_TYPE_NONE",
       "trainer_sight_or_berry_tree_id": "0",
       "script": "FolcloreRota4_EventScript_Bloqueio",
-      "flag": "0"
+      "flag": "FLAG_FOLCLORE_IARA_ROTA4"
     }
   ],
   "warp_events": [],

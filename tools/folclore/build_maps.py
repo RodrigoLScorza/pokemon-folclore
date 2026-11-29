@@ -331,6 +331,82 @@ def rota_4():
     return m
 
 
+# Cerrado: Rota 5, Pequizal e Rota 6 (tileset Petalburg) ----------------------------
+PB = 'LAYOUT_PETALBURG_CITY'
+
+
+@build('LAYOUT_FOLCLORE_ROTA_5', 'FolcloreRota5', 'gTileset_General', 'gTileset_Petalburg')
+def rota_5():
+    m = Map(30, 32)
+    m.forest(0, 0, 4, 32); m.forest(26, 0, 4, 32)
+    m.forest(4, 0, 10, 2); m.forest(16, 0, 10, 2)
+    m.forest(4, 30, 10, 2); m.forest(16, 30, 10, 2)
+    m.forest(4, 12, 6, 4); m.forest(18, 20, 8, 2); m.forest(20, 6, 2, 4)
+    m.path(14, 0, 2, 8); m.path(10, 6, 6, 2); m.path(10, 6, 2, 12); m.path(10, 16, 10, 2)
+    m.path(18, 16, 2, 8); m.path(14, 22, 6, 2); m.path(14, 22, 2, 10)
+    m.paths_now()
+    m.rect(16, 2, 8, 4, TALL); m.rect(4, 18, 6, 8, TALL); m.rect(20, 24, 6, 6, TALL); m.rect(12, 9, 6, 6, TALL)
+    m.ledge(4, 10, 6); m.ledge(20, 14, 6)
+    m.set(13, 2, SIGN)
+    return m.finish()
+
+
+@build('LAYOUT_FOLCLORE_PEQUIZAL', 'FolclorePequizal', 'gTileset_General', 'gTileset_Petalburg')
+def pequizal():
+    m = Map(32, 28)
+    m.forest(0, 0, 32, 2); m.forest(0, 26, 32, 2); m.forest(0, 0, 2, 28); m.forest(30, 0, 2, 28)
+    m.forest(2, 2, 2, 2); m.forest(28, 2, 2, 2); m.forest(2, 22, 4, 4)
+    m.clear_trees(14, 0, 2, 2); m.clear_trees(14, 26, 2, 2)
+    m.path(14, 0, 2, 28); m.path(4, 12, 24, 2); m.path(6, 8, 2, 4); m.path(22, 8, 2, 4)
+    m.path(9, 20, 1, 2); m.path(19, 20, 1, 2)
+    m.paths_now()
+    m.stamp(PB, 12, 4, 6, 5, 4, 3)                      # ginásio do Tião (porta 7,7)
+    m.stamp(PB, 19, 13, 4, 4, 21, 4)                    # Centro Pokémon (porta 22,7)
+    m.stamp(PB, 24, 9, 4, 4, 24, 15)                    # loja (porta 25,18)
+    m.stamp(PB, 9, 16, 4, 4, 8, 16)                     # casa (porta 9,19)
+    m.stamp(PB, 19, 21, 4, 4, 18, 16)                   # casa (porta 19,19)
+    m.set(13, 10, SIGN); m.set(3, 7, SIGN)
+    for (x, y) in [(10, 9), (11, 10), (18, 9), (19, 10), (26, 22), (27, 23)]:
+        m.set(x, y, FLOWER)
+    m.tree(24, 22)
+    return m.finish()
+
+
+@build('LAYOUT_FOLCLORE_ROTA_6', 'FolcloreRota6', 'gTileset_General', 'gTileset_Petalburg')
+def rota_6():
+    m = Map(34, 34)
+    m.forest(0, 0, 34, 2); m.forest(0, 32, 34, 2); m.forest(0, 0, 2, 34); m.forest(32, 0, 2, 34)
+    m.clear_trees(14, 0, 2, 2); m.clear_trees(30, 24, 4, 2)
+    # trilha do cerrado até a gruta (leste, em baixo)
+    m.path(14, 0, 2, 10); m.path(14, 8, 16, 2); m.path(28, 8, 2, 18); m.path(28, 24, 6, 2)
+    # acampamento do Corpo-Seco (oeste)
+    m.path(4, 14, 12, 10); m.path(14, 10, 2, 4)
+    m.paths_now()
+    m.forest(2, 12, 2, 14); m.forest(4, 24, 12, 2); m.forest(16, 14, 2, 12)
+    m.stamp(PB, 23, 22, 2, 2, 6, 16)                    # caixotes do acampamento
+    m.stamp(PB, 23, 22, 2, 2, 11, 20)
+    m.rect(18, 2, 12, 5, TALL); m.rect(4, 3, 9, 5, TALL); m.rect(20, 12, 7, 6, TALL); m.rect(20, 26, 10, 5, TALL)
+    m.forest(20, 20, 6, 4)
+    m.set(13, 3, SIGN)
+    return m.finish()
+
+
+# Ginásio do Pequizal (Tião, Inseto): colunas formam um labirinto -------------------
+@build('LAYOUT_FOLCLORE_GINASIO_PEQUIZAL', 'FolcloreGinasioPequizal', 'gTileset_Building', 'gTileset_RustboroGym')
+def ginasio_pequizal():
+    m = Map(11, 20, fill=W(0x201))
+    m.stamp(GYMRB, 0, 0, 11, 4, 0, 0)
+    for y in range(4, 20):
+        m.set(0, y, W(0x216))
+    def coluna(x, y):
+        m.stamp(GYMRB, 2, 17, 1, 2, x, y)
+    for x in (1, 2, 3, 4, 5, 6, 7, 8): coluna(x, 15)
+    for x in (3, 4, 5, 6, 7, 8, 9, 10): coluna(x, 11)
+    for x in (1, 2, 3, 4, 5, 6, 7, 8): coluna(x, 7)
+    m.stamp(GYMRB, 5, 19, 2, 1, 5, 19)                  # tapete (saída 5,19 e 6,19)
+    return m
+
+
 def run(render_dir=None):
     for name, (lid, prim, sec, fn) in MAPS.items():
         m = fn()

@@ -66,6 +66,12 @@ VM = 'MAP_FOLCLORE_VILA_MARE'
 VMPC = 'MAP_FOLCLORE_VILA_MARE_POKEMON_CENTER_1F'
 GYM2 = 'MAP_FOLCLORE_VILA_MARE_GYM'
 R4 = 'MAP_FOLCLORE_ROTA_4'
+R5 = 'MAP_FOLCLORE_ROTA_5'
+PQ = 'MAP_FOLCLORE_PEQUIZAL'
+PQPC = 'MAP_FOLCLORE_PEQUIZAL_POKEMON_CENTER_1F'
+PQMART = 'MAP_FOLCLORE_PEQUIZAL_MART'
+GYM3 = 'MAP_FOLCLORE_PEQUIZAL_GYM'
+R6 = 'MAP_FOLCLORE_ROTA_6'
 
 # Casa do protagonista ---------------------------------------------------------
 add(mapjson('FolcloreCasa2F', C2, 'LAYOUT_FOLCLORE_CASA_2F', 'MUS_LITTLEROOT', 'MAPSEC_LITTLEROOT_TOWN', 'MAP_TYPE_INDOOR',
@@ -208,11 +214,59 @@ add(mapjson('FolcloreRota4', R4, 'LAYOUT_FOLCLORE_ROTA_4', 'MUS_ROUTE110', 'MAPS
             [obj('OBJ_EVENT_GFX_SPECIES(SUICUNE)', 19, 11, 'FolcloreRota4_EventScript_IaraFala', move='MOVEMENT_TYPE_FACE_LEFT',
                  flag='FLAG_FOLCLORE_IARA_ROTA4', local_id='LOCALID_FOLCLORE_IARA'),
              obj('OBJ_EVENT_GFX_FISHERMAN', 13, 16, 'FolcloreRota4_EventScript_Pescador', move='MOVEMENT_TYPE_FACE_UP'),
-             obj('OBJ_EVENT_GFX_HIKER', 14, 27, 'FolcloreRota4_EventScript_Bloqueio', move='MOVEMENT_TYPE_FACE_UP')],
+             obj('OBJ_EVENT_GFX_HIKER', 14, 27, 'FolcloreRota4_EventScript_Bloqueio', move='MOVEMENT_TYPE_FACE_UP', flag='FLAG_FOLCLORE_IARA_ROTA4')],
             [],
             [sign(13, 3, 'FolcloreRota4_EventScript_Placa')],
-            conns=[conn(VM, 'up', 0)],
+            conns=[conn(VM, 'up', 0), conn(R5, 'down', 0)],
             coords=[coord(x, 12, 'VAR_FOLCLORE_IARA', 0, 'FolcloreRota4_EventScript_Iara') for x in range(12, 21)]))
+
+
+add(mapjson('FolcloreRota5', R5, 'LAYOUT_FOLCLORE_ROTA_5', 'MUS_ROUTE113', 'MAPSEC_ROUTE_105', 'MAP_TYPE_ROUTE',
+            [trainer('OBJ_EVENT_GFX_BUG_CATCHER', 12, 16, 'FolcloreRota5_EventScript_Treinador1', 'MOVEMENT_TYPE_FACE_RIGHT', 3),
+             trainer('OBJ_EVENT_GFX_LASS', 19, 20, 'FolcloreRota5_EventScript_Treinador2', 'MOVEMENT_TYPE_FACE_LEFT', 3),
+             obj('OBJ_EVENT_GFX_HIKER', 16, 8, 'FolcloreRota5_EventScript_Viajante', move='MOVEMENT_TYPE_FACE_DOWN')],
+            [], [sign(13, 2, 'FolcloreRota5_EventScript_Placa')],
+            conns=[conn(R4, 'up', 0), conn(PQ, 'down', 0)]))
+
+add(mapjson('FolclorePequizal', PQ, 'LAYOUT_FOLCLORE_PEQUIZAL', 'MUS_FALLARBOR', 'MAPSEC_MAUVILLE_CITY', 'MAP_TYPE_TOWN',
+            [obj('OBJ_EVENT_GFX_OLD_MAN', 12, 11, 'FolclorePequizal_EventScript_Contador', move='MOVEMENT_TYPE_FACE_DOWN'),
+             obj('OBJ_EVENT_GFX_WOMAN_5', 18, 13, 'FolclorePequizal_EventScript_Mulher', move='MOVEMENT_TYPE_WANDER_AROUND', rx=2, ry=1),
+             obj('OBJ_EVENT_GFX_BUG_CATCHER', 6, 9, 'FolclorePequizal_EventScript_Menino', move='MOVEMENT_TYPE_FACE_UP'),
+             obj('OBJ_EVENT_GFX_POLICEMAN', 14, 25, 'FolclorePequizal_EventScript_Guarda', move='MOVEMENT_TYPE_FACE_UP', flag='FLAG_BADGE03_GET')],
+            [warp(7, 7, GYM3, 0), warp(22, 7, PQPC, 0), warp(25, 18, PQMART, 0)],
+            [sign(13, 10, 'FolclorePequizal_EventScript_Placa'), sign(3, 7, 'FolclorePequizal_EventScript_PlacaGinasio'),
+             sign(9, 19, 'FolclorePequizal_EventScript_PortaFechada'), sign(19, 19, 'FolclorePequizal_EventScript_PortaFechada')],
+            conns=[conn(R5, 'up', 0), conn(R6, 'down', 0)]))
+
+add(mapjson('FolclorePequizal_PokemonCenter_1F', PQPC, 'LAYOUT_POKEMON_CENTER_1F', 'MUS_POKE_CENTER', 'MAPSEC_MAUVILLE_CITY', 'MAP_TYPE_INDOOR',
+            [obj('OBJ_EVENT_GFX_NURSE', 7, 2, 'FolclorePequizal_PokemonCenter_1F_EventScript_Nurse', local_id='LOCALID_FOLCLORE_PEQUIZAL_NURSE')],
+            [warp(7, 8, PQ, 1, 3), warp(6, 8, PQ, 1, 3)], running=False))
+
+add(mapjson('FolclorePequizal_Mart', PQMART, 'LAYOUT_MART', 'MUS_POKE_MART', 'MAPSEC_MAUVILLE_CITY', 'MAP_TYPE_INDOOR',
+            [obj('OBJ_EVENT_GFX_MART_EMPLOYEE', 1, 3, 'FolclorePequizal_Mart_EventScript_Clerk', move='MOVEMENT_TYPE_FACE_RIGHT')],
+            [warp(3, 7, PQ, 2), warp(4, 7, PQ, 2)], running=False))
+
+add(mapjson('FolclorePequizal_Gym', GYM3, 'LAYOUT_FOLCLORE_GINASIO_PEQUIZAL', 'MUS_GYM', 'MAPSEC_MAUVILLE_CITY', 'MAP_TYPE_INDOOR',
+            [obj('OBJ_EVENT_GFX_EXPERT_M', 5, 2, 'FolclorePequizal_Gym_EventScript_Tiao'),
+             trainer('OBJ_EVENT_GFX_BUG_CATCHER', 3, 17, 'FolclorePequizal_Gym_EventScript_Ze', 'MOVEMENT_TYPE_FACE_RIGHT', 5),
+             trainer('OBJ_EVENT_GFX_BUG_CATCHER', 8, 13, 'FolclorePequizal_Gym_EventScript_Bentinho', 'MOVEMENT_TYPE_FACE_LEFT', 6),
+             trainer('OBJ_EVENT_GFX_BUG_CATCHER', 3, 9, 'FolclorePequizal_Gym_EventScript_Juca', 'MOVEMENT_TYPE_FACE_RIGHT', 6),
+             obj('OBJ_EVENT_GFX_MAN_2', 7, 18, 'FolclorePequizal_Gym_EventScript_Guia', move='MOVEMENT_TYPE_FACE_DOWN')],
+            [warp(5, 19, PQ, 0), warp(6, 19, PQ, 0)], running=False))
+
+add(mapjson('FolcloreRota6', R6, 'LAYOUT_FOLCLORE_ROTA_6', 'MUS_ROUTE113', 'MAPSEC_ROUTE_106', 'MAP_TYPE_ROUTE',
+            [obj('OBJ_EVENT_GFX_NINJA_BOY', 15, 7, 'FolcloreRota6_EventScript_CaiporaFala', move='MOVEMENT_TYPE_FACE_UP',
+                 flag='FLAG_HIDE_FOLCLORE_CAIPORA', local_id='LOCALID_FOLCLORE_CAIPORA'),
+             dict(trainer('OBJ_EVENT_GFX_AQUA_MEMBER_M', 7, 15, 'FolcloreRota6_EventScript_Recruta1', 'MOVEMENT_TYPE_FACE_RIGHT', 4), flag='FLAG_FOLCLORE_ACAMPAMENTO_OK'),
+             dict(trainer('OBJ_EVENT_GFX_AQUA_MEMBER_F', 13, 18, 'FolcloreRota6_EventScript_Recruta2', 'MOVEMENT_TYPE_FACE_LEFT', 4), flag='FLAG_FOLCLORE_ACAMPAMENTO_OK'),
+             obj('OBJ_EVENT_GFX_AQUA_MEMBER_F', 9, 22, 'FolcloreRota6_EventScript_Chefe', move='MOVEMENT_TYPE_FACE_UP',
+                 flag='FLAG_FOLCLORE_ACAMPAMENTO_OK', local_id='LOCALID_FOLCLORE_CHEFE_CS'),
+             obj('OBJ_EVENT_GFX_HIKER', 31, 24, 'FolcloreRota6_EventScript_Gruta', move='MOVEMENT_TYPE_FACE_LEFT'),
+             trainer('OBJ_EVENT_GFX_PICNICKER', 24, 10, 'FolcloreRota6_EventScript_Treinadora', 'MOVEMENT_TYPE_FACE_DOWN', 3)],
+            [], [sign(13, 3, 'FolcloreRota6_EventScript_Placa')],
+            conns=[conn(PQ, 'up', 0)],
+            coords=[coord(14, 5, 'VAR_FOLCLORE_CORPO_SECO', 0, 'FolcloreRota6_EventScript_Caipora'),
+                    coord(15, 5, 'VAR_FOLCLORE_CORPO_SECO', 0, 'FolcloreRota6_EventScript_Caipora')]))
 
 
 def main():

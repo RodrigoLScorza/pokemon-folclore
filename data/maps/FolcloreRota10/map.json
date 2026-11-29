@@ -1,0 +1,197 @@
+{
+  "id": "MAP_FOLCLORE_ROTA_10",
+  "name": "FolcloreRota10",
+  "layout": "LAYOUT_FOLCLORE_ROTA_10",
+  "music": "MUS_ROUTE120",
+  "region": "REGION_HOENN",
+  "region_map_section": "MAPSEC_ROUTE_114",
+  "requires_flash": false,
+  "weather": "WEATHER_SUNNY",
+  "map_type": "MAP_TYPE_ROUTE",
+  "allow_cycling": false,
+  "allow_escaping": false,
+  "allow_running": true,
+  "show_map_name": true,
+  "battle_scene": "MAP_BATTLE_SCENE_NORMAL",
+  "connections": [
+    {
+      "map": "MAP_FOLCLORE_VILA_CANDEIA",
+      "offset": 0,
+      "direction": "down"
+    },
+    {
+      "map": "MAP_FOLCLORE_ROTA_11",
+      "offset": 0,
+      "direction": "up"
+    }
+  ],
+  "object_events": [
+    {
+      "graphics_id": "OBJ_EVENT_GFX_CAMPER",
+      "x": 7,
+      "y": 8,
+      "elevation": 3,
+      "movement_type": "MOVEMENT_TYPE_FACE_RIGHT",
+      "movement_range_x": 0,
+      "movement_range_y": 0,
+      "trainer_type": "TRAINER_TYPE_NORMAL",
+      "trainer_sight_or_berry_tree_id": "4",
+      "script": "FolcloreRota10_EventScript_Vaqueiro",
+      "flag": "0"
+    },
+    {
+      "graphics_id": "OBJ_EVENT_GFX_PICNICKER",
+      "x": 18,
+      "y": 34,
+      "elevation": 3,
+      "movement_type": "MOVEMENT_TYPE_FACE_LEFT",
+      "movement_range_x": 0,
+      "movement_range_y": 0,
+      "trainer_type": "TRAINER_TYPE_NORMAL",
+      "trainer_sight_or_berry_tree_id": "4",
+      "script": "FolcloreRota10_EventScript_Roceira",
+      "flag": "0"
+    },
+    {
+      "local_id": "LOCALID_FOLCLORE_MULA",
+      "graphics_id": "OBJ_EVENT_GFX_SPECIES(RAPIDASH)",
+      "x": 9,
+      "y": 38,
+      "elevation": 3,
+      "movement_type": "MOVEMENT_TYPE_WANDER_AROUND",
+      "movement_range_x": 3,
+      "movement_range_y": 1,
+      "trainer_type": "TRAINER_TYPE_NONE",
+      "trainer_sight_or_berry_tree_id": "0",
+      "script": "FolcloreRota10_EventScript_Mula",
+      "flag": "FLAG_HIDE_FOLCLORE_MULA"
+    },
+    {
+      "local_id": "LOCALID_FOLCLORE_CELEBI_R10",
+      "graphics_id": "OBJ_EVENT_GFX_SPECIES(CELEBI)",
+      "x": 14,
+      "y": 24,
+      "elevation": 3,
+      "movement_type": "MOVEMENT_TYPE_FACE_DOWN",
+      "movement_range_x": 0,
+      "movement_range_y": 0,
+      "trainer_type": "TRAINER_TYPE_NONE",
+      "trainer_sight_or_berry_tree_id": "0",
+      "script": "FolcloreRota10_EventScript_Nada",
+      "flag": "FLAG_HIDE_FOLCLORE_PASSADO"
+    },
+    {
+      "local_id": "LOCALID_FOLCLORE_PAI_JOVEM",
+      "graphics_id": "OBJ_EVENT_GFX_MAN_1",
+      "x": 15,
+      "y": 24,
+      "elevation": 3,
+      "movement_type": "MOVEMENT_TYPE_FACE_UP",
+      "movement_range_x": 0,
+      "movement_range_y": 0,
+      "trainer_type": "TRAINER_TYPE_NONE",
+      "trainer_sight_or_berry_tree_id": "0",
+      "script": "FolcloreRota10_EventScript_Nada",
+      "flag": "FLAG_HIDE_FOLCLORE_PASSADO"
+    },
+    {
+      "local_id": "LOCALID_FOLCLORE_BOITATA_R10",
+      "graphics_id": "OBJ_EVENT_GFX_SPECIES(MOLTRES)",
+      "x": 14,
+      "y": 22,
+      "elevation": 3,
+      "movement_type": "MOVEMENT_TYPE_FACE_DOWN",
+      "movement_range_x": 0,
+      "movement_range_y": 0,
+      "trainer_type": "TRAINER_TYPE_NONE",
+      "trainer_sight_or_berry_tree_id": "0",
+      "script": "FolcloreRota10_EventScript_Nada",
+      "flag": "FLAG_HIDE_FOLCLORE_PASSADO"
+    },
+    {
+      "local_id": "LOCALID_FOLCLORE_CACADOR_1",
+      "graphics_id": "OBJ_EVENT_GFX_HIKER",
+      "x": 13,
+      "y": 21,
+      "elevation": 3,
+      "movement_type": "MOVEMENT_TYPE_FACE_DOWN",
+      "movement_range_x": 0,
+      "movement_range_y": 0,
+      "trainer_type": "TRAINER_TYPE_NONE",
+      "trainer_sight_or_berry_tree_id": "0",
+      "script": "FolcloreRota10_EventScript_Nada",
+      "flag": "FLAG_HIDE_FOLCLORE_PASSADO"
+    },
+    {
+      "local_id": "LOCALID_FOLCLORE_CACADOR_2",
+      "graphics_id": "OBJ_EVENT_GFX_HIKER",
+      "x": 16,
+      "y": 21,
+      "elevation": 3,
+      "movement_type": "MOVEMENT_TYPE_FACE_DOWN",
+      "movement_range_x": 0,
+      "movement_range_y": 0,
+      "trainer_type": "TRAINER_TYPE_NONE",
+      "trainer_sight_or_berry_tree_id": "0",
+      "script": "FolcloreRota10_EventScript_Nada",
+      "flag": "FLAG_HIDE_FOLCLORE_PASSADO"
+    }
+  ],
+  "warp_events": [],
+  "coord_events": [
+    {
+      "type": "trigger",
+      "x": 14,
+      "y": 26,
+      "elevation": 3,
+      "var": "VAR_FOLCLORE_CELEBI",
+      "var_value": "0",
+      "script": "FolcloreRota10_EventScript_Celebi"
+    },
+    {
+      "type": "trigger",
+      "x": 14,
+      "y": 26,
+      "elevation": 3,
+      "var": "VAR_FOLCLORE_CELEBI",
+      "var_value": "1",
+      "script": "FolcloreRota10_EventScript_Celebi"
+    },
+    {
+      "type": "trigger",
+      "x": 15,
+      "y": 26,
+      "elevation": 3,
+      "var": "VAR_FOLCLORE_CELEBI",
+      "var_value": "0",
+      "script": "FolcloreRota10_EventScript_Celebi"
+    },
+    {
+      "type": "trigger",
+      "x": 15,
+      "y": 26,
+      "elevation": 3,
+      "var": "VAR_FOLCLORE_CELEBI",
+      "var_value": "1",
+      "script": "FolcloreRota10_EventScript_Celebi"
+    }
+  ],
+  "bg_events": [
+    {
+      "type": "sign",
+      "x": 13,
+      "y": 40,
+      "elevation": 0,
+      "player_facing_dir": "BG_EVENT_PLAYER_FACING_ANY",
+      "script": "FolcloreRota10_EventScript_Placa"
+    },
+    {
+      "type": "sign",
+      "x": 12,
+      "y": 14,
+      "elevation": 0,
+      "player_facing_dir": "BG_EVENT_PLAYER_FACING_ANY",
+      "script": "FolcloreRota10_EventScript_PlacaPonte"
+    }
+  ]
+}

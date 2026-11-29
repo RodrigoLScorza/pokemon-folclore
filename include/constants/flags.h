@@ -60,8 +60,8 @@
 #define FLAG_HIDE_FOLCLORE_CAIO_GRUTA    0x26 // Folclore: o Caio já foi embora da Gruta do Sumidouro
 #define FLAG_FOLCLORE_USINA_OK    0x27 // Folclore: Usina da Serra liberada
 #define FLAG_HIDE_FOLCLORE_VAZ_USINA    0x28 // Folclore: Doutor Vaz escondido na usina
-#define FLAG_UNUSED_0x029    0x29 // Unused Flag
-#define FLAG_UNUSED_0x02A    0x2A // Unused Flag
+#define FLAG_HIDE_FOLCLORE_MULA    0x29 // Folclore: Mula sem cabeça (só de noite na Rota 10)
+#define FLAG_HIDE_FOLCLORE_PASSADO    0x2A // Folclore: pessoas da visão do passado (Celebi)
 #define FLAG_UNUSED_0x02B    0x2B // Unused Flag
 #define FLAG_UNUSED_0x02C    0x2C // Unused Flag
 #define FLAG_UNUSED_0x02D    0x2D // Unused Flag

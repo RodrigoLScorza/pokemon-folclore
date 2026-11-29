@@ -399,6 +399,14 @@
       "y": 9,
       "respawn_map": "MAP_FOLCLORE_VILA_CANDEIA_POKEMON_CENTER_1F",
       "respawn_npc": "LOCALID_FOLCLORE_CANDEIA_NURSE"
+    },
+    {
+      "id": "HEAL_LOCATION_FOLCLORE_BRASA",
+      "map": "MAP_FOLCLORE_BRASA_ALTA",
+      "x": 21,
+      "y": 9,
+      "respawn_map": "MAP_FOLCLORE_BRASA_ALTA_POKEMON_CENTER_1F",
+      "respawn_npc": "LOCALID_FOLCLORE_BRASA_NURSE"
     }
   ]
 }

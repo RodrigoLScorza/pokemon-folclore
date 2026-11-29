@@ -574,8 +574,8 @@ FB = 'LAYOUT_FALLARBOR_TOWN'
 def vila_candeia():
     m = Map(30, 26)
     m.forest(0, 0, 30, 2); m.forest(0, 24, 30, 2); m.forest(0, 0, 2, 26); m.forest(28, 0, 2, 26)
-    m.clear_trees(14, 24, 2, 2)
-    m.path(14, 11, 2, 15); m.path(3, 11, 24, 2); m.path(6, 9, 1, 2); m.path(22, 9, 1, 2)
+    m.clear_trees(14, 24, 2, 2); m.clear_trees(14, 0, 2, 2)
+    m.path(14, 0, 2, 26); m.path(3, 11, 24, 2); m.path(6, 9, 1, 2); m.path(22, 9, 1, 2)
     m.paths_now()
     m.stamp(FB, 6, 3, 5, 5, 4, 4)       # ginásio da Dona Lurdes (porta 6,8)
     m.stamp(FB, 13, 4, 4, 4, 21, 5)     # Centro Pokémon (porta 22,8)
@@ -604,6 +604,83 @@ def ginasio_candeia():
             coluna(x, y)
     for x in (1, 3, 5, 7, 9):
         coluna(x, 16)
+    m.stamp(GYMRB, 5, 19, 2, 1, 5, 19)
+    return m
+
+
+# Ato 3/4: Rota 10 (ponte velha), Rota 11 (canavial) e Brasa Alta ------------------
+R114 = 'LAYOUT_ROUTE114'
+
+
+@build('LAYOUT_FOLCLORE_ROTA_10', 'FolcloreRota10', 'gTileset_General', 'gTileset_Fallarbor')
+def rota_10():
+    m = Map(28, 44)
+    m.forest(0, 0, 4, 44); m.forest(24, 0, 4, 44)
+    m.forest(4, 0, 10, 2); m.forest(16, 0, 8, 2); m.forest(4, 42, 10, 2); m.forest(16, 42, 8, 2)
+    m.path(14, 0, 2, 16); m.path(14, 28, 2, 16); m.path(6, 34, 8, 2); m.path(16, 8, 6, 2)
+    m.paths_now()
+    m.stamp(R114, 14, 21, 12, 12, 8, 16)   # rio com a ponte velha (ponte em x13..16)
+    m.forest(4, 16, 4, 12); m.forest(20, 16, 4, 12)
+    m.rect(4, 4, 9, 8, TALL); m.rect(17, 11, 6, 4, TALL); m.rect(4, 37, 9, 4, TALL); m.rect(17, 30, 6, 10, TALL)
+    m.forest(4, 28, 3, 5); m.forest(21, 2, 3, 5)
+    m.set(13, 40, SIGN); m.set(12, 14, SIGN)
+    return m.finish()
+
+
+@build('LAYOUT_FOLCLORE_ROTA_11', 'FolcloreRota11', 'gTileset_General', 'gTileset_Lavaridge')
+def rota_11():
+    m = Map(28, 40)
+    m.forest(0, 0, 4, 40); m.forest(24, 0, 4, 40)
+    m.forest(4, 0, 10, 2); m.forest(16, 0, 8, 2); m.forest(4, 38, 10, 2); m.forest(16, 38, 8, 2)
+    # canavial: muito mato alto com corredores
+    m.path(14, 30, 2, 10); m.path(8, 30, 8, 2); m.path(8, 20, 2, 12); m.path(8, 20, 12, 2); m.path(18, 10, 2, 12)
+    m.path(14, 10, 6, 2); m.path(14, 0, 2, 12)
+    m.paths_now()
+    m.rect(4, 2, 10, 8, TALL); m.rect(16, 2, 8, 8, TALL); m.rect(4, 10, 10, 10, TALL); m.rect(20, 12, 4, 18, TALL)
+    m.rect(10, 22, 10, 8, TALL); m.rect(4, 22, 4, 16, TALL); m.rect(16, 32, 8, 6, TALL)
+    m.ledge(10, 25, 6)
+    m.set(13, 36, SIGN)
+    return m.finish()
+
+
+LV = 'LAYOUT_LAVARIDGE_TOWN'
+
+
+@build('LAYOUT_FOLCLORE_BRASA_ALTA', 'FolcloreBrasaAlta', 'gTileset_General', 'gTileset_Lavaridge')
+def brasa_alta():
+    m = Map(32, 28)
+    m.forest(0, 0, 32, 2); m.forest(0, 26, 32, 2); m.forest(0, 0, 2, 28); m.forest(30, 0, 2, 28)
+    m.clear_trees(14, 26, 2, 2); m.clear_trees(14, 0, 2, 2)
+    m.path(14, 0, 2, 28); m.path(3, 10, 26, 2); m.path(6, 9, 2, 1); m.path(21, 8, 1, 2); m.path(26, 8, 1, 2)
+    m.paths_now()
+    m.stamp(LV, 2, 11, 6, 5, 3, 4)       # ginásio do Malasartes (porta 6,8)
+    m.stamp(LV, 8, 3, 4, 4, 20, 5)       # Centro Pokémon (porta 21,8)
+    m.stamp(LV, 14, 2, 4, 4, 25, 5)      # loja (porta 26,8)
+    m.stamp(LV, 2, 2, 6, 5, 4, 16)       # fonte termal
+    m.stamp(LV, 11, 12, 4, 4, 19, 17)    # casa (porta 20,20)
+    m.stamp(LV, 15, 12, 4, 4, 24, 17)    # casa (porta 25,20)
+    m.set(13, 12, SIGN); m.set(9, 8, SIGN)
+    for (x, y) in [(11, 14), (12, 15), (17, 14), (11, 22), (12, 23)]:
+        m.set(x, y, FLOWER)
+    return m.finish()
+
+
+@build('LAYOUT_FOLCLORE_GINASIO_BRASA', 'FolcloreGinasioBrasa', 'gTileset_Building', 'gTileset_RustboroGym')
+def ginasio_brasa():
+    m = Map(11, 20, fill=W(0x201))
+    m.stamp(GYMRB, 0, 0, 11, 4, 0, 0)
+    for y in range(4, 20):
+        m.set(0, y, W(0x216))
+
+    def coluna(x, y):
+        m.stamp(GYMRB, 2, 17, 1, 2, x, y)
+    # duas fileiras de colunas com uma só passagem cada, alternando os lados
+    for x in range(2, 11):
+        coluna(x, 15)
+    for x in range(1, 10):
+        coluna(x, 11)
+    for x in range(2, 11):
+        coluna(x, 7)
     m.stamp(GYMRB, 5, 19, 2, 1, 5, 19)
     return m
 

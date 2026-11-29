@@ -52,10 +52,11 @@ FolcloreVilaCandeia_Text_Menino:
 	.string "LURDES me dão medo... e eu adoro!$"
 
 FolcloreVilaCandeia_Text_Guarda:
-	.string "A ponte velha a leste caiu com a\n"
-	.string "chuva da serra.\p"
-	.string "Vai demorar um pouco pra\n"
-	.string "consertar.$"
+	.string "O caminho pra ponte velha só abre\n"
+	.string "pra quem tem a insígnia da DONA\l"
+	.string "LURDES.\p"
+	.string "De noite aparece cada coisa por\n"
+	.string "lá... Precisa ter coragem!$"
 
 FolcloreVilaCandeia_Text_Placa:
 	.string "VILA CANDEIA\n"

@@ -182,6 +182,27 @@ static const struct FolcloreBiomeMon sBiomeVale[] =
     FAMILY(SINISTEA,   ALL),
 };
 
+// Canavial: calor, bichos de fazenda e o que gosta de fogo.
+static const struct FolcloreBiomeMon sBiomeCanavial[] =
+{
+    FAMILY(GROWLITHE,  DAY),
+    FAMILY(PONYTA,     LIGHT),
+    FAMILY(LITLEO,     DAY),
+    FAMILY(FLETCHLING, LIGHT),
+    FAMILY(SUNKERN,    DAY),
+    FAMILY(BELLSPROUT, ALL),
+    FAMILY(TAUROS,     DAY),
+    FAMILY(MILTANK,    DAY),
+    FAMILY(MUDBRAY,    ALL),
+    FAMILY(NINCADA,    ALL),
+    FAMILY(KRICKETOT,  NIGHT),
+    FAMILY(ROCKRUFF,   ALL),
+    FAMILY(SIZZLIPEDE, NIGHT),
+    FAMILY(SLUGMA,     ALL),
+    FAMILY(NUMEL,      ALL),
+    FAMILY(RATTATA,    NIGHT),
+};
+
 struct FolcloreBiomeInfo
 {
     const struct FolcloreBiomeMon *mons;
@@ -198,6 +219,7 @@ static const struct FolcloreBiomeInfo sBiomes[BIOME_COUNT] =
     [BIOME_CAVERNA] = { sBiomeCaverna, ARRAY_COUNT(sBiomeCaverna), 2 },
     [BIOME_SERRA]   = { sBiomeSerra,   ARRAY_COUNT(sBiomeSerra),   2 },
     [BIOME_VALE]    = { sBiomeVale,    ARRAY_COUNT(sBiomeVale),    3 },
+    [BIOME_CANAVIAL] = { sBiomeCanavial, ARRAY_COUNT(sBiomeCanavial), 3 },
 };
 
 // Peso de cada raridade no sorteio e quanto ela soma ao nível.
@@ -227,6 +249,8 @@ static const struct FolcloreMapBiome sMapBiomes[] =
     { MAP_KEY(MAP_FOLCLORE_ROTA_7), BIOME_SERRA, 16, 22 },
     { MAP_KEY(MAP_FOLCLORE_ROTA_8), BIOME_SERRA, 20, 26 },
     { MAP_KEY(MAP_FOLCLORE_ROTA_9), BIOME_VALE, 23, 29 },
+    { MAP_KEY(MAP_FOLCLORE_ROTA_10), BIOME_CAMPO, 26, 32 },
+    { MAP_KEY(MAP_FOLCLORE_ROTA_11), BIOME_CANAVIAL, 28, 34 },
 };
 
 static const struct FolcloreMapBiome *GetMapEntry(void)

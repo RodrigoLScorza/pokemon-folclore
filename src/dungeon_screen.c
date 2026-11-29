@@ -1294,14 +1294,12 @@ static u8 CountEnemyRemaining(void)
 }
 
 // Regra do Rodrigo: o adversário põe o time inteiro em campo, e o jogador entra com a
-// mesma quantidade (limitado ao que tiver). No Difícil, o jogador entra com um a menos.
+// mesma quantidade (limitado ao que tiver).
 static u8 GetPlayerFieldTarget(void)
 {
     u8 enemies = CountEnemyRemaining();
     if (enemies == 0)
         enemies = 1;
-    if (sScreen.arenaMode == ARENA_MODE_HARD && enemies > 1)
-        enemies--;
     return enemies;
 }
 

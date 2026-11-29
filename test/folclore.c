@@ -78,7 +78,7 @@ TEST("(Folclore) De noite aparecem os Pokémon da noite")
     }
 }
 
-TEST("(Folclore) Bando vai de 2 a 8, e o enorme (4 a 8) é raro")
+TEST("(Folclore) Bando vai de 2 a 8, e o enorme (4 a 8) é mais raro")
 {
     struct FolcloreWildRoll roll;
     u32 i, maxSize = 1, big = 0, small = 0;
@@ -96,5 +96,5 @@ TEST("(Folclore) Bando vai de 2 a 8, e o enorme (4 a 8) é raro")
     }
     EXPECT_GT(big, 0);
     EXPECT_GT(small, big);       // bando comum é bem mais frequente que o enorme
-    EXPECT_LT(big, 5000 / 50);   // enorme: menos de 2%
+    EXPECT_LT(big, 5000 / 25);   // enorme: menos de 4%
 }

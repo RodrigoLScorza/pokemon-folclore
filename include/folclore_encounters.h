@@ -40,8 +40,8 @@ enum FolcloreRarity
 #define TIMES_ALL     (TIMES_MORNING | TIMES_DAY | TIMES_EVENING | TIMES_NIGHT)
 #define TIMES_LIGHT   (TIMES_MORNING | TIMES_DAY | TIMES_EVENING)
 
-#define FOLCLORE_HORDE_CHANCE      40   // em 1000: bando de 2 ou 3
-#define FOLCLORE_BIG_HORDE_CHANCE   5   // em 1000: bando enorme de 4 a 8
+#define FOLCLORE_HORDE_CHANCE     150   // em 1000: bando de 2 ou 3
+#define FOLCLORE_BIG_HORDE_CHANCE  30   // em 1000: bando enorme de 4 a 8
 #define FOLCLORE_MAX_HORDE          8
 
 struct FolcloreWildRoll

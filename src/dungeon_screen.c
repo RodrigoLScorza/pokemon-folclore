@@ -6,6 +6,8 @@
 #include "bg.h"
 #include "dungeon.h"
 #include "dungeon_screen.h"
+#include "folclore_encounters.h"
+#include "rtc.h"
 #include "event_object_movement.h"
 #include "event_data.h"
 #include "evolution_scene.h"
@@ -227,6 +229,10 @@ EWRAM_DATA static struct DungeonScreen sScreen = {0};
 EWRAM_DATA static u16 sTilemap[64 * 64] = {0};
 EWRAM_DATA static u8 sReach[DUNGEON_MAX_HEIGHT][DUNGEON_MAX_WIDTH] = {0};
 EWRAM_DATA static u32 sHpBarTiles[DUNGEON_MAX_ACTORS][16] = {0};
+EWRAM_DATA static u32 sTrailPersonality[DUNGEON_MAX_ACTORS] = {0}; // inimigos da Trilha (shiny e captura)
+EWRAM_DATA static bool8 sTrailShiny[DUNGEON_MAX_ACTORS] = {0};
+static bool32 IsActorShiny(u8 actorId);
+static struct Pokemon *GetEnemyMon(u8 enemySlot);
 EWRAM_DATA static u8 sHpBarSpriteIds[DUNGEON_MAX_ACTORS] = {0};
 static void CreateHpBarSprite(u8 actorId);
 static void SetWindowShown(u8 windowId, bool32 shown);
@@ -461,6 +467,8 @@ static const u8 sText_NoFoeNear[] = _("Nenhum inimigo por perto");
 static const u8 sText_WantsToBattle[] = _(" quer lutar!");
 static const u8 sText_WildA[] = _("Um ");
 static const u8 sText_WildAppeared[] = _(" selvagem apareceu!");
+static const u8 sText_WildShinyAppeared[] = _(" brilhante apareceu!");
+static const u8 sText_HordeOf[] = _("Um bando de ");
 static const u8 sText_FaintedArena[] = _(" desmaiou!");
 static const u8 sText_MenuFlee[] = _("Fugir");
 static const u8 sText_CantFlee[] = _("Não dá para fugir de uma batalha\ncontra treinador!");
@@ -757,7 +765,8 @@ static void CreateActorSprites(void)
         sScreen.spriteIds[i] = SPRITE_NONE;
         if (!actor->active)
             continue;
-        sScreen.spriteIds[i] = CreateObjectGraphicsSprite(OBJ_EVENT_MON + actor->species, SpriteCallbackDummy, 0, 0, 0);
+        sScreen.spriteIds[i] = CreateObjectGraphicsSprite(OBJ_EVENT_MON + actor->species + (IsActorShiny(i) ? OBJ_EVENT_MON_SHINY : 0),
+                                                          SpriteCallbackDummy, 0, 0, 0);
         if (sScreen.spriteIds[i] == MAX_SPRITES)
         {
             sScreen.spriteIds[i] = SPRITE_NONE;
@@ -856,7 +865,20 @@ static void HpBarPixel(u32 *tiles, u32 x, u32 y, u32 color)
     *word = (*word & ~(0xFu << ((x % 8) * 4))) | (color << ((x % 8) * 4));
 }
 
-static void DrawHpBar(u32 *tiles, const struct DungeonActor *actor)
+static bool32 IsActorShiny(u8 actorId)
+{
+    if (actorId >= DUNGEON_MAX_ACTORS)
+        return FALSE;
+    if (sScreen.partySlot[actorId] < PARTY_SIZE)
+        return IsMonShiny(&gParties[B_TRAINER_PLAYER][sScreen.partySlot[actorId]]);
+    if (IS_ARENA() && sScreen.enemySlot[actorId] != NO_ENEMY_SLOT)
+        return IsMonShiny(GetEnemyMon(sScreen.enemySlot[actorId]));
+    if (!IS_ARENA() && gDungeon->actors[actorId].side == DUNGEON_SIDE_ENEMY)
+        return sTrailShiny[actorId];
+    return FALSE;
+}
+
+static void DrawHpBar(u32 *tiles, const struct DungeonActor *actor, bool32 shiny)
 {
     u8 digits[3];
     u32 count = 0, level = actor->level, i, x, y, fill, color;
@@ -887,6 +909,15 @@ static void DrawHpBar(u32 *tiles, const struct DungeonActor *actor)
                     HpBarPixel(tiles, i * 4 + x, y, actor->side == DUNGEON_SIDE_ENEMY ? HPBAR_COLOR_ORANGE : HPBAR_COLOR_WHITE);
             }
         }
+    }
+    // Shiny: estrelinha amarela à direita do nível.
+    if (shiny)
+    {
+        HpBarPixel(tiles, 13, 0, HPBAR_COLOR_YELLOW);
+        HpBarPixel(tiles, 12, 1, HPBAR_COLOR_YELLOW);
+        HpBarPixel(tiles, 13, 1, HPBAR_COLOR_WHITE);
+        HpBarPixel(tiles, 14, 1, HPBAR_COLOR_YELLOW);
+        HpBarPixel(tiles, 13, 2, HPBAR_COLOR_YELLOW);
     }
     // Barra: borda preta e 14 pixels de HP.
     fill = actor->maxHp ? (actor->hp * 14 + actor->maxHp - 1) / actor->maxHp : 0;
@@ -951,7 +982,7 @@ static void UpdateHpBars(void)
             gSprites[sHpBarSpriteIds[i]].invisible = TRUE;
             continue;
         }
-        DrawHpBar(sHpBarTiles[i], actor);
+        DrawHpBar(sHpBarTiles[i], actor, IsActorShiny(i));
         tileStart = GetSpriteTileStartByTag(HPBAR_TAG_BASE + i);
         if (tileStart != 0xFFFF)
             CpuCopy32(sHpBarTiles[i], (void *)(OBJ_VRAM0 + tileStart * TILE_SIZE_4BPP), 64);
@@ -1202,7 +1233,15 @@ static u8 GetEnemyFieldTarget(void)
 static u8 GetEnemySlotCount(void)
 {
     if (sScreen.mode == MODE_ARENA_WILD)
-        return WILD_DOUBLE_BATTLE ? 2 : 1;
+    {
+        // Um selvagem, dois na grama dupla, ou o bando inteiro (até 3).
+        u32 count = 1;
+        while (count < 3 && GetMonData(&gParties[B_TRAINER_OPPONENT_A][count], MON_DATA_SPECIES) != SPECIES_NONE)
+            count++;
+        if (WILD_DOUBLE_BATTLE && count < 2)
+            count = 2;
+        return count;
+    }
     if (gBattleTypeFlags & BATTLE_TYPE_TWO_OPPONENTS)
         return PARTY_SIZE * 2;
     return PARTY_SIZE;
@@ -1429,12 +1468,29 @@ static void SetUpFloor(u8 floorId)
             sScreen.partySlot[id] = 1;
     }
 
+    // Os inimigos da Trilha são sorteados do bioma da mata (o andar só define onde
+    // eles ficam). O nível acompanha as insígnias e o progresso, mais um por andar.
     for (i = 0; i < ARRAY_COUNT(floor->enemies); i++)
     {
+        struct FolcloreWildRoll roll;
+        u32 personality = Random32();
         if (floor->enemies[i].species == SPECIES_NONE)
             continue;
-        CreateRandomMon(tempMon, floor->enemies[i].species, floor->enemies[i].level);
-        Dungeon_AddActorFromMon(gDungeon, tempMon, DUNGEON_SIDE_ENEMY, floor->enemies[i].x, floor->enemies[i].y);
+        Folclore_RollWildMon(BIOME_MATA, GetTimeOfDay(), &roll);
+        if (roll.species == SPECIES_NONE)
+        {
+            roll.species = floor->enemies[i].species;
+            roll.level = floor->enemies[i].level;
+        }
+        roll.level = min(100, roll.level + floorId);
+        CreateMonWithIVs(tempMon, roll.species, roll.level, personality, OTID_STRUCT_PLAYER_ID, USE_RANDOM_IVS);
+        GiveMonInitialMoveset(tempMon);
+        id = Dungeon_AddActorFromMon(gDungeon, tempMon, DUNGEON_SIDE_ENEMY, floor->enemies[i].x, floor->enemies[i].y);
+        if (id < DUNGEON_MAX_ACTORS)
+        {
+            sTrailPersonality[id] = personality;
+            sTrailShiny[id] = IsMonShiny(tempMon);
+        }
     }
     Free(tempMon);
     FinishFloorSetup();
@@ -1558,9 +1614,21 @@ static void CB2_InitDungeon(void)
         }
         else
         {
-            str = StringCopy(gStringVar4, sText_WildA);
-            str = StringAppend(str, GetSpeciesName(GetMonData(&gParties[B_TRAINER_OPPONENT_A][0], MON_DATA_SPECIES)));
-            StringAppend(str, sText_WildAppeared);
+            struct Pokemon *wild = &gParties[B_TRAINER_OPPONENT_A][0];
+            if (GetEnemySlotCount() >= 2 && GetMonData(&gParties[B_TRAINER_OPPONENT_A][1], MON_DATA_SPECIES) == GetMonData(wild, MON_DATA_SPECIES))
+                str = StringCopy(gStringVar4, sText_HordeOf);
+            else
+                str = StringCopy(gStringVar4, sText_WildA);
+            str = StringAppend(str, GetSpeciesName(GetMonData(wild, MON_DATA_SPECIES)));
+            if (IsMonShiny(wild))
+            {
+                StringAppend(str, sText_WildShinyAppeared);
+                PlaySE(SE_SHINY);
+            }
+            else
+            {
+                StringAppend(str, sText_WildAppeared);
+            }
         }
         PrintMessage(gStringVar4);
     }
@@ -2067,7 +2135,10 @@ static void GiveCaughtMon(const struct DungeonEvent *event)
     if (sScreen.enemySlot[event->target] != NO_ENEMY_SLOT)
         CopyMon(mon, GetEnemyMon(sScreen.enemySlot[event->target]), sizeof(struct Pokemon));
     else
-        CreateRandomMon(mon, caught->species, caught->level);
+    {
+        CreateMonWithIVs(mon, caught->species, caught->level, sTrailPersonality[event->target], OTID_STRUCT_PLAYER_ID, USE_RANDOM_IVS);
+        GiveMonInitialMoveset(mon);
+    }
     sScreen.caught = TRUE;
     gBattleResults.caughtMonSpecies = caught->species;
     gBattleResults.caughtMonBall = ball;

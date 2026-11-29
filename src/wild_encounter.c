@@ -3,6 +3,8 @@
 #include "battle_pike.h"
 #include "battle_pyramid.h"
 #include "event_data.h"
+#include "rtc.h"
+#include "folclore_encounters.h"
 #include "fieldmap.h"
 #include "fishing.h"
 #include "follower_npc.h"
@@ -528,6 +530,21 @@ bool8 TryGenerateWildMon(const struct WildPokemonInfo *wildMonInfo, enum WildPok
 {
     u8 wildMonIndex = 0;
     u8 level;
+
+    // Pokémon: Folclore — nos mapas com bioma, o selvagem é sorteado na hora.
+    if (area == WILD_AREA_LAND && Folclore_GetMapBiome() != BIOME_NONE)
+    {
+        struct FolcloreWildRoll roll;
+        Folclore_RollWildMon(Folclore_GetMapBiome(), GetTimeOfDay(), &roll);
+        if (roll.species != SPECIES_NONE)
+        {
+            if (flags & WILD_CHECK_REPEL && !IsWildLevelAllowedByRepel(roll.level))
+                return FALSE;
+            CreateWildMon(roll.species, roll.level);
+            Folclore_CreateHordeExtras(&roll);
+            return TRUE;
+        }
+    }
 
     switch (area)
     {

@@ -1,0 +1,297 @@
+#include "global.h"
+#include "battle.h"
+#include "event_data.h"
+#include "folclore_encounters.h"
+#include "pokemon.h"
+#include "random.h"
+#include "constants/pokemon.h"
+#include "rtc.h"
+#include "constants/flags.h"
+#include "constants/maps.h"
+#include "constants/rtc.h"
+#include "constants/vars.h"
+
+// Cada entrada é uma família (a forma inicial) ou um lendário. As formas evoluídas
+// entram sozinhas: 1º estágio é comum, 2º é incomum, 3º é raro e lendário mais
+// raro ainda. Formas evoluídas só aparecem quando o nível da região chega perto
+// do nível em que a espécie evolui.
+struct FolcloreBiomeMon
+{
+    u16 species;
+    u8 times;
+    u8 minBadges;   // lendários: insígnias mínimas para aparecer
+    bool8 legendary;
+};
+
+#define FAMILY(sp, t)            { SPECIES_##sp, TIMES_##t, 0, FALSE }
+#define LEGEND(sp, t, badges)    { SPECIES_##sp, TIMES_##t, badges, TRUE }
+
+// Litoral: praia, coqueiros e o mato da vila.
+static const struct FolcloreBiomeMon sBiomeLitoral[] =
+{
+    FAMILY(PIDGEY,    LIGHT),
+    FAMILY(ZIGZAGOON, ALL),
+    FAMILY(WINGULL,   LIGHT),
+    FAMILY(SENTRET,   LIGHT),
+    FAMILY(WURMPLE,   LIGHT),
+    FAMILY(TAILLOW,   LIGHT),
+    FAMILY(KRABBY,    ALL),
+    FAMILY(PSYDUCK,   LIGHT),
+    FAMILY(MARILL,    LIGHT),
+    FAMILY(PIKACHU,   DAY),
+    FAMILY(SURSKIT,   MORNING),
+    FAMILY(EEVEE,     ALL),
+    FAMILY(HOOTHOOT,  NIGHT),
+    FAMILY(POOCHYENA, NIGHT),
+    FAMILY(SPINARAK,  NIGHT),
+    FAMILY(ODDISH,    NIGHT),
+    FAMILY(ZUBAT,     NIGHT),
+    FAMILY(MEOWTH,    EVENING),
+    FAMILY(MURKROW,   NIGHT),
+    FAMILY(GASTLY,    NIGHT),
+    LEGEND(LATIAS,    DAY, 6),
+};
+
+// Mata fechada: insetos, plantas e os mais ariscos.
+static const struct FolcloreBiomeMon sBiomeMata[] =
+{
+    FAMILY(CATERPIE,   LIGHT),
+    FAMILY(WEEDLE,     LIGHT),
+    FAMILY(PIDGEY,     LIGHT),
+    FAMILY(ODDISH,     ALL),
+    FAMILY(BELLSPROUT, LIGHT),
+    FAMILY(PARAS,      ALL),
+    FAMILY(SEEDOT,     LIGHT),
+    FAMILY(SHROOMISH,  ALL),
+    FAMILY(AIPOM,      DAY),
+    FAMILY(EKANS,      ALL),
+    FAMILY(PIKACHU,    LIGHT),
+    FAMILY(HERACROSS,  MORNING),
+    FAMILY(PINSIR,     DAY),
+    FAMILY(VENONAT,    NIGHT),
+    FAMILY(HOOTHOOT,   NIGHT),
+    FAMILY(SPINARAK,   NIGHT),
+    FAMILY(ZUBAT,      NIGHT),
+    FAMILY(MISDREAVUS, NIGHT),
+    LEGEND(RAIKOU,     NIGHT, 6),
+};
+
+struct FolcloreBiomeInfo
+{
+    const struct FolcloreBiomeMon *mons;
+    u8 count;
+    u8 levelBonus; // biomas mais perigosos somam ao nível
+};
+
+static const struct FolcloreBiomeInfo sBiomes[BIOME_COUNT] =
+{
+    [BIOME_LITORAL] = { sBiomeLitoral, ARRAY_COUNT(sBiomeLitoral), 0 },
+    [BIOME_MATA]    = { sBiomeMata,    ARRAY_COUNT(sBiomeMata),    1 },
+};
+
+// Peso de cada raridade no sorteio e quanto ela soma ao nível.
+static const u8 sRarityWeights[] = { [RARITY_COMMON] = 40, [RARITY_UNCOMMON] = 8, [RARITY_RARE] = 2, [RARITY_LEGENDARY] = 1 };
+static const u8 sRarityLevelBonus[] = { [RARITY_COMMON] = 0, [RARITY_UNCOMMON] = 1, [RARITY_RARE] = 2, [RARITY_LEGENDARY] = 0 };
+
+struct FolcloreMapBiome
+{
+    u16 mapGroupNum; // (grupo << 8) | número
+    u8 biome;
+};
+
+#define MAP_KEY(map) ((MAP_GROUP(map) << 8) | MAP_NUM(map))
+
+static const struct FolcloreMapBiome sMapBiomes[] =
+{
+    { MAP_KEY(MAP_DEWFORD_TOWN), BIOME_LITORAL },
+};
+
+u8 Folclore_GetMapBiome(void)
+{
+    u16 key = (gSaveBlock1Ptr->location.mapGroup << 8) | gSaveBlock1Ptr->location.mapNum;
+    u32 i;
+    for (i = 0; i < ARRAY_COUNT(sMapBiomes); i++)
+    {
+        if (sMapBiomes[i].mapGroupNum == key)
+            return sMapBiomes[i].biome;
+    }
+    return BIOME_NONE;
+}
+
+static u32 CountBadges(void)
+{
+    u32 i, count = 0;
+    for (i = 0; i < NUM_BADGES; i++)
+    {
+        if (FlagGet(FLAG_BADGE01_GET + i))
+            count++;
+    }
+    return count;
+}
+
+// Nível 2 no começo; cada insígnia soma 6 e cada marco da história soma 2.
+u8 Folclore_GetWildBaseLevel(void)
+{
+    u32 level = 2 + CountBadges() * 6 + VarGet(VAR_FOLCLORE_PROGRESS) * 2;
+    return level > 95 ? 95 : level;
+}
+
+static u8 TimeToMask(u8 timeOfDay)
+{
+    switch (timeOfDay)
+    {
+    case TIME_MORNING: return TIMES_MORNING;
+    case TIME_EVENING: return TIMES_EVENING;
+    case TIME_NIGHT:   return TIMES_NIGHT;
+    default:           return TIMES_DAY;
+    }
+}
+
+// Destaque do dia: 3 famílias do grupo escolhidas pelo número do dia.
+static bool32 IsHighlightedToday(u8 biome, u32 index, u32 count, u32 day)
+{
+    u32 seed = day * 2654435761u + biome * 40503u, k;
+    for (k = 0; k < 3; k++)
+    {
+        seed = seed * 1103515245u + 12345u;
+        if ((seed >> 16) % count == index)
+            return TRUE;
+    }
+    return FALSE;
+}
+
+// Nível em que `target` aparece como evolução (por nível; outras formas = 30).
+static u8 GetEvolutionLevel(const struct Evolution *evo)
+{
+    if (evo->method == EVO_LEVEL && evo->param > 0)
+        return evo->param;
+    return 30;
+}
+
+struct Candidate
+{
+    u16 species;
+    u16 weight;
+    u8 rarity;
+    u8 minLevel;
+};
+
+#define MAX_CANDIDATES 96
+EWRAM_DATA static struct Candidate sCandidates[MAX_CANDIDATES] = {0};
+
+static u32 AddCandidate(u32 count, u16 species, u32 weight, u8 rarity, u8 minLevel)
+{
+    if (count >= MAX_CANDIDATES || species == SPECIES_NONE)
+        return count;
+    sCandidates[count].species = species;
+    sCandidates[count].weight = weight;
+    sCandidates[count].rarity = rarity;
+    sCandidates[count].minLevel = minLevel;
+    return count + 1;
+}
+
+// Põe a família inteira na lista: a forma inicial e as evoluções que já cabem no
+// nível da região. Evoluções condicionais (região, horário, gênero) ficam de fora.
+static u32 AddFamily(u32 count, u16 base, u32 multiplier, u8 regionLevel)
+{
+    const struct Evolution *evos = GetSpeciesEvolutions(base);
+    u32 i, j;
+    bool32 evolves = (evos != NULL && evos[0].method != EVOLUTIONS_END);
+
+    count = AddCandidate(count, base, sRarityWeights[evolves ? RARITY_COMMON : RARITY_UNCOMMON] * multiplier,
+                         evolves ? RARITY_COMMON : RARITY_UNCOMMON, 0);
+    if (!evolves)
+        return count;
+    for (i = 0; evos[i].method != EVOLUTIONS_END; i++)
+    {
+        const struct Evolution *evos2;
+        u8 level2 = GetEvolutionLevel(&evos[i]);
+        if (evos[i].params != NULL || regionLevel + 8 < level2)
+            continue;
+        count = AddCandidate(count, evos[i].targetSpecies, sRarityWeights[RARITY_UNCOMMON] * multiplier, RARITY_UNCOMMON, level2 - 3);
+        evos2 = GetSpeciesEvolutions(evos[i].targetSpecies);
+        if (evos2 == NULL)
+            continue;
+        for (j = 0; evos2[j].method != EVOLUTIONS_END; j++)
+        {
+            u8 level3 = GetEvolutionLevel(&evos2[j]);
+            if (evos2[j].params != NULL || regionLevel + 8 < level3)
+                continue;
+            count = AddCandidate(count, evos2[j].targetSpecies, sRarityWeights[RARITY_RARE] * multiplier, RARITY_RARE, level3 - 3);
+        }
+    }
+    return count;
+}
+
+void Folclore_RollWildMon(u8 biome, u8 timeOfDay, struct FolcloreWildRoll *roll)
+{
+    const struct FolcloreBiomeInfo *info;
+    u8 mask = TimeToMask(timeOfDay);
+    u8 regionLevel;
+    u32 i, count = 0, total = 0, pick, day, badges = CountBadges();
+    s32 level;
+
+    roll->species = SPECIES_NONE;
+    roll->level = 1;
+    roll->hordeSize = 1;
+    roll->rarity = RARITY_COMMON;
+    if (biome == BIOME_NONE || biome >= BIOME_COUNT)
+        return;
+    info = &sBiomes[biome];
+    regionLevel = Folclore_GetWildBaseLevel() + info->levelBonus;
+    RtcCalcLocalTime();
+    day = (u16)gLocalTime.days;
+
+    for (i = 0; i < info->count; i++)
+    {
+        const struct FolcloreBiomeMon *entry = &info->mons[i];
+        if (!(entry->times & mask))
+            continue;
+        if (entry->legendary)
+        {
+            if (badges >= entry->minBadges)
+                count = AddCandidate(count, entry->species, sRarityWeights[RARITY_LEGENDARY], RARITY_LEGENDARY, 40);
+            continue;
+        }
+        count = AddFamily(count, entry->species, IsHighlightedToday(biome, i, info->count, day) ? 4 : 1, regionLevel);
+    }
+    for (i = 0; i < count; i++)
+        total += sCandidates[i].weight;
+    if (total == 0)
+        return;
+    pick = Random() % total;
+    for (i = 0; i < count; i++)
+    {
+        if (pick < sCandidates[i].weight)
+            break;
+        pick -= sCandidates[i].weight;
+    }
+    if (i >= count)
+        i = count - 1;
+
+    roll->species = sCandidates[i].species;
+    roll->rarity = sCandidates[i].rarity;
+    level = regionLevel + sRarityLevelBonus[roll->rarity] + Random() % 3;
+    if (level < sCandidates[i].minLevel)
+        level = sCandidates[i].minLevel;
+    if (roll->rarity == RARITY_LEGENDARY && level < regionLevel + 10)
+        level = regionLevel + 10;
+    roll->level = level > 100 ? 100 : (level < 1 ? 1 : level);
+
+    // Bando: só da forma inicial (comum).
+    if (roll->rarity == RARITY_COMMON && Random() % 100 < FOLCLORE_HORDE_CHANCE)
+        roll->hordeSize = 2 + Random() % 2;
+}
+
+void Folclore_CreateHordeExtras(const struct FolcloreWildRoll *roll)
+{
+    u32 i;
+    for (i = 1; i < roll->hordeSize && i < PARTY_SIZE; i++)
+    {
+        s32 level = roll->level - 1 - (s32)(Random() % 2);
+        if (level < 2)
+            level = 2;
+        CreateMonWithIVs(&gParties[B_TRAINER_OPPONENT_A][i], roll->species, level, Random32(), OTID_STRUCT_PLAYER_ID, USE_RANDOM_IVS);
+        GiveMonInitialMoveset(&gParties[B_TRAINER_OPPONENT_A][i]);
+    }
+}

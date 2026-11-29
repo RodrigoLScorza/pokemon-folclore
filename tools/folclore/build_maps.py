@@ -1,0 +1,250 @@
+#!/usr/bin/env python3
+"""Desenha os mapas novos do Pokémon: Folclore (Ato 1).
+
+Uso: python3 tools/folclore/build_maps.py [--render DIR]
+Gera data/layouts/<Nome>/map.bin + border.bin e registra em layouts.json.
+"""
+import os, sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from mapbuild import Map, register_layout, W, B, GRASS, FLOWER, TALL, SIGN
+
+LR = 'LAYOUT_LITTLEROOT_TOWN'
+OD = 'LAYOUT_OLDALE_TOWN'
+RB = 'LAYOUT_RUSTBORO_CITY'
+H1 = 'LAYOUT_LITTLEROOT_TOWN_BRENDANS_HOUSE_1F'
+H2 = 'LAYOUT_LITTLEROOT_TOWN_BRENDANS_HOUSE_2F'
+M1 = 'LAYOUT_LITTLEROOT_TOWN_MAYS_HOUSE_1F'
+
+MAPS = {}
+ROOT_DIR = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
+
+def build(layout_id, name, primary, secondary):
+    def deco(fn):
+        MAPS[name] = (layout_id, primary, secondary, fn)
+        return fn
+    return deco
+
+
+# Carimbos (recortes de arte do tileset) -------------------------------------
+def big_house(m, x, y, mirror=False):
+    """Sobrado 5x5 (porta em x+3,y+4; na versão espelhada, x+1,y+4)."""
+    m.stamp(LR, 13 if mirror else 2, 4, 5, 5, x, y)
+
+
+def small_house(m, x, y):
+    """Casa térrea 4x4 (porta em x+1, y+3)."""
+    m.stamp(OD, 4, 4, 4, 4, x, y)
+
+
+def mailbox(m, x, y):
+    m.set(x, y, SIGN)
+
+
+# Vila Aurora -----------------------------------------------------------------
+@build('LAYOUT_FOLCLORE_VILA_AURORA', 'FolcloreVilaAurora', 'gTileset_General', 'gTileset_Petalburg')
+def vila_aurora():
+    m = Map(26, 24)
+    # moldura de mata
+    m.forest(0, 0, 26, 2)
+    m.forest(0, 22, 26, 2)
+    m.forest(0, 0, 2, 24)
+    m.forest(24, 0, 2, 24)
+    # cantos mais fechados
+    m.forest(2, 2, 2, 2); m.forest(22, 2, 2, 2)
+    m.forest(2, 20, 4, 2); m.forest(20, 20, 4, 2)
+    # saída norte para a Rota 1
+    m.clear_trees(12, 0, 2, 4)
+    m.path(12, 0, 2, 11)
+    # praça central e calçadas até as casas
+    m.path(6, 11, 14, 3)
+    m.path(12, 14, 2, 4)
+    m.path(8, 10, 1, 1)
+    m.path(18, 10, 1, 1)
+    m.path(6, 14, 1, 6)
+    m.path(19, 14, 1, 6)
+    m.paths_now()
+    # casa do protagonista (porta em 8,9)
+    big_house(m, 5, 5)
+    mailbox(m, 10, 9)
+    # casa da vizinha (Dona Cida) — sobrado espelhado, porta em 18,9
+    big_house(m, 17, 5, mirror=True)
+    mailbox(m, 16, 9)
+    # casas térreas (portas em 6,19 e 19,19)
+    small_house(m, 5, 16)
+    small_house(m, 18, 16)
+    # placa da vila e do contador de causos
+    m.set(14, 10, SIGN)
+    # canteiros
+    for (x, y) in [(3, 10), (4, 11), (3, 12), (22, 10), (21, 11), (22, 12), (9, 16), (10, 17), (15, 16), (16, 17), (11, 19), (14, 19)]:
+        m.set(x, y, FLOWER)
+    # árvore solta perto da praça (sombra do contador)
+    m.tree(15, 14)
+    return m.finish()
+
+
+# Casa do protagonista: térreo -----------------------------------------------
+@build('LAYOUT_FOLCLORE_CASA_1F', 'FolcloreCasa1F', 'gTileset_Building', 'gTileset_BrendansMaysHouse')
+def casa_1f():
+    m = Map(11, 9, fill=W(0x201))
+    # parede do fundo: escada à esquerda, janelas, cozinha à direita
+    m.stamp(H1, 7, 0, 4, 4, 0, 0)     # escada (desce do quarto em 1,2)
+    m.stamp(H1, 5, 0, 2, 3, 4, 0)     # janelas
+    m.stamp(H1, 0, 0, 5, 3, 6, 0)     # cozinha
+    m.rect(4, 3, 7, 1, W(0x205))      # sombra sob a parede
+    # TV
+    m.stamp(H1, 4, 3, 1, 2, 1, 4)
+    # mesa de jantar com tapete
+    m.stamp(H1, 1, 5, 6, 4, 5, 4)
+    m.rect(6, 4, 3, 1, W(0x22E))      # borda de cima do tapete (sem a mesinha)
+    # tapete da porta (saída em 2,8 e 3,8)
+    m.stamp(H1, 8, 8, 2, 1, 2, 8)
+    for y in range(4, 9):
+        if (m.get(0, y) & 0x3FF) == 0x201:
+            m.set(0, y, W(0x204))
+    return m
+
+
+# Casa do protagonista: quarto -----------------------------------------------
+@build('LAYOUT_FOLCLORE_CASA_2F', 'FolcloreCasa2F', 'gTileset_Building', 'gTileset_BrendansMaysHouse')
+def casa_2f():
+    m = Map(9, 8, fill=W(0x201))
+    m.stamp(H2, 6, 0, 3, 3, 0, 0)     # escada (desce em 1,1)
+    m.stamp(H2, 2, 0, 2, 3, 3, 0)     # quadro na parede
+    m.stamp(H2, 5, 0, 1, 3, 5, 0)     # relógio
+    m.stamp(H2, 4, 0, 1, 3, 6, 0)     # TV e videogame
+    m.stamp(H2, 0, 0, 2, 3, 7, 0)     # mesa com o PC
+    m.stamp(H2, 0, 3, 3, 3, 6, 4)     # cama
+    m.stamp(H2, 4, 3, 4, 4, 0, 3)     # tapete
+    for y in range(3, 8):
+        if (m.get(0, y) & 0x3FF) == 0x201:
+            m.set(0, y, W(0x204))
+    return m
+
+
+# Rota 1 ----------------------------------------------------------------------
+@build('LAYOUT_FOLCLORE_ROTA_1', 'FolcloreRota1', 'gTileset_General', 'gTileset_Petalburg')
+def rota_1():
+    m = Map(26, 40)
+    m.forest(0, 0, 4, 40)
+    m.forest(22, 0, 4, 40)
+    # bosques que fecham o caminho e criam curvas
+    m.forest(4, 0, 8, 2); m.forest(14, 0, 8, 2)
+    m.forest(4, 30, 4, 6); m.forest(18, 22, 4, 6)
+    m.forest(4, 14, 2, 4); m.forest(16, 8, 2, 2)
+    # caminho em zigue-zague (entra em baixo em 12-13, sai em cima em 12-13)
+    m.path(12, 34, 2, 6)
+    m.path(8, 32, 6, 2)
+    m.path(8, 24, 2, 8)
+    m.path(8, 22, 8, 2)
+    m.path(14, 14, 2, 8)
+    m.path(12, 12, 4, 2)
+    m.path(12, 0, 2, 12)
+    m.paths_now()
+    # mato alto (bioma de campo)
+    m.rect(14, 30, 6, 6, TALL)
+    m.rect(4, 22, 4, 6, TALL)
+    m.rect(16, 14, 6, 6, TALL)
+    m.rect(6, 4, 5, 6, TALL)
+    m.rect(17, 3, 5, 4, TALL)
+    # saliências para pular (atalho na volta)
+    m.ledge(10, 28, 8)
+    m.ledge(4, 12, 7)
+    m.ledge(16, 11, 6)
+    # placa da rota e flores
+    m.set(11, 36, SIGN)
+    for (x, y) in [(10, 18), (11, 19), (10, 20), (20, 37), (21, 38), (5, 38)]:
+        m.set(x, y, FLOWER)
+    m.tree(10, 16)
+    return m.finish()
+
+
+# Cidade Ipê -------------------------------------------------------------------
+def calcada_house_gap(m, x, y, w, h):
+    m.path(x, y, w, h, 'calcada')
+
+
+@build('LAYOUT_FOLCLORE_CIDADE_IPE', 'FolcloreCidadeIpe', 'gTileset_General', 'gTileset_Rustboro')
+def cidade_ipe():
+    m = Map(34, 32)
+    m.forest(0, 0, 34, 2); m.forest(0, 30, 34, 2)
+    m.forest(0, 0, 2, 32); m.forest(32, 0, 2, 32)
+    m.forest(2, 2, 2, 2); m.forest(30, 2, 2, 2); m.forest(2, 26, 4, 4); m.forest(28, 26, 4, 4)
+    # entrada sul (Rota 1) e saída leste (Rota 2)
+    m.clear_trees(16, 26, 2, 6)
+    m.clear_trees(30, 14, 4, 2)
+    # calçada da cidade
+    m.path(4, 4, 26, 22, 'calcada')
+    m.path(16, 26, 2, 6, 'calcada')
+    m.path(30, 14, 4, 2, 'calcada')
+    m.paths_now()
+    # Sede da Scorza Corporation (portas em 16,12 e 17,12)
+    m.stamp(RB, 7, 7, 10, 9, 12, 3)
+    # Centro Pokémon (porta 7,11) e loja (porta 7,18)
+    m.stamp(RB, 15, 35, 4, 4, 6, 8)
+    m.stamp(RB, 15, 42, 4, 4, 6, 15)
+    # Ginásio da Iracema (porta 27,12)
+    m.stamp(RB, 24, 15, 6, 5, 24, 8)
+    # casas (portas 26,23 e 8,24)
+    m.stamp(RB, 31, 15, 5, 5, 24, 19)
+    m.stamp(RB, 7, 34, 5, 5, 6, 20)
+    # chafariz da praça
+    m.stamp(RB, 27, 38, 3, 3, 16, 17)
+    # postes
+    for (x, y) in [(12, 14), (21, 14), (12, 20), (21, 20)]:
+        m.stamp(RB, 19, 15, 1, 2, x, y)
+    # placas: cidade e ginásio
+    m.set(15, 25, SIGN)
+    m.set(23, 12, SIGN)
+    return m.finish()
+
+
+# Sede da Scorza Corporation (laboratório) -----------------------------------
+LAB = 'LAYOUT_LITTLEROOT_TOWN_PROFESSOR_BIRCHS_LAB'
+
+
+@build('LAYOUT_FOLCLORE_SCORZA_1F', 'FolcloreScorza1F', 'gTileset_Building', 'gTileset_Lab')
+def scorza_1f():
+    m = Map(16, 13, fill=W(0x202))
+    # parede do fundo, remontada: mesa com livros, estantes e o PC, painel
+    m.stamp(LAB, 5, 0, 5, 3, 0, 0)      # bancada com livros (x0-4)
+    m.stamp(LAB, 0, 0, 5, 3, 5, 0)      # estante, planta e computador (x5-9)
+    for x in range(10, 16):              # parede lisa
+        m.set(x, 0, B(0x208)); m.set(x, 1, B(0x20A)); m.set(x, 2, W(0x222))
+    m.set(5, 2, W(0x222))
+    # máquina de pesquisa (canto esquerdo)
+    m.stamp(LAB, 10, 6, 3, 2, 1, 5)
+    # estantes de arquivos (lado direito)
+    m.stamp(LAB, 0, 5, 4, 3, 12, 4)
+    # mesas de trabalho dos pesquisadores
+    m.stamp(LAB, 0, 9, 3, 3, 1, 9)
+    m.stamp(LAB, 10, 9, 3, 3, 13, 9)
+    # vasos
+    m.stamp(LAB, 2, 1, 1, 2, 11, 7)
+    # tapete da porta (saída em 7,12 e 8,12)
+    m.stamp(LAB, 6, 12, 2, 1, 7, 12)
+    return m
+
+
+def run(render_dir=None):
+    for name, (lid, prim, sec, fn) in MAPS.items():
+        m = fn()
+        border = None
+        if prim == 'gTileset_Building':  # interiores: a mesma borda preta dos mapas do Emerald
+            import struct
+            src = 'LittlerootTown_ProfessorBirchsLab' if sec == 'gTileset_Lab' else 'LittlerootTown_BrendansHouse_2F'
+            border = list(struct.unpack('<4H', open(os.path.join(ROOT_DIR, 'data/layouts', src, 'border.bin'), 'rb').read()))
+        m.save(name, border)
+        register_layout(lid, name, m.w, m.h, prim, sec)
+        if render_dir:
+            import maptool
+            from PIL import Image
+            ts = maptool.Tileset(prim, sec)
+            img = maptool.render_blocks(ts, m.b, m.w, m.h)
+            maptool.coords_overlay(img, 2).save(os.path.join(render_dir, name + '.png'))
+        print('ok', name, m.w, m.h)
+
+
+if __name__ == '__main__':
+    rd = sys.argv[sys.argv.index('--render') + 1] if '--render' in sys.argv else None
+    run(rd)

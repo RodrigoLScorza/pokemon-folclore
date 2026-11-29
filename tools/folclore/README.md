@@ -25,3 +25,17 @@ shot /tmp/tela.ppm       # salva a tela
 ```
 
 Para abrir direto na dungeon de teste, compile com `touch src/intro.c && make FOLCLORE_BOOT_DUNGEON=1`.
+
+## Mapas novos (build_maps.py, make_events.py, maptool.py)
+
+Os mapas do Folclore são montados em código, com a arte (tiles) do Emerald:
+
+```
+python3 tools/folclore/build_maps.py --render /tmp/mapas   # gera map.bin/border.bin e PNGs com grade
+python3 tools/folclore/make_events.py                      # gera os map.json (portas, pessoas, placas, conexões)
+python3 tools/folclore/maptool.py render LAYOUT_X saida.png  # desenha qualquer layout
+```
+
+- `mapbuild.py`: chão, caminhos com bordas automáticas (`terra` e `calcada`), mato alto, florestas com
+  bordas e copas, saliências e carimbos (casas, prédios, móveis recortados dos tilesets).
+- As falas e cenas ficam em `data/maps/<Mapa>/scripts.inc`.

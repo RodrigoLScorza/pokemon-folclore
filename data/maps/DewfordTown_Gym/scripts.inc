@@ -285,7 +285,7 @@ DewfordTown_Gym_EventScript_GymStatue::
 DewfordTown_Gym_Text_GymGuideAdvice:
 	.string "E aí, {PLAYER}! Pronto para o primeiro\n"
 	.string "ginásio?\p"
-	.string "A líder de Vila Maré, IRACEMA, treina\n"
+	.string "A líder da Cidade Ipê, IRACEMA, treina\n"
 	.string "Pokémon do tipo Voador.\p"
 	.string "Pokémon de Planta e de Inseto sofrem\n"
 	.string "contra eles. Elétrico e Pedra vão bem.\p"
@@ -377,7 +377,7 @@ DewfordTown_Gym_Text_CristianPostBattle:
 
 DewfordTown_Gym_Text_BrawlyIntro:
 	.string "Eu sou IRACEMA, líder do ginásio\n"
-	.string "de Vila Maré!\p"
+	.string "da Cidade Ipê!\p"
 	.string "Meus Pokémon voam com o vento do mar\n"
 	.string "desde que eu era pequena.\p"
 	.string "Quer a insígnia? Então mostre que\n"
@@ -414,10 +414,10 @@ DewfordTown_Gym_Text_BrawlyPostBattle:
 	.string "evitando passar por lá.$"
 
 DewfordTown_Gym_Text_GymStatue:
-	.string "GINÁSIO POKéMON DE VILA MARÉ$"
+	.string "GINÁSIO POKéMON DA CIDADE IPÊ$"
 
 DewfordTown_Gym_Text_GymStatueCertified:
-	.string "GINÁSIO POKéMON DE VILA MARÉ\p"
+	.string "GINÁSIO POKéMON DA CIDADE IPÊ\p"
 	.string "TREINADORES CERTIFICADOS POR IRACEMA:\n"
 	.string "{PLAYER}$"
 

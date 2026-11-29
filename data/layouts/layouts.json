@@ -9323,6 +9323,72 @@
       "border_filepath": "data/layouts/OneIsland_KindleRoad_EmberSpa_Frlg/border.bin",
       "blockdata_filepath": "data/layouts/OneIsland_KindleRoad_EmberSpa_Frlg/map.bin",
       "layout_version": "frlg"
+    },
+    {
+      "id": "LAYOUT_FOLCLORE_VILA_AURORA",
+      "name": "FolcloreVilaAurora_Layout",
+      "width": 26,
+      "height": 24,
+      "primary_tileset": "gTileset_General",
+      "secondary_tileset": "gTileset_Petalburg",
+      "border_filepath": "data/layouts/FolcloreVilaAurora/border.bin",
+      "blockdata_filepath": "data/layouts/FolcloreVilaAurora/map.bin",
+      "layout_version": "emerald"
+    },
+    {
+      "id": "LAYOUT_FOLCLORE_CASA_1F",
+      "name": "FolcloreCasa1F_Layout",
+      "width": 11,
+      "height": 9,
+      "primary_tileset": "gTileset_Building",
+      "secondary_tileset": "gTileset_BrendansMaysHouse",
+      "border_filepath": "data/layouts/FolcloreCasa1F/border.bin",
+      "blockdata_filepath": "data/layouts/FolcloreCasa1F/map.bin",
+      "layout_version": "emerald"
+    },
+    {
+      "id": "LAYOUT_FOLCLORE_CASA_2F",
+      "name": "FolcloreCasa2F_Layout",
+      "width": 9,
+      "height": 8,
+      "primary_tileset": "gTileset_Building",
+      "secondary_tileset": "gTileset_BrendansMaysHouse",
+      "border_filepath": "data/layouts/FolcloreCasa2F/border.bin",
+      "blockdata_filepath": "data/layouts/FolcloreCasa2F/map.bin",
+      "layout_version": "emerald"
+    },
+    {
+      "id": "LAYOUT_FOLCLORE_ROTA_1",
+      "name": "FolcloreRota1_Layout",
+      "width": 26,
+      "height": 40,
+      "primary_tileset": "gTileset_General",
+      "secondary_tileset": "gTileset_Petalburg",
+      "border_filepath": "data/layouts/FolcloreRota1/border.bin",
+      "blockdata_filepath": "data/layouts/FolcloreRota1/map.bin",
+      "layout_version": "emerald"
+    },
+    {
+      "id": "LAYOUT_FOLCLORE_CIDADE_IPE",
+      "name": "FolcloreCidadeIpe_Layout",
+      "width": 34,
+      "height": 32,
+      "primary_tileset": "gTileset_General",
+      "secondary_tileset": "gTileset_Rustboro",
+      "border_filepath": "data/layouts/FolcloreCidadeIpe/border.bin",
+      "blockdata_filepath": "data/layouts/FolcloreCidadeIpe/map.bin",
+      "layout_version": "emerald"
+    },
+    {
+      "id": "LAYOUT_FOLCLORE_SCORZA_1F",
+      "name": "FolcloreScorza1F_Layout",
+      "width": 16,
+      "height": 13,
+      "primary_tileset": "gTileset_Building",
+      "secondary_tileset": "gTileset_Lab",
+      "border_filepath": "data/layouts/FolcloreScorza1F/border.bin",
+      "blockdata_filepath": "data/layouts/FolcloreScorza1F/map.bin",
+      "layout_version": "emerald"
     }
   ]
 }

@@ -76,6 +76,30 @@ static const struct FolcloreBiomeMon sBiomeMata[] =
     LEGEND(RAIKOU,     NIGHT, 6),
 };
 
+// Campo: gramados abertos entre as cidades (Rota 1).
+static const struct FolcloreBiomeMon sBiomeCampo[] =
+{
+    FAMILY(PIDGEY,    LIGHT),
+    FAMILY(RATTATA,   ALL),
+    FAMILY(SENTRET,   LIGHT),
+    FAMILY(ZIGZAGOON, ALL),
+    FAMILY(STARLY,    LIGHT),
+    FAMILY(BIDOOF,    ALL),
+    FAMILY(LILLIPUP,  DAY),
+    FAMILY(NIDORAN_F, LIGHT),
+    FAMILY(NIDORAN_M, LIGHT),
+    FAMILY(SPEAROW,   DAY),
+    FAMILY(CATERPIE,  MORNING),
+    FAMILY(WEEDLE,    MORNING),
+    FAMILY(LEDYBA,    MORNING),
+    FAMILY(MAREEP,    DAY),
+    FAMILY(FLETCHLING, EVENING),
+    FAMILY(POOCHYENA, NIGHT),
+    FAMILY(HOOTHOOT,  NIGHT),
+    FAMILY(KRICKETOT, NIGHT),
+    FAMILY(SPINARAK,  NIGHT),
+};
+
 struct FolcloreBiomeInfo
 {
     const struct FolcloreBiomeMon *mons;
@@ -87,6 +111,7 @@ static const struct FolcloreBiomeInfo sBiomes[BIOME_COUNT] =
 {
     [BIOME_LITORAL] = { sBiomeLitoral, ARRAY_COUNT(sBiomeLitoral), 0 },
     [BIOME_MATA]    = { sBiomeMata,    ARRAY_COUNT(sBiomeMata),    1 },
+    [BIOME_CAMPO]   = { sBiomeCampo,   ARRAY_COUNT(sBiomeCampo),   0 },
 };
 
 // Peso de cada raridade no sorteio e quanto ela soma ao nível.
@@ -104,6 +129,7 @@ struct FolcloreMapBiome
 static const struct FolcloreMapBiome sMapBiomes[] =
 {
     { MAP_KEY(MAP_DEWFORD_TOWN), BIOME_LITORAL },
+    { MAP_KEY(MAP_FOLCLORE_ROTA_1), BIOME_CAMPO },
 };
 
 u8 Folclore_GetMapBiome(void)

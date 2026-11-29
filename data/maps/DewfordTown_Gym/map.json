@@ -4,7 +4,7 @@
   "layout": "LAYOUT_DEWFORD_TOWN_GYM",
   "music": "MUS_GYM",
   "region": "REGION_HOENN",
-  "region_map_section": "MAPSEC_DEWFORD_TOWN",
+  "region_map_section": "MAPSEC_RUSTBORO_CITY",
   "requires_flash": false,
   "weather": "WEATHER_NONE",
   "map_type": "MAP_TYPE_INDOOR",
@@ -125,15 +125,15 @@
       "x": 5,
       "y": 27,
       "elevation": 0,
-      "dest_map": "MAP_DEWFORD_TOWN",
-      "dest_warp_id": "2"
+      "dest_map": "MAP_FOLCLORE_CIDADE_IPE",
+      "dest_warp_id": "4"
     },
     {
       "x": 6,
       "y": 27,
       "elevation": 0,
-      "dest_map": "MAP_DEWFORD_TOWN",
-      "dest_warp_id": "2"
+      "dest_map": "MAP_FOLCLORE_CIDADE_IPE",
+      "dest_warp_id": "4"
     }
   ],
   "coord_events": [],

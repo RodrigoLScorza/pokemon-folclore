@@ -349,6 +349,24 @@
       "y": 12,
       "respawn_map": "MAP_SIX_ISLAND_POKEMON_CENTER_1F",
       "respawn_npc": "LOCALID_SIX_ISLAND_NURSE"
+    },
+    {
+      "id": "HEAL_LOCATION_FOLCLORE_CASA",
+      "map": "MAP_FOLCLORE_VILA_AURORA",
+      "x": 8,
+      "y": 10,
+      "respawn_map": "MAP_FOLCLORE_CASA_1F",
+      "respawn_npc": "LOCALID_FOLCLORE_PAI_1F",
+      "respawn_x": 3,
+      "respawn_y": 6
+    },
+    {
+      "id": "HEAL_LOCATION_FOLCLORE_CIDADE_IPE",
+      "map": "MAP_FOLCLORE_CIDADE_IPE",
+      "x": 7,
+      "y": 12,
+      "respawn_map": "MAP_FOLCLORE_CIDADE_IPE_POKEMON_CENTER_1F",
+      "respawn_npc": "LOCALID_FOLCLORE_IPE_NURSE"
     }
   ]
 }

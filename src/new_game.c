@@ -1,4 +1,5 @@
 #include "global.h"
+#include "fake_rtc.h"
 #include "constants/heal_locations.h"
 #include "clock.h"
 #include "new_game.h"
@@ -60,8 +61,8 @@ extern const u8 EventScript_ResetAllMapFlagsFrlg[];
 static void ClearFrontierRecord(void);
 static void WarpToTruck(void);
 
-#define FOLCLORE_START_X 17
-#define FOLCLORE_START_Y 15
+#define FOLCLORE_START_X 5
+#define FOLCLORE_START_Y 5
 static void ResetMiniGamesRecords(void);
 static void ResetItemFlags(void);
 static void ResetDexNav(void);
@@ -143,14 +144,14 @@ static void WarpToTruck(void)
         SetWarpDestination(MAP_GROUP(MAP_PALLET_TOWN_PLAYERS_HOUSE_2F), MAP_NUM(MAP_PALLET_TOWN_PLAYERS_HOUSE_2F), WARP_ID_NONE, 6, 6);
     else
     {
-        // Pokémon: Folclore — o jogo começa no cais de Vila Maré (mapa de Dewford),
-        // sem o caminhão e sem Littleroot. Já começa com os Running Shoes.
-        SetWarpDestination(MAP_GROUP(MAP_DEWFORD_TOWN), MAP_NUM(MAP_DEWFORD_TOWN), WARP_ID_NONE, FOLCLORE_START_X, FOLCLORE_START_Y);
-        SetLastHealLocationWarp(HEAL_LOCATION_DEWFORD_TOWN);
-        FlagSet(FLAG_SYS_B_DASH);
-        // O barqueiro do Emerald (Mr. Briney) e o barco dele não aparecem em Vila Maré.
-        FlagSet(FLAG_HIDE_MR_BRINEY_DEWFORD_TOWN);
-        FlagSet(FLAG_HIDE_MR_BRINEY_BOAT_DEWFORD_TOWN);
+        // Pokémon: Folclore — o jogo começa de manhã, no quarto do protagonista, na
+        // Vila Aurora. O pai (Rodrigo) sobe para acordar o jovem e dá os Tênis de Corrida.
+        SetWarpDestination(MAP_GROUP(MAP_FOLCLORE_CASA_2F), MAP_NUM(MAP_FOLCLORE_CASA_2F), WARP_ID_NONE, FOLCLORE_START_X, FOLCLORE_START_Y);
+        SetLastHealLocationWarp(HEAL_LOCATION_FOLCLORE_CASA);
+#if OW_USE_FAKE_RTC
+        FakeRtc_Reset();
+        FakeRtc_ForwardTimeTo(7, 0, 0);
+#endif
     }
     WarpIntoMap();
 }

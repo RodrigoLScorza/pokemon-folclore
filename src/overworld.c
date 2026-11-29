@@ -902,6 +902,10 @@ void LoadMapFromCameraTransition(u8 mapGroup, u8 mapNum)
     InitMap();
     CopySecondaryTilesetToVramUsingHeap(gMapHeader.mapLayout);
     LoadSecondaryTilesetPalette(gMapHeader.mapLayout, TRUE); // skip copying to Faded, gamma shift will take care of it
+    // Pokémon: Folclore — os mapas novos ligam tilesets secundários diferentes (Rota 1 com
+    // Petalburg, Cidade Ipê com Rustboro). Redesenha a tela inteira ao cruzar a divisa,
+    // senão os blocos já visíveis do outro mapa ficam com os desenhos errados.
+    DrawWholeMapView();
 
     ApplyWeatherColorMapToPals(GetNumPalsInPrimary(gMapHeader.mapLayout), NUM_PALS_TOTAL - GetNumPalsInPrimary(gMapHeader.mapLayout)); // palettes [6,12]
 

@@ -1,4 +1,5 @@
 #include "global.h"
+#include "battle.h"
 #include "event_data.h"
 #include "main.h"
 #include "overworld.h"
@@ -105,7 +106,9 @@ void Folclore_AjustarTimeDoRival(void)
     u16 counter, species;
     u8 level;
 
-    if (!IsCaioTrainer(TRAINER_BATTLE_PARAM.opponentA) || GetMonData(mon, MON_DATA_SPECIES) == SPECIES_NONE)
+    // Só em batalha contra treinador: depois do Caio, o número dele fica guardado e
+    // não pode trocar o Pokémon selvagem.
+    if (!(gBattleTypeFlags & BATTLE_TYPE_TRAINER) || !IsCaioTrainer(TRAINER_BATTLE_PARAM.opponentA) || GetMonData(mon, MON_DATA_SPECIES) == SPECIES_NONE)
         return;
     counter = Folclore_GetInicial((VarGet(VAR_STARTER_MON) + 1) % 3);
     if (counter == SPECIES_NONE)

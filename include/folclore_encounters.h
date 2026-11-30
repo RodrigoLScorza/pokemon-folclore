@@ -54,6 +54,7 @@ struct FolcloreWildRoll
     u8 level;
     u8 hordeSize;   // 1 = sozinho
     u8 rarity;
+    bool8 alfa;     // Alfa: mais forte que o normal da espécie
 };
 
 u8 Folclore_GetMapBiome(void);

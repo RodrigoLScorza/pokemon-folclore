@@ -5,6 +5,7 @@
 #include "event_data.h"
 #include "rtc.h"
 #include "folclore_encounters.h"
+#include "folclore_lendas.h"
 #include "fieldmap.h"
 #include "fishing.h"
 #include "follower_npc.h"
@@ -541,6 +542,8 @@ bool8 TryGenerateWildMon(const struct WildPokemonInfo *wildMonInfo, enum WildPok
             if (flags & WILD_CHECK_REPEL && !IsWildLevelAllowedByRepel(roll.level))
                 return FALSE;
             CreateWildMon(roll.species, roll.level);
+            if (roll.alfa)
+                Folclore_TornarAlfa(&gEnemyParty[0]);
             Folclore_CreateHordeExtras(&roll);
             return TRUE;
         }

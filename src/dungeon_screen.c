@@ -7,6 +7,7 @@
 #include "dungeon.h"
 #include "dungeon_screen.h"
 #include "folclore_encounters.h"
+#include "folclore_lendas.h"
 #include "rtc.h"
 #include "event_object_movement.h"
 #include "event_data.h"
@@ -480,6 +481,7 @@ static const u8 sText_WantsToBattle[] = _(" quer lutar!");
 static const u8 sText_WildA[] = _("Um ");
 static const u8 sText_WildAppeared[] = _(" selvagem apareceu!");
 static const u8 sText_WildShinyAppeared[] = _(" brilhante apareceu!");
+static const u8 sText_Alfa[] = _("ALFA ");
 static const u8 sText_HordeOf[] = _("Um bando de ");
 static const u8 sText_BigHordeOf[] = _("Um bando enorme de ");
 static const u8 sText_BandoMisto[] = _("Um bando selvagem apareceu!");
@@ -948,6 +950,18 @@ static void HpBarPixel(u32 *tiles, u32 x, u32 y, u32 color)
     *word = (*word & ~(0xFu << ((x % 8) * 4))) | (color << ((x % 8) * 4));
 }
 
+// Alfa: o número do nível aparece em vermelho na peça (o brilhante continua com a estrela).
+static bool32 IsActorAlfa(u8 actorId)
+{
+    if (actorId >= DUNGEON_MAX_ACTORS)
+        return FALSE;
+    if (sScreen.partySlot[actorId] < PARTY_SIZE)
+        return Folclore_IsAlfa(&gParties[B_TRAINER_PLAYER][sScreen.partySlot[actorId]]);
+    if (IS_ARENA() && sScreen.enemySlot[actorId] != NO_ENEMY_SLOT)
+        return Folclore_IsAlfa(GetEnemyMon(sScreen.enemySlot[actorId]));
+    return FALSE;
+}
+
 static bool32 IsActorShiny(u8 actorId)
 {
     if (actorId >= DUNGEON_MAX_ACTORS)
@@ -961,7 +975,7 @@ static bool32 IsActorShiny(u8 actorId)
     return FALSE;
 }
 
-static void DrawHpBar(u32 *tiles, const struct DungeonActor *actor, bool32 shiny)
+static void DrawHpBar(u32 *tiles, const struct DungeonActor *actor, bool32 shiny, bool32 alfa)
 {
     u8 digits[3];
     u32 count = 0, level = actor->level, i, x, y, fill, color;
@@ -989,7 +1003,7 @@ static void DrawHpBar(u32 *tiles, const struct DungeonActor *actor, bool32 shiny
             for (x = 0; x < 3; x++)
             {
                 if (glyph[y] & (4 >> x))
-                    HpBarPixel(tiles, i * 4 + x, y, actor->side == DUNGEON_SIDE_ENEMY ? HPBAR_COLOR_ORANGE : HPBAR_COLOR_WHITE);
+                    HpBarPixel(tiles, i * 4 + x, y, alfa ? HPBAR_COLOR_RED : (actor->side == DUNGEON_SIDE_ENEMY ? HPBAR_COLOR_ORANGE : HPBAR_COLOR_WHITE));
             }
         }
     }
@@ -1065,7 +1079,7 @@ static void UpdateHpBars(void)
             gSprites[sHpBarSpriteIds[i]].invisible = TRUE;
             continue;
         }
-        DrawHpBar(sHpBarTiles[i], actor, IsActorShiny(i));
+        DrawHpBar(sHpBarTiles[i], actor, IsActorShiny(i), IsActorAlfa(i));
         tileStart = GetSpriteTileStartByTag(HPBAR_TAG_BASE + i);
         if (tileStart != 0xFFFF)
             CpuCopy32(sHpBarTiles[i], (void *)(OBJ_VRAM0 + tileStart * TILE_SIZE_4BPP), 64);
@@ -1724,6 +1738,11 @@ static void CB2_InitDungeon(void)
                 str = StringCopy(gStringVar4, sText_HordeOf);
             else
                 str = StringCopy(gStringVar4, sText_WildA);
+            if (Folclore_IsAlfa(wild))
+            {
+                str = StringAppend(str, sText_Alfa);
+                PlaySE(SE_M_HYPER_BEAM);
+            }
             str = StringAppend(str, GetSpeciesName(GetMonData(wild, MON_DATA_SPECIES)));
             if (IsMonShiny(wild))
             {
@@ -3997,6 +4016,8 @@ void Dungeon_StartBattleArena(void)
     gBattleOutcome = 0;
     Dungeon_ResetField();
     Folclore_AjustarTimeDoRival();
+    if (!(gBattleTypeFlags & BATTLE_TYPE_TRAINER))
+        Folclore_TalvezLendarioAlfa(&gParties[B_TRAINER_OPPONENT_A][0]);
     // Dificuldade: nível dos adversários e inteligência deles.
     if (sScreen.arenaMode == ARENA_MODE_EASY)
     {

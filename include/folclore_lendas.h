@@ -25,6 +25,10 @@ bool32 Folclore_JaCapturou(u16 species);
 void Folclore_ProximaLenda(void);
 void Folclore_PrepararLenda(void);
 u16 Folclore_SortearErrante(void);
+bool32 Folclore_IsAlfa(struct Pokemon *mon);
+void Folclore_TornarAlfa(struct Pokemon *mon);
+bool32 Folclore_IsLendario(u16 species);
+void Folclore_TalvezLendarioAlfa(struct Pokemon *mon);
 #endif
 
 #endif // GUARD_FOLCLORE_LENDAS_H

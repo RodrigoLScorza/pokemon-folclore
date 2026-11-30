@@ -412,6 +412,7 @@ void Folclore_RollWildMon(u8 biome, u8 timeOfDay, struct FolcloreWildRoll *roll)
     roll->level = 1;
     roll->hordeSize = 1;
     roll->rarity = RARITY_COMMON;
+    roll->alfa = FALSE;
     if (biome == BIOME_NONE || biome >= BIOME_COUNT)
         return;
     info = &sBiomes[biome];
@@ -492,6 +493,14 @@ void Folclore_RollWildMon(u8 biome, u8 timeOfDay, struct FolcloreWildRoll *roll)
     if (roll->rarity == RARITY_LEGENDARY && level < regionLevel + 10)
         level = regionLevel + 10;
     roll->level = level > 100 ? 100 : (level < 1 ? 1 : level);
+
+    // Alfa: 1 em 50 no mato, de 5 a 10 níveis acima.
+    if (roll->rarity != RARITY_LEGENDARY && Random() % 50 == 0)
+    {
+        level = roll->level + 5 + Random() % 6;
+        roll->level = level > 100 ? 100 : level;
+        roll->alfa = TRUE;
+    }
 
     // Bando: só da forma inicial (comum). O enorme vai de 4 a 8.
     if (roll->rarity == RARITY_COMMON)

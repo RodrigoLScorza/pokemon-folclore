@@ -1,4 +1,5 @@
 #include "global.h"
+#include "folclore_lendas.h"
 #include "battle_util.h"
 #include "dungeon.h"
 #include "fpmath.h"
@@ -257,6 +258,10 @@ void Dungeon_SaveActorToMon(const struct DungeonActor *actor, struct Pokemon *mo
     u32 i, status1 = 0;
     u16 hp = actor->hp;
 
+    // O HP do tabuleiro de um Alfa é maior: volta para a escala do Pokémon.
+    if (Folclore_IsAlfa(mon) && actor->maxHp)
+        hp = (u32)actor->hp * GetMonData(mon, MON_DATA_MAX_HP) / actor->maxHp;
+
     SetMonData(mon, MON_DATA_HP, &hp);
     for (i = 0; i < DUNGEON_MAX_MOVES; i++)
     {
@@ -296,6 +301,17 @@ static void FillActorFromMon(struct DungeonActor *actor, struct Pokemon *mon)
     actor->spDefense = GetMonData(mon, MON_DATA_SPDEF);
     actor->speed = GetMonData(mon, MON_DATA_SPEED);
     actor->level = GetMonData(mon, MON_DATA_LEVEL);
+    if (Folclore_IsAlfa(mon))
+    {
+        // Alfa: +50% de HP e +20% nos outros atributos no tabuleiro.
+        actor->hp = actor->hp * 3 / 2;
+        actor->maxHp = actor->maxHp * 3 / 2;
+        actor->attack = actor->attack * 6 / 5;
+        actor->defense = actor->defense * 6 / 5;
+        actor->spAttack = actor->spAttack * 6 / 5;
+        actor->spDefense = actor->spDefense * 6 / 5;
+        actor->speed = actor->speed * 6 / 5;
+    }
     actor->types[0] = GetSpeciesType(actor->species, 0);
     actor->types[1] = GetSpeciesType(actor->species, 1);
 }

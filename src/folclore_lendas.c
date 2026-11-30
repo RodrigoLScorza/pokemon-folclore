@@ -165,3 +165,48 @@ u16 Folclore_SortearErrante(void)
         return SPECIES_NONE;
     return species;
 }
+
+// ---------------------------------------------------------------- Alfas
+// Um Alfa é um Pokémon mais forte da espécie: vem uns níveis acima, com IVs perfeitos
+// em três atributos (seis, se for também brilhante) e ganha bônus de atributos no
+// tabuleiro. A marca fica guardada no Pokémon (usa o campo do fator Gigantamax, que o
+// Folclore não usa), então continua Alfa depois de capturado.
+bool32 Folclore_IsAlfa(struct Pokemon *mon)
+{
+    return GetMonData(mon, MON_DATA_GIGANTAMAX_FACTOR) != 0;
+}
+
+void Folclore_TornarAlfa(struct Pokemon *mon)
+{
+    u32 i, perfect = 31, n = IsMonShiny(mon) ? NUM_STATS : 3;
+    bool8 alfa = TRUE;
+    SetMonData(mon, MON_DATA_GIGANTAMAX_FACTOR, &alfa);
+    if (n == NUM_STATS)
+    {
+        for (i = 0; i < NUM_STATS; i++)
+            SetMonData(mon, MON_DATA_HP_IV + i, &perfect);
+    }
+    else
+    {
+        for (i = 0; i < n; i++)
+        {
+            u32 stat = Random() % NUM_STATS;
+            SetMonData(mon, MON_DATA_HP_IV + stat, &perfect);
+        }
+    }
+    CalculateMonStats(mon);
+}
+
+bool32 Folclore_IsLendario(u16 species)
+{
+    return gSpeciesInfo[species].isRestrictedLegendary || gSpeciesInfo[species].isSubLegendary
+        || gSpeciesInfo[species].isMythical || gSpeciesInfo[species].isUltraBeast;
+}
+
+// Na hora da batalha selvagem: lendário tem 1 chance em 4 de vir Alfa.
+void Folclore_TalvezLendarioAlfa(struct Pokemon *mon)
+{
+    u16 species = GetMonData(mon, MON_DATA_SPECIES);
+    if (species != SPECIES_NONE && Folclore_IsLendario(species) && !Folclore_IsAlfa(mon) && Random() % 4 == 0)
+        Folclore_TornarAlfa(mon);
+}

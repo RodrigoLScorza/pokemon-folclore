@@ -9840,6 +9840,17 @@
       "border_filepath": "data/layouts/FolcloreLaboratorio/border.bin",
       "blockdata_filepath": "data/layouts/FolcloreLaboratorio/map.bin",
       "layout_version": "emerald"
+    },
+    {
+      "id": "LAYOUT_FOLCLORE_MATA_FECHADA",
+      "name": "FolcloreMataFechada_Layout",
+      "width": 40,
+      "height": 28,
+      "primary_tileset": "gTileset_General",
+      "secondary_tileset": "gTileset_Petalburg",
+      "border_filepath": "data/layouts/FolcloreMataFechada/border.bin",
+      "blockdata_filepath": "data/layouts/FolcloreMataFechada/map.bin",
+      "layout_version": "emerald"
     }
   ]
 }

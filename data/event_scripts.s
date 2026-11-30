@@ -237,6 +237,7 @@ gStdScripts_End::
 	.include "data/maps/FolcloreBrasaAlta_PokemonCenter_1F/scripts.inc"
 	.include "data/maps/FolcloreBrasaAlta_Mart/scripts.inc"
 	.include "data/maps/FolcloreBrasaAlta_Gym/scripts.inc"
+	.include "data/maps/FolcloreMataFechada/scripts.inc"
 	.include "data/maps/FolcloreCidadeIpe_Gym/scripts.inc"
 	.include "data/maps/FolcloreIlhaGrande/scripts.inc"
 	.include "data/maps/FolcloreIlhaSaci/scripts.inc"

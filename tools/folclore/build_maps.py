@@ -262,7 +262,11 @@ def praia_mar(m, x0):
 
 
 def praia_arvores(m, x, y, w, h):
-    m.pattern(DW, 14, 0, 6, 6, x, y, w, h)
+    """Bosque de coqueiros: copa em todas as linhas e o tronco na última,
+    para nenhuma árvore ficar cortada ao meio."""
+    for yy in range(y, y + h):
+        for xx in range(x, x + w):
+            m.set(xx, yy, 0x063A if yy == y + h - 1 else 0x0643)
 
 
 @build('LAYOUT_FOLCLORE_ROTA_3', 'FolcloreRota3', 'gTileset_General', 'gTileset_Dewford')
@@ -970,6 +974,28 @@ def laboratorio():
     m = cave_from_rooms(30, 22, rooms, [NM], {0x22F, 0x2D7, 0x23E, 0x23F}, 11)
     m.set(5, 2, USINA_EXIT); m.set(6, 2, USINA_EXIT)
     return m
+
+
+# Mata Fechada: trilha de verdade entre a Rota 2 e a Rota 3 (no lugar do tabuleiro)
+@build('LAYOUT_FOLCLORE_MATA_FECHADA', 'FolcloreMataFechada', 'gTileset_General', 'gTileset_Petalburg')
+def mata_fechada():
+    m = Map(40, 28)
+    m.forest(0, 0, 40, 28)
+    # a trilha serpenteia pela mata; o mato alto cobre boa parte do caminho
+    m.clear_trees(0, 8, 12, 2); m.clear_trees(10, 8, 2, 11); m.clear_trees(10, 17, 16, 2)
+    m.clear_trees(24, 4, 2, 15); m.clear_trees(24, 4, 10, 2); m.clear_trees(32, 4, 2, 19)
+    m.clear_trees(14, 21, 20, 2); m.clear_trees(14, 21, 2, 7)
+    m.path(0, 8, 12, 2); m.path(24, 4, 10, 2); m.path(14, 21, 2, 7)
+    m.paths_now()
+    m.rect(10, 8, 2, 11, TALL); m.rect(10, 17, 16, 2, TALL); m.rect(24, 6, 2, 13, TALL)
+    m.rect(32, 6, 2, 17, TALL); m.rect(16, 21, 18, 2, TALL)
+    # clareiras com mais mato
+    m.clear_trees(3, 11, 6, 5); m.rect(3, 11, 6, 5, TALL); m.clear_trees(8, 13, 2, 1)
+    m.clear_trees(15, 7, 7, 8); m.rect(15, 7, 7, 8, TALL); m.clear_trees(18, 15, 2, 2); m.rect(18, 15, 2, 2, TALL)
+    m.clear_trees(27, 9, 4, 9); m.rect(27, 9, 4, 9, TALL); m.clear_trees(26, 13, 1, 1)
+    m.clear_trees(19, 24, 10, 3); m.rect(19, 24, 10, 3, TALL); m.clear_trees(19, 23, 2, 1)
+    m.set(1, 10, SIGN)
+    return m.finish()
 
 
 def run(render_dir=None):

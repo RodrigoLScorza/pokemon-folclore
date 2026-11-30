@@ -11,10 +11,10 @@ FolcloreRota4_EventScript_Iara::
 	waitmovement 0
 	msgbox FolcloreRota4_Text_IaraVista, MSGBOX_DEFAULT
 	closemessage
-	applymovement LOCALID_FOLCLORE_IARA, FolcloreRota4_Movement_IaraFoge
-	waitmovement 0
 	playse SE_M_SURF
+	fadescreen FADE_TO_BLACK
 	removeobject LOCALID_FOLCLORE_IARA
+	fadescreen FADE_FROM_BLACK
 	setflag FLAG_FOLCLORE_IARA_ROTA4
 	setvar VAR_FOLCLORE_IARA, 1
 	addvar VAR_FOLCLORE_PROGRESS, 1

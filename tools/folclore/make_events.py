@@ -199,22 +199,20 @@ add(mapjson('FolcloreRota2', R2, 'LAYOUT_FOLCLORE_ROTA_2', 'MUS_ROUTE104', 'MAPS
             [obj('OBJ_EVENT_GFX_WALLY', 5, 8, 'FolcloreRota2_EventScript_CaioFala', move='MOVEMENT_TYPE_FACE_LEFT',
                  flag='FLAG_HIDE_FOLCLORE_CAIO_ROTA2', local_id='LOCALID_FOLCLORE_CAIO'),
              obj('OBJ_EVENT_GFX_SCIENTIST_1', 9, 7, 'FolcloreRota2_EventScript_Assistente', move='MOVEMENT_TYPE_FACE_DOWN'),
-             obj('OBJ_EVENT_GFX_HIKER', 39, 8, 'FolcloreRota2_EventScript_Guia', move='MOVEMENT_TYPE_FACE_LEFT'),
              obj('OBJ_EVENT_GFX_BUG_CATCHER', 24, 9, 'FolcloreRota2_EventScript_Menino', move='MOVEMENT_TYPE_WANDER_LEFT_AND_RIGHT', rx=2)],
             [],
             [sign(37, 7, 'FolcloreRota2_EventScript_Placa')],
-            conns=[conn(IPE, 'left', -6)],
+            conns=[conn(IPE, 'left', -6), conn('MAP_FOLCLORE_MATA_FECHADA', 'right', 0)],
             coords=[coord(3, 8, 'VAR_FOLCLORE_CAIO', 0, 'FolcloreRota2_EventScript_Caio'),
                     coord(3, 9, 'VAR_FOLCLORE_CAIO', 0, 'FolcloreRota2_EventScript_Caio')]))
 
 # Rota 3 (praia) --------------------------------------------------------------------
 add(mapjson('FolcloreRota3', R3, 'LAYOUT_FOLCLORE_ROTA_3', 'MUS_ROUTE110', 'MAPSEC_ROUTE_103', 'MAP_TYPE_ROUTE',
-            [obj('OBJ_EVENT_GFX_HIKER', 15, 3, 'FolcloreRota3_EventScript_Guia', move='MOVEMENT_TYPE_FACE_DOWN'),
-             obj('OBJ_EVENT_GFX_FISHERMAN', 20, 9, 'FolcloreRota3_EventScript_Pescador', move='MOVEMENT_TYPE_FACE_RIGHT'),
+            [obj('OBJ_EVENT_GFX_FISHERMAN', 20, 9, 'FolcloreRota3_EventScript_Pescador', move='MOVEMENT_TYPE_FACE_RIGHT'),
              obj('OBJ_EVENT_GFX_BOY_2', 12, 19, 'FolcloreRota3_EventScript_Menino', move='MOVEMENT_TYPE_WANDER_AROUND', rx=2, ry=2)],
             [],
             [sign(13, 4, 'FolcloreRota3_EventScript_Placa')],
-            conns=[conn(VM, 'down', 0)]))
+            conns=[conn(VM, 'down', 0), conn('MAP_FOLCLORE_MATA_FECHADA', 'up', 0)]))
 
 # Vila Maré -------------------------------------------------------------------------
 add(mapjson('FolcloreVilaMare', VM, 'LAYOUT_FOLCLORE_VILA_MARE', 'MUS_DEWFORD', 'MAPSEC_DEWFORD_TOWN', 'MAP_TYPE_TOWN',
@@ -623,6 +621,16 @@ add(mapjson('FolcloreLiga', LIGA, 'LAYOUT_FOLCLORE_LIGA', 'MUS_VICTORY_ROAD', 'M
              obj('OBJ_EVENT_GFX_DRAKE', 5, 11, 'FolcloreLiga_EventScript_Negrinho', move='MOVEMENT_TYPE_FACE_DOWN', flag='FLAG_DEFEATED_ELITE_4_DRAKE', local_id='LOCALID_FOLCLORE_ELITE_4'),
              obj('OBJ_EVENT_GFX_LASS', 5, 2, 'FolcloreLiga_EventScript_Campea', move='MOVEMENT_TYPE_FACE_DOWN')],
             [warp(5, 39, PLAN, 0), warp(6, 39, PLAN, 0)], [], running=False))
+
+# Mata Fechada (no lugar do tabuleiro da Trilha) ---------------------------------------
+add(mapjson('FolcloreMataFechada', 'MAP_FOLCLORE_MATA_FECHADA', 'LAYOUT_FOLCLORE_MATA_FECHADA', 'MUS_PETALBURG_WOODS', 'MAPSEC_PETALBURG_WOODS', 'MAP_TYPE_ROUTE',
+            [obj('OBJ_EVENT_GFX_NINJA_BOY', 19, 15, 'FolcloreMataFechada_EventScript_Curupira', move='MOVEMENT_TYPE_FACE_DOWN'),
+             trainer('OBJ_EVENT_GFX_BUG_CATCHER', 11, 12, 'FolcloreMataFechada_EventScript_Menino', 'MOVEMENT_TYPE_FACE_LEFT', 3),
+             trainer('OBJ_EVENT_GFX_CAMPER', 33, 12, 'FolcloreMataFechada_EventScript_Campista', 'MOVEMENT_TYPE_FACE_LEFT', 4),
+             trainer('OBJ_EVENT_GFX_PICNICKER', 25, 21, 'FolcloreMataFechada_EventScript_Moca', 'MOVEMENT_TYPE_FACE_LEFT', 3),
+             obj('OBJ_EVENT_GFX_ITEM_BALL', 4, 14, 'FolcloreMataFechada_EventScript_Item', flag='FLAG_ITEM_PETALBURG_WOODS_GREAT_BALL')],
+            [], [sign(1, 10, 'FolcloreMataFechada_EventScript_Placa')],
+            conns=[conn(R2, 'left', 0), conn(R3, 'down', 0)]))
 
 # Pendências e pós-jogo ------------------------------------------------------------
 LAGOA = 'MAP_FOLCLORE_LAGOA_ESCURA'

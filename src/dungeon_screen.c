@@ -482,6 +482,7 @@ static const u8 sText_WildA[] = _("Um ");
 static const u8 sText_WildAppeared[] = _(" selvagem apareceu!");
 static const u8 sText_WildShinyAppeared[] = _(" brilhante apareceu!");
 static const u8 sText_Alfa[] = _("ALFA ");
+static const u8 sText_BandoAlfa[] = _("Um bando com um ALFA apareceu!");
 static const u8 sText_HordeOf[] = _("Um bando de ");
 static const u8 sText_BigHordeOf[] = _("Um bando enorme de ");
 static const u8 sText_BandoMisto[] = _("Um bando selvagem apareceu!");
@@ -1729,7 +1730,13 @@ static void CB2_InitDungeon(void)
             if (misto)
             {
                 // Bando de espécies diferentes: não dá para dizer "de X".
-                PrintMessage(GetEnemySlotCount() >= 4 ? sText_BandoEnormeMisto : sText_BandoMisto);
+                if (Folclore_IsAlfa(wild))
+                {
+                    PlaySE(SE_M_HYPER_BEAM);
+                    PrintMessage(sText_BandoAlfa);
+                }
+                else
+                    PrintMessage(GetEnemySlotCount() >= 4 ? sText_BandoEnormeMisto : sText_BandoMisto);
                 goto mensagemPronta;
             }
             if (GetEnemySlotCount() >= 4)

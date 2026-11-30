@@ -42,7 +42,7 @@ FolcloreCavernaMapinguari_EventScript_Bloqueio::
 	msgbox FolcloreCavernaMapinguari_Text_Ronco, MSGBOX_DEFAULT
 	waitmoncry
 	closemessage
-	setwildbattle SPECIES_URSALUNA, 48
+	setwildbattle SPECIES_URSALUNA, 87
 	setflag FLAG_SYS_CTRL_OBJ_DELETE
 	dowildbattle
 	clearflag FLAG_SYS_CTRL_OBJ_DELETE

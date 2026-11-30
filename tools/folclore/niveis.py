@@ -12,15 +12,31 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 # Ases dos ginásios (sem o +2): 15, 18, 24, 29, 36, 42, 48, 54; Liga 58 a 65.
 FAIXAS = {
     'ROTA_1': (3, 7),
-    'ROTA_2': (11, 15), 'MATA_FECHADA': (12, 16), 'ROTA_3': (13, 17),
-    'ROTA_4': (16, 20), 'ROTA_5': (18, 22),
-    'ROTA_6': (21, 25), 'GRUTA_SUMIDOURO': (22, 26), 'ROTA_7': (24, 28),
-    'ROTA_8': (27, 31), 'ROTA_9': (29, 33), 'LAGOA_ESCURA': (30, 34),
-    'ROTA_10': (33, 37), 'ROTA_11': (35, 39),
-    'ROTA_12': (38, 42), 'MONTE_BRASA': (39, 43), 'ROTA_13': (41, 45),
-    'ROTA_14': (44, 48), 'CAVERNA_MAPINGUARI': (45, 49), 'ROTA_15': (47, 51),
-    'ROTA_16': (50, 54), 'SANTUARIO': (51, 55), 'ROTA_17': (53, 57),
-    'ILHA_GRANDE': (55, 62), 'ILHA_SACI': (60, 66), 'PLANALTO': (58, 66),
+    'ROTA_2': (8, 12),
+    'MATA_FECHADA': (12, 16),
+    'ROTA_3': (17, 21),
+    'ROTA_4': (21, 25),
+    'ROTA_5': (26, 30),
+    'ROTA_6': (30, 34),
+    'GRUTA_SUMIDOURO': (35, 39),
+    'ROTA_7': (39, 43),
+    'ROTA_8': (44, 48),
+    'ROTA_9': (48, 52),
+    'ROTA_10': (53, 57),
+    'ROTA_11': (57, 61),
+    'ROTA_12': (62, 66),
+    'MONTE_BRASA': (66, 70),
+    'ROTA_13': (71, 75),
+    'ROTA_14': (75, 79),
+    'CAVERNA_MAPINGUARI': (80, 84),
+    'ROTA_15': (84, 88),
+    'ROTA_16': (89, 93),
+    'SANTUARIO': (93, 97),
+    'ROTA_17': (95, 100),
+    'LAGOA_ESCURA': (50, 54),
+    'ILHA_GRANDE': (90, 96),
+    'ILHA_SACI': (94, 100),
+    'PLANALTO': (92, 100),
 }
 # Mapas sem mato: usam a faixa do lugar mais próximo na história.
 MAPA_PARA_FAIXA = {
@@ -65,6 +81,13 @@ def main():
         party = party[:m.start(1)] + block + party[m.end(1):]
 
     mudou = []
+    ases = {'BRAWLY_1': 'ROTA_1', 'ROXANNE_1': 'ROTA_3', 'WATTSON_1': 'ROTA_5', 'FLANNERY_1': 'ROTA_7',
+            'WINONA_1': 'ROTA_9', 'NORMAN_1': 'ROTA_11', 'TATE_AND_LIZA_1': 'ROTA_13', 'JUAN_1': 'ROTA_15'}
+    for t, k in ases.items():
+        set_top(t, FAIXAS[k][1] + 3)
+    topo = FAIXAS['ROTA_17'][1]
+    for t, d in (('SIDNEY', 2), ('PHOEBE', 3), ('GLACIA', 4), ('DRAKE', 5), ('WALLACE', 8)):
+        set_top(t, min(100, topo + d))
     for f in sorted(glob.glob(os.path.join(ROOT, 'data/maps/Folclore*/scripts.inc'))):
         mapname = os.path.basename(os.path.dirname(f))
         tids = []

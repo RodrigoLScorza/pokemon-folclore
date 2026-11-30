@@ -56,7 +56,7 @@ FolcloreSantuario_EventScript_Vaz::
 	fadescreen FADE_FROM_BLACK
 	msgbox FolcloreSantuario_Text_IaraLivre, MSGBOX_DEFAULT
 	closemessage
-	setwildbattle SPECIES_SUICUNE, 52
+	setwildbattle SPECIES_SUICUNE, 98
 	playmoncry SPECIES_SUICUNE, CRY_MODE_ENCOUNTER
 	waitmoncry
 	setflag FLAG_SYS_CTRL_OBJ_DELETE
@@ -77,7 +77,7 @@ FolcloreSantuario_EventScript_Vaz::
 	fadescreen FADE_FROM_WHITE
 	msgbox FolcloreSantuario_Text_CelebiVolta, MSGBOX_DEFAULT
 	closemessage
-	setwildbattle SPECIES_CELEBI, 52
+	setwildbattle SPECIES_CELEBI, 98
 	setflag FLAG_SYS_CTRL_OBJ_DELETE
 	dowildbattle
 	clearflag FLAG_SYS_CTRL_OBJ_DELETE

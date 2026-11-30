@@ -215,7 +215,7 @@ S(M, '''FolcloreMonteBrasa_EventScript_Boitata::
 	goto_if_not_defeated TRAINER_TABITHA_MT_CHIMNEY, FolcloreMonteBrasa_EventScript_BoitataPreso
 	msgbox FolcloreMonteBrasa_Text_BoitataAcorda, MSGBOX_DEFAULT
 	closemessage
-	setwildbattle SPECIES_MOLTRES, 45
+	setwildbattle SPECIES_MOLTRES, 73
 	playmoncry SPECIES_MOLTRES, CRY_MODE_ENCOUNTER
 	waitmoncry
 	setflag FLAG_SYS_CTRL_OBJ_DELETE
@@ -299,7 +299,7 @@ S(M, '''FolcloreCavernaMapinguari_EventScript_Bloqueio::
 	msgbox FolcloreCavernaMapinguari_Text_Ronco, MSGBOX_DEFAULT
 	waitmoncry
 	closemessage
-	setwildbattle SPECIES_URSALUNA, 48
+	setwildbattle SPECIES_URSALUNA, 87
 	setflag FLAG_SYS_CTRL_OBJ_DELETE
 	dowildbattle
 	clearflag FLAG_SYS_CTRL_OBJ_DELETE
@@ -396,7 +396,7 @@ S(M, '''FolcloreSantuario_EventScript_Vaz::
 	fadescreen FADE_FROM_BLACK
 	msgbox FolcloreSantuario_Text_IaraLivre, MSGBOX_DEFAULT
 	closemessage
-	setwildbattle SPECIES_SUICUNE, 52
+	setwildbattle SPECIES_SUICUNE, 98
 	playmoncry SPECIES_SUICUNE, CRY_MODE_ENCOUNTER
 	waitmoncry
 	setflag FLAG_SYS_CTRL_OBJ_DELETE
@@ -417,7 +417,7 @@ S(M, '''FolcloreSantuario_EventScript_Vaz::
 	fadescreen FADE_FROM_WHITE
 	msgbox FolcloreSantuario_Text_CelebiVolta, MSGBOX_DEFAULT
 	closemessage
-	setwildbattle SPECIES_CELEBI, 52
+	setwildbattle SPECIES_CELEBI, 98
 	setflag FLAG_SYS_CTRL_OBJ_DELETE
 	dowildbattle
 	clearflag FLAG_SYS_CTRL_OBJ_DELETE

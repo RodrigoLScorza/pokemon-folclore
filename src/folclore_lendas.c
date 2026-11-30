@@ -25,34 +25,34 @@ struct Lenda
 
 #define L(sp, lv) { SPECIES_##sp, lv }
 
-static const struct Lenda sTrilha[]   = { L(ZARUDE, 68) };
-static const struct Lenda sBrasa[]    = { L(GROUDON, 72), L(HEATRAN, 70) };
-static const struct Lenda sIpe[]      = { L(HO_OH, 72) };
-static const struct Lenda sRota6[]    = { L(COBALION, 68), L(TERRAKION, 68), L(VIRIZION, 68) };
-static const struct Lenda sTupa[]     = { L(ZAPDOS, 70), L(THUNDURUS, 70) };
-static const struct Lenda sRota9[]    = { L(ARTICUNO, 70) };
-static const struct Lenda sCandeia[]  = { L(GIRATINA, 72), L(GLASTRIER, 70), L(SPECTRIER, 70), L(CALYREX, 70) };
-static const struct Lenda sLagoa[]    = { L(DARKRAI, 70), L(CRESSELIA, 70) };
-static const struct Lenda sItapua[]   = { L(REGIROCK, 68), L(REGICE, 68), L(REGISTEEL, 68), L(REGIELEKI, 68), L(REGIDRAGO, 68), L(REGIGIGAS, 75) };
-static const struct Lenda sJaci[]     = { L(RAYQUAZA, 75), L(COSMOG, 50), L(SOLGALEO, 72), L(LUNALA, 72), L(NECROZMA, 72) };
-static const struct Lenda sIlha[]     = { L(KYOGRE, 72), L(LUGIA, 72) };
-static const struct Lenda sSaci[]     = { L(TORNADUS, 70), L(LANDORUS, 70), L(ENAMORUS, 70) };
-static const struct Lenda sPlanalto[] = { L(UXIE, 65), L(MESPRIT, 65), L(AZELF, 65) };
-static const struct Lenda sLab[]      = { L(MEWTWO, 70), L(TYPE_NULL, 60), L(GENESECT, 68) };
+static const struct Lenda sTrilha[]   = { L(ZARUDE, 93) };
+static const struct Lenda sBrasa[]    = { L(GROUDON, 97), L(HEATRAN, 95) };
+static const struct Lenda sIpe[]      = { L(HO_OH, 97) };
+static const struct Lenda sRota6[]    = { L(COBALION, 93), L(TERRAKION, 93), L(VIRIZION, 93) };
+static const struct Lenda sTupa[]     = { L(ZAPDOS, 95), L(THUNDURUS, 95) };
+static const struct Lenda sRota9[]    = { L(ARTICUNO, 95) };
+static const struct Lenda sCandeia[]  = { L(GIRATINA, 97), L(GLASTRIER, 95), L(SPECTRIER, 95), L(CALYREX, 95) };
+static const struct Lenda sLagoa[]    = { L(DARKRAI, 95), L(CRESSELIA, 95) };
+static const struct Lenda sItapua[]   = { L(REGIROCK, 93), L(REGICE, 93), L(REGISTEEL, 93), L(REGIELEKI, 93), L(REGIDRAGO, 93), L(REGIGIGAS, 100) };
+static const struct Lenda sJaci[]     = { L(RAYQUAZA, 100), L(COSMOG, 75), L(SOLGALEO, 97), L(LUNALA, 97), L(NECROZMA, 97) };
+static const struct Lenda sIlha[]     = { L(KYOGRE, 97), L(LUGIA, 97) };
+static const struct Lenda sSaci[]     = { L(TORNADUS, 95), L(LANDORUS, 95), L(ENAMORUS, 95) };
+static const struct Lenda sPlanalto[] = { L(UXIE, 90), L(MESPRIT, 90), L(AZELF, 90) };
+static const struct Lenda sLab[]      = { L(MEWTWO, 95), L(TYPE_NULL, 85), L(GENESECT, 93) };
 static const struct Lenda sTorre[]    =
 {
-    L(DIALGA, 72), L(PALKIA, 72), L(RESHIRAM, 72), L(ZEKROM, 72), L(KYUREM, 72), L(XERNEAS, 72), L(YVELTAL, 72),
-    L(ZYGARDE, 72), L(TAPU_KOKO, 70), L(TAPU_LELE, 70), L(TAPU_BULU, 70), L(TAPU_FINI, 70), L(ZACIAN, 72),
-    L(ZAMAZENTA, 72), L(ETERNATUS, 74), L(KUBFU, 60), L(WO_CHIEN, 70), L(CHIEN_PAO, 70), L(TING_LU, 70),
-    L(CHI_YU, 70), L(KORAIDON, 72), L(MIRAIDON, 72), L(OKIDOGI, 70), L(MUNKIDORI, 70), L(FEZANDIPITI, 70),
-    L(OGERPON, 70), L(TERAPAGOS, 74),
+    L(DIALGA, 97), L(PALKIA, 97), L(RESHIRAM, 97), L(ZEKROM, 97), L(KYUREM, 97), L(XERNEAS, 97), L(YVELTAL, 97),
+    L(ZYGARDE, 97), L(TAPU_KOKO, 95), L(TAPU_LELE, 95), L(TAPU_BULU, 95), L(TAPU_FINI, 95), L(ZACIAN, 97),
+    L(ZAMAZENTA, 97), L(ETERNATUS, 99), L(KUBFU, 85), L(WO_CHIEN, 95), L(CHIEN_PAO, 95), L(TING_LU, 95),
+    L(CHI_YU, 95), L(KORAIDON, 97), L(MIRAIDON, 97), L(OKIDOGI, 95), L(MUNKIDORI, 95), L(FEZANDIPITI, 95),
+    L(OGERPON, 95), L(TERAPAGOS, 99),
 };
 // Míticos: um por "página" da Pokédex (a cada 25 espécies capturadas).
 static const struct Lenda sMiticos[]  =
 {
-    L(MEW, 60), L(JIRACHI, 60), L(DEOXYS, 60), L(MANAPHY, 60), L(PHIONE, 60), L(SHAYMIN, 60), L(ARCEUS, 80),
-    L(VICTINI, 60), L(KELDEO, 60), L(MELOETTA, 60), L(DIANCIE, 60), L(HOOPA, 60), L(VOLCANION, 60),
-    L(MAGEARNA, 60), L(MARSHADOW, 60), L(ZERAORA, 60), L(MELTAN, 60), L(PECHARUNT, 60),
+    L(MEW, 85), L(JIRACHI, 85), L(DEOXYS, 85), L(MANAPHY, 85), L(PHIONE, 85), L(SHAYMIN, 85), L(ARCEUS, 100),
+    L(VICTINI, 85), L(KELDEO, 85), L(MELOETTA, 85), L(DIANCIE, 85), L(HOOPA, 85), L(VOLCANION, 85),
+    L(MAGEARNA, 85), L(MARSHADOW, 85), L(ZERAORA, 85), L(MELTAN, 85), L(PECHARUNT, 85),
 };
 #define MITICOS_POR_PAGINA 25
 

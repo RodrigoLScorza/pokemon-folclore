@@ -75,7 +75,7 @@ FolcloreMonteBrasa_EventScript_Boitata::
 	goto_if_not_defeated TRAINER_TABITHA_MT_CHIMNEY, FolcloreMonteBrasa_EventScript_BoitataPreso
 	msgbox FolcloreMonteBrasa_Text_BoitataAcorda, MSGBOX_DEFAULT
 	closemessage
-	setwildbattle SPECIES_MOLTRES, 45
+	setwildbattle SPECIES_MOLTRES, 73
 	playmoncry SPECIES_MOLTRES, CRY_MODE_ENCOUNTER
 	waitmoncry
 	setflag FLAG_SYS_CTRL_OBJ_DELETE

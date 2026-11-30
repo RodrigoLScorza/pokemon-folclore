@@ -224,7 +224,7 @@ static const struct FolcloreBiomeInfo sBiomes[BIOME_COUNT] =
 };
 
 // Peso de cada raridade no sorteio e quanto ela soma ao nível.
-static const u8 sRarityWeights[] = { [RARITY_COMMON] = 40, [RARITY_UNCOMMON] = 8, [RARITY_RARE] = 2, [RARITY_LEGENDARY] = 1 };
+static const u8 sRarityWeights[] = { [RARITY_COMMON] = 40, [RARITY_UNCOMMON] = 10, [RARITY_RARE] = 3, [RARITY_LEGENDARY] = 1 };
 static const u8 sRarityLevelBonus[] = { [RARITY_COMMON] = 0, [RARITY_UNCOMMON] = 1, [RARITY_RARE] = 2, [RARITY_LEGENDARY] = 0 };
 
 struct FolcloreMapBiome
@@ -350,7 +350,7 @@ struct Candidate
     u8 minLevel;
 };
 
-#define MAX_CANDIDATES 96
+#define MAX_CANDIDATES 128
 EWRAM_DATA static struct Candidate sCandidates[MAX_CANDIDATES] = {0};
 
 static u32 AddCandidate(u32 count, u16 species, u32 weight, u8 rarity, u8 minLevel)
@@ -366,7 +366,7 @@ static u32 AddCandidate(u32 count, u16 species, u32 weight, u8 rarity, u8 minLev
 
 // Põe a família inteira na lista: a forma inicial e as evoluções que já cabem no
 // nível da região. Evoluções condicionais (região, horário, gênero) ficam de fora.
-static u32 AddFamily(u32 count, u16 base, u32 multiplier, u8 regionLevel)
+static u32 AddFamily(u32 count, u16 base, u32 multiplier, u8 maxLevel)
 {
     const struct Evolution *evos = GetSpeciesEvolutions(base);
     u32 i, j;
@@ -380,18 +380,18 @@ static u32 AddFamily(u32 count, u16 base, u32 multiplier, u8 regionLevel)
     {
         const struct Evolution *evos2;
         u8 level2 = GetEvolutionLevel(&evos[i]);
-        if (evos[i].params != NULL || regionLevel + 8 < level2)
+        if (evos[i].params != NULL || maxLevel < level2)
             continue;
-        count = AddCandidate(count, evos[i].targetSpecies, sRarityWeights[RARITY_UNCOMMON] * multiplier, RARITY_UNCOMMON, level2 - 3);
+        count = AddCandidate(count, evos[i].targetSpecies, sRarityWeights[RARITY_UNCOMMON] * multiplier, RARITY_UNCOMMON, level2);
         evos2 = GetSpeciesEvolutions(evos[i].targetSpecies);
         if (evos2 == NULL)
             continue;
         for (j = 0; evos2[j].method != EVOLUTIONS_END; j++)
         {
             u8 level3 = GetEvolutionLevel(&evos2[j]);
-            if (evos2[j].params != NULL || regionLevel + 8 < level3)
+            if (evos2[j].params != NULL || maxLevel < level3)
                 continue;
-            count = AddCandidate(count, evos2[j].targetSpecies, sRarityWeights[RARITY_RARE] * multiplier, RARITY_RARE, level3 - 3);
+            count = AddCandidate(count, evos2[j].targetSpecies, sRarityWeights[RARITY_RARE] * multiplier, RARITY_RARE, level3);
         }
     }
     return count;
@@ -427,6 +427,7 @@ void Folclore_RollWildMon(u8 biome, u8 timeOfDay, struct FolcloreWildRoll *roll)
     for (i = 0; i < info->count; i++)
     {
         const struct FolcloreBiomeMon *entry = &info->mons[i];
+        u8 maxLv = entryMap != NULL ? entryMap->maxLevel : regionLevel + 4;
         if (!(entry->times & mask))
             continue;
         if (entry->legendary)
@@ -435,7 +436,24 @@ void Folclore_RollWildMon(u8 biome, u8 timeOfDay, struct FolcloreWildRoll *roll)
                 count = AddCandidate(count, entry->species, sRarityWeights[RARITY_LEGENDARY], RARITY_LEGENDARY, 40);
             continue;
         }
-        count = AddFamily(count, entry->species, IsHighlightedToday(biome, i, info->count, day) ? 2 : 1, regionLevel);
+        count = AddFamily(count, entry->species, IsHighlightedToday(biome, i, info->count, day) ? 2 : 1, maxLv);
+    }
+    {
+        // Visitantes: 4 famílias de outros biomas entram no sorteio (mudam a cada encontro).
+        u32 v;
+        u8 maxLv = entryMap != NULL ? entryMap->maxLevel : regionLevel + 4;
+        for (v = 0; v < 4; v++)
+        {
+            u8 other = 1 + Random() % (BIOME_COUNT - 1);
+            const struct FolcloreBiomeInfo *oi = &sBiomes[other];
+            const struct FolcloreBiomeMon *e;
+            if (other == biome || oi->count == 0)
+                continue;
+            e = &oi->mons[Random() % oi->count];
+            if (e->legendary || !(e->times & mask))
+                continue;
+            count = AddFamily(count, e->species, 1, maxLv);
+        }
     }
     for (i = 0; i < count; i++)
         total += sCandidates[i].weight;

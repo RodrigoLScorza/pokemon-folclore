@@ -396,6 +396,8 @@ static u32 AddFamily(u32 count, u16 base, u32 multiplier, u8 regionLevel)
     return count;
 }
 
+static EWRAM_DATA u16 sLastWildSpecies = 0;
+
 void Folclore_RollWildMon(u8 biome, u8 timeOfDay, struct FolcloreWildRoll *roll)
 {
     const struct FolcloreBiomeInfo *info;
@@ -431,21 +433,31 @@ void Folclore_RollWildMon(u8 biome, u8 timeOfDay, struct FolcloreWildRoll *roll)
                 count = AddCandidate(count, entry->species, sRarityWeights[RARITY_LEGENDARY], RARITY_LEGENDARY, 40);
             continue;
         }
-        count = AddFamily(count, entry->species, IsHighlightedToday(biome, i, info->count, day) ? 4 : 1, regionLevel);
+        count = AddFamily(count, entry->species, IsHighlightedToday(biome, i, info->count, day) ? 2 : 1, regionLevel);
     }
     for (i = 0; i < count; i++)
         total += sCandidates[i].weight;
     if (total == 0)
         return;
-    pick = Random() % total;
-    for (i = 0; i < count; i++)
     {
-        if (pick < sCandidates[i].weight)
-            break;
-        pick -= sCandidates[i].weight;
+        // Evita repetir a mesma espécie do último encontro (sorteia de novo até 3 vezes).
+        u32 tries;
+        for (tries = 0; tries < 4; tries++)
+        {
+            pick = Random() % total;
+            for (i = 0; i < count; i++)
+            {
+                if (pick < sCandidates[i].weight)
+                    break;
+                pick -= sCandidates[i].weight;
+            }
+            if (i >= count)
+                i = count - 1;
+            if (count < 2 || sCandidates[i].species != sLastWildSpecies)
+                break;
+        }
+        sLastWildSpecies = sCandidates[i].species;
     }
-    if (i >= count)
-        i = count - 1;
 
     {
         // Errantes (Raikou, Entei, Latias, Latios) depois da 6ª insígnia.

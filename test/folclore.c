@@ -98,3 +98,22 @@ TEST("(Folclore) Bando vai de 2 a 8, e o enorme (4 a 8) é mais raro")
     EXPECT_GT(small, big);       // bando comum é bem mais frequente que o enorme
     EXPECT_LT(big, 5000 / 25);   // enorme: menos de 4%
 }
+
+TEST("(Folclore) Nas rotas depois da Ipê o mato sorteia várias espécies")
+{
+    struct FolcloreWildRoll roll;
+    u16 seen[64];
+    u32 i, j, n = 0;
+    gSaveBlock1Ptr->location.mapGroup = MAP_GROUP(MAP_FOLCLORE_ROTA_2);
+    gSaveBlock1Ptr->location.mapNum = MAP_NUM(MAP_FOLCLORE_ROTA_2);
+    for (i = 0; i < 300; i++)
+    {
+        Folclore_RollWildMon(Folclore_GetMapBiome(), TIME_DAY, &roll);
+        for (j = 0; j < n; j++)
+            if (seen[j] == roll.species)
+                break;
+        if (j == n && n < 64)
+            seen[n++] = roll.species;
+    }
+    EXPECT_GT(n, 5);
+}

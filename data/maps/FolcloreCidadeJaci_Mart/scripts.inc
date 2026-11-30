@@ -24,4 +24,5 @@ FolcloreCidadeJaci_Mart_Pokemart:
 	.2byte ITEM_FULL_HEAL
 	.2byte ITEM_MAX_REPEL
 	.2byte ITEM_ESCAPE_ROPE
+	.2byte ITEM_LINKING_CORD
 	pokemartlistend

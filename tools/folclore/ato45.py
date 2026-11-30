@@ -361,7 +361,7 @@ team('AUSTINA', 'PERI', 'Dragon Tamer', 'Dragon Tamer', 'Male', 'Intense', [('Sh
 team('JUAN_1', 'CAUÃ', 'Leader', 'Dragon Tamer', 'Male', 'Male', [('Kingdra', 51), ('Goodra', 52), ('Salamence', 52), ('Garchomp', 54)], 'Full Restore / Full Restore', 24)
 pc_and_mart('FolcloreCidadeJaci', 'HEAL_LOCATION_FOLCLORE_JACI', 'LOCALID_FOLCLORE_JACI_NURSE',
             ['ITEM_ULTRA_BALL', 'ITEM_GREAT_BALL', 'ITEM_HYPER_POTION', 'ITEM_MAX_POTION', 'ITEM_FULL_RESTORE', 'ITEM_REVIVE',
-             'ITEM_FULL_HEAL', 'ITEM_MAX_REPEL', 'ITEM_ESCAPE_ROPE'])
+             'ITEM_FULL_HEAL', 'ITEM_MAX_REPEL', 'ITEM_ESCAPE_ROPE', 'ITEM_LINKING_CORD'])
 
 # ================================================================ Rota 16 / Santuário
 M = 'FolcloreRota16'

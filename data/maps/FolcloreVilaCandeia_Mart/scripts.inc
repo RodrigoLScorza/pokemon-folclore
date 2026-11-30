@@ -27,4 +27,5 @@ FolcloreVilaCandeia_Mart_Pokemart:
 	.2byte ITEM_AWAKENING
 	.2byte ITEM_SUPER_REPEL
 	.2byte ITEM_ESCAPE_ROPE
+	.2byte ITEM_LINKING_CORD
 	pokemartlistend

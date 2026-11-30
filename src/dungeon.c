@@ -1854,6 +1854,11 @@ static u32 GetEffectiveSpeed(const struct DungeonActor *actor)
     return speed;
 }
 
+u32 Dungeon_GetEffectiveSpeed(const struct Dungeon *dungeon, u8 id)
+{
+    return GetEffectiveSpeed(&dungeon->actors[id]);
+}
+
 bool32 Dungeon_EnemyStarts(const struct Dungeon *dungeon)
 {
     u32 i, best[2] = {0, 0};

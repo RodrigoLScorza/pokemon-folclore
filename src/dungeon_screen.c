@@ -101,6 +101,7 @@ enum
     STATE_T_ENEMY_NEXT,
     STATE_T_ENEMY_ACT,
     STATE_T_ENEMY_DONE,
+    STATE_T_NEXT_TURN,
     STATE_T_BEGIN_DEST,
     STATE_T_ENEMY_PLAN,
     STATE_EXIT_MESSAGE,
@@ -184,6 +185,7 @@ struct DungeonScreen
     s8 cursorY;
     u8 camFollow;                         // ator que a câmera segue; DUNGEON_MAX_ACTORS = cursor
     u8 selActor;
+    u8 turnActor; // quem joga agora (a ordem é pela velocidade, dos dois lados)
     s8 originX;
     s8 originY;
     u8 originFacing;
@@ -453,6 +455,8 @@ static const u8 *const sStatNames[DUNGEON_STAT_COUNT] =
 };
 static const u8 sText_Foes[] = _("Rivais ");
 static const u8 sText_YourTurn[] = _("Sua vez!");
+static const u8 sText_TurnOf[] = _("Vez de ");
+static const u8 sText_NotYourUnit[] = _("Agora é a vez de outro Pokémon.");
 static const u8 sText_FoeTurnOf[] = _("Vez de ");
 static const u8 sText_FoeTurnWild[] = _("Vez do Pokémon selvagem!");
 static const u8 sText_YouStart[] = _(" é mais rápido: você começa!");
@@ -2976,6 +2980,28 @@ static u8 NextOwnUnit(u8 from)
     return DUNGEON_MAX_ACTORS;
 }
 
+// Pokémon: Folclore — a ordem da rodada segue a velocidade de cada Pokémon em campo,
+// misturando os dois lados (empate: o jogador antes).
+static u8 NextBySpeed(void)
+{
+    u32 i, best = 0;
+    u8 id = DUNGEON_MAX_ACTORS;
+    for (i = 0; i < DUNGEON_MAX_ACTORS; i++)
+    {
+        u32 speed;
+        if (!gDungeon->actors[i].active || HasActed(i))
+            continue;
+        speed = Dungeon_GetEffectiveSpeed(gDungeon, i);
+        if (id == DUNGEON_MAX_ACTORS || speed > best
+         || (speed == best && gDungeon->actors[i].side != DUNGEON_SIDE_ENEMY && gDungeon->actors[id].side == DUNGEON_SIDE_ENEMY))
+        {
+            best = speed;
+            id = i;
+        }
+    }
+    return id;
+}
+
 static void PutCursorOn(u8 actorId)
 {
     if (actorId >= DUNGEON_MAX_ACTORS)
@@ -3084,47 +3110,61 @@ static void StartPhase(void)
     // Na primeira vez, conta quem começa (o Pokémon mais rápido em campo).
     if (sScreen.phaseCount == 0)
     {
-        u32 i, bestSpeed = 0;
-        u8 fastest = DUNGEON_MAX_ACTORS;
+        u8 fastest = NextBySpeed();
         sScreen.phaseCount = 1;
-        sScreen.enemyPhase = (sScreen.arenaMode == ARENA_MODE_EASY) ? FALSE : Dungeon_EnemyStarts(gDungeon);
-        for (i = 0; i < DUNGEON_MAX_ACTORS; i++)
-        {
-            const struct DungeonActor *actor = &gDungeon->actors[i];
-            bool32 enemy = actor->side == DUNGEON_SIDE_ENEMY;
-            if (!actor->active || enemy != sScreen.enemyPhase)
-                continue;
-            if (fastest == DUNGEON_MAX_ACTORS || actor->speed > bestSpeed)
-            {
-                bestSpeed = actor->speed;
-                fastest = i;
-            }
-        }
         if (fastest < DUNGEON_MAX_ACTORS)
         {
             u8 *str = StringCopy(gStringVar4, GetSpeciesName(gDungeon->actors[fastest].species));
-            StringAppend(str, sScreen.enemyPhase ? sText_FoeStarts : sText_YouStart);
+            StringAppend(str, gDungeon->actors[fastest].side == DUNGEON_SIDE_ENEMY ? sText_FoeStarts : sText_YouStart);
             PrintMessage(gStringVar4);
             WaitThen(80, STATE_T_PHASE_START);
             return;
         }
     }
-
     UpdateActedSprites();
-    PrintPhaseMessage();
-    if (sScreen.enemyPhase)
+    sScreen.state = STATE_T_NEXT_TURN;
+}
+
+static bool32 CheckArenaOver(void);
+
+static void HandleNextTurn(void)
+{
+    u8 id;
+    if (CheckArenaOver())
+        return;
+    if (CountSideActive(FALSE) == 0)
+    {
+        sScreen.state = STATE_T_END_PHASE;
+        return;
+    }
+    id = NextBySpeed();
+    if (id >= DUNGEON_MAX_ACTORS)
     {
         sScreen.showCursor = FALSE;
+        sScreen.state = STATE_T_END_PHASE;
+        return;
+    }
+    sScreen.turnActor = id;
+    if (gDungeon->actors[id].side == DUNGEON_SIDE_ENEMY)
+    {
+        sScreen.enemyPhase = TRUE;
+        sScreen.showCursor = FALSE;
         DrawFloor();
-        WaitThen(45, STATE_T_ENEMY_NEXT);
+        sScreen.state = STATE_T_ENEMY_NEXT;
         return;
     }
     {
-        u8 first = NextOwnUnit(DUNGEON_MAX_ACTORS - 1);
-        SetActiveUnit(first);
-        PutCursorOn(first);
+        u8 *str;
+        sScreen.enemyPhase = FALSE;
+        SetActiveUnit(id);
+        PutCursorOn(id);
         sScreen.camFollow = DUNGEON_MAX_ACTORS;
         sScreen.showCursor = TRUE;
+        UpdateActedSprites();
+        str = StringCopy(gStringVar4, sText_TurnOf);
+        str = StringAppend(str, GetSpeciesName(gDungeon->actors[id].species));
+        StringAppend(str, sText_Exclaim);
+        PrintMessage(gStringVar4);
         RefreshBoard();
         sScreen.state = STATE_T_SELECT_UNIT;
     }
@@ -3194,21 +3234,17 @@ static void HandleSelectUnitInput(void)
     }
     if (JOY_NEW(L_BUTTON | R_BUTTON))
     {
-        u8 cur = Dungeon_GetActorAt(gDungeon, sScreen.cursorX, sScreen.cursorY);
-        u8 next = NextOwnUnit(cur < DUNGEON_MAX_ACTORS ? cur : gDungeon->playerId);
-        if (next < DUNGEON_MAX_ACTORS)
-        {
-            PlaySE(SE_SELECT);
-            SetActiveUnit(next);
-            PutCursorOn(next);
-            RefreshBoard();
-        }
+        // Volta o cursor para o Pokémon da vez.
+        PlaySE(SE_SELECT);
+        SetActiveUnit(sScreen.turnActor);
+        PutCursorOn(sScreen.turnActor);
+        RefreshBoard();
         return;
     }
     if (JOY_NEW(A_BUTTON))
     {
         under = Dungeon_GetActorAt(gDungeon, sScreen.cursorX, sScreen.cursorY);
-        if (IsOwnSide(under) && !HasActed(under))
+        if (under == sScreen.turnActor)
         {
             PlaySE(SE_SELECT);
             SelectUnit(under);
@@ -3216,15 +3252,17 @@ static void HandleSelectUnitInput(void)
         else if (IsOwnSide(under))
         {
             PlaySE(SE_FAILURE);
-            PrintMessage(sText_AlreadyActed);
+            PrintMessage(HasActed(under) ? sText_AlreadyActed : sText_NotYourUnit);
         }
         return;
     }
     if (JOY_NEW(SELECT_BUTTON))
     {
+        // Passa a vez deste Pokémon.
         PlaySE(SE_SELECT);
+        sScreen.actedMask |= 1u << sScreen.turnActor;
         sScreen.showCursor = FALSE;
-        sScreen.state = STATE_T_END_PHASE;
+        sScreen.state = STATE_T_NEXT_TURN;
         return;
     }
     if (JOY_NEW(START_BUTTON))
@@ -3555,35 +3593,23 @@ static bool32 CheckArenaOver(void)
 
 static void HandleUnitDone(void)
 {
-    u8 next;
-
     if (sScreen.selActor < DUNGEON_MAX_ACTORS)
         sScreen.actedMask |= 1u << sScreen.selActor;
     sScreen.selActor = DUNGEON_MAX_ACTORS;
     sScreen.highlight = HIGHLIGHT_NONE;
     if (CheckArenaOver())
         return;
-    next = NextOwnUnit(gDungeon->playerId < DUNGEON_MAX_ACTORS ? gDungeon->playerId : 0);
-    if (next >= DUNGEON_MAX_ACTORS || CountActiveEnemies() == 0)
-    {
-        sScreen.showCursor = FALSE;
-        sScreen.state = STATE_T_END_PHASE;
-        return;
-    }
-    SetActiveUnit(next);
-    PutCursorOn(next);
-    sScreen.camFollow = DUNGEON_MAX_ACTORS;
-    sScreen.showCursor = TRUE;
+    sScreen.showCursor = FALSE;
     UpdateActedSprites();
-    PrintPhaseMessage();
-    RefreshBoard();
-    sScreen.state = STATE_T_SELECT_UNIT;
+    sScreen.state = STATE_T_NEXT_TURN;
 }
 
 static void HandleEndPhase(void)
 {
     Dungeon_ClearEvents(gDungeon);
-    Dungeon_TacticsEndPhase(gDungeon, sScreen.enemyPhase);
+    // Fim da rodada: efeitos de fim de turno dos dois lados.
+    Dungeon_TacticsEndPhase(gDungeon, FALSE);
+    Dungeon_TacticsEndPhase(gDungeon, TRUE);
     sScreen.highlight = HIGHLIGHT_NONE;
     sScreen.showCursor = FALSE;
     DrawFloor();
@@ -3614,7 +3640,6 @@ static void HandleAfterEndPhase(void)
     }
     if (gDungeon->playerId >= DUNGEON_MAX_ACTORS || !gDungeon->actors[gDungeon->playerId].active)
         SetActiveUnit(NextOwnUnit(DUNGEON_MAX_ACTORS - 1));
-    sScreen.enemyPhase = !sScreen.enemyPhase;
     if (sScreen.phaseCount < 255)
         sScreen.phaseCount++;
     if (changed)
@@ -3645,17 +3670,11 @@ static void HandleEnemyNext(void)
         sScreen.state = STATE_T_END_PHASE;
         return;
     }
-    for (i = 0; i < DUNGEON_MAX_ACTORS; i++)
+    (void)i;
+    id = sScreen.turnActor;
+    if (id >= DUNGEON_MAX_ACTORS || !gDungeon->actors[id].active || HasActed(id))
     {
-        if (gDungeon->actors[i].active && gDungeon->actors[i].side == DUNGEON_SIDE_ENEMY && !HasActed(i))
-        {
-            id = i;
-            break;
-        }
-    }
-    if (id == DUNGEON_MAX_ACTORS)
-    {
-        sScreen.state = STATE_T_END_PHASE;
+        sScreen.state = STATE_T_NEXT_TURN;
         return;
     }
     sScreen.actedMask |= 1u << id;
@@ -3820,7 +3839,10 @@ static void Task_Dungeon(u8 taskId)
         HandleEnemyAct();
         break;
     case STATE_T_ENEMY_DONE:
-        WaitThen(10, STATE_T_ENEMY_NEXT);
+        WaitThen(10, STATE_T_NEXT_TURN);
+        break;
+    case STATE_T_NEXT_TURN:
+        HandleNextTurn();
         break;
     case STATE_WAIT_MESSAGE:
         FlashActor();

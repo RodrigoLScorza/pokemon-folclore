@@ -344,6 +344,7 @@ void Dungeon_TacticsEndPhase(struct Dungeon *dungeon, bool32 enemySide); // vene
 
 // Quem começa: o lado com o Pokémon mais rápido em campo (empate = jogador).
 bool32 Dungeon_EnemyStarts(const struct Dungeon *dungeon);
+u32 Dungeon_GetEffectiveSpeed(const struct Dungeon *dungeon, u8 id);
 
 // IA da vez de um inimigo: para onde ir e o que fazer.
 struct DungeonTacticsPlan

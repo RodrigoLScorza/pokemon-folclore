@@ -4,7 +4,7 @@ FolcloreRota11_MapScripts::
 	.byte 0
 
 FolcloreRota11_EventScript_Cortador::
-	trainerbattle_single TRAINER_CALVIN_1, FolcloreRota11_Text_CorIntro, FolcloreRota11_Text_CorDerrota
+	trainerbattle_single TRAINER_ETHAN_1, FolcloreRota11_Text_CorIntro, FolcloreRota11_Text_CorDerrota
 	msgbox FolcloreRota11_Text_CorDepois, MSGBOX_AUTOCLOSE
 	end
 

@@ -3,7 +3,7 @@
 
 Os scripts (falas e cenas) ficam escritos à mão em data/maps/<Mapa>/scripts.inc.
 """
-import json, os
+import json, glob, re, os
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
@@ -737,8 +737,73 @@ def apply_posjogo():
     r2['coord_events'] += [coord(30, y, 'VAR_FOLCLORE_CELEBI', 0, 'FolcloreRota2_EventScript_Celebi') for y in (8, 9)]
 
 
+# Itens espalhados pelos mapas (bolinhas de item). Cada uma usa uma flag de item do
+# Emerald que o Folclore não usa; a posição vai para uma casa livre e alcançável.
+ITENS_POR_MAPA = {
+    'FolcloreRota1': ['POTION', 'POKE_BALL'], 'FolcloreRota2': ['POTION', 'ANTIDOTE'],
+    'FolcloreMataFechada': ['REPEL', 'POKE_BALL'], 'FolcloreRota3': ['SUPER_POTION', 'PARALYZE_HEAL'],
+    'FolcloreRota4': ['GREAT_BALL', 'ETHER'], 'FolcloreRota5': ['SUPER_POTION', 'REVIVE'],
+    'FolcloreRota6': ['GREAT_BALL', 'X_ATTACK'], 'FolcloreGrutaSumidouro': ['ESCAPE_ROPE', 'RARE_CANDY'],
+    'FolcloreRota7': ['SUPER_REPEL', 'ETHER'], 'FolcloreRota8': ['HYPER_POTION', 'GREAT_BALL'],
+    'FolcloreRota9': ['REVIVE', 'ULTRA_BALL'], 'FolcloreLagoaEscura': ['RARE_CANDY', 'ELIXIR'],
+    'FolcloreRota10': ['HYPER_POTION', 'ULTRA_BALL'], 'FolcloreRota11': ['FULL_HEAL', 'PP_UP'],
+    'FolcloreRota12': ['ULTRA_BALL', 'REVIVE'], 'FolcloreMonteBrasa': ['RARE_CANDY', 'FIRE_STONE'],
+    'FolcloreRota13': ['MAX_REPEL', 'HYPER_POTION'], 'FolcloreRota14': ['FULL_RESTORE', 'ULTRA_BALL'],
+    'FolcloreCavernaMapinguari': ['RARE_CANDY', 'MAX_ETHER'], 'FolcloreRota15': ['MAX_POTION', 'REVIVE'],
+    'FolcloreRota16': ['FULL_RESTORE', 'MAX_REVIVE'], 'FolcloreSantuario': ['PP_UP', 'RARE_CANDY'],
+    'FolcloreRota17': ['MAX_REVIVE', 'FULL_RESTORE'], 'FolcloreIlhaGrande': ['RARE_CANDY', 'MAX_ELIXIR'],
+    'FolcloreIlhaSaci': ['PP_MAX', 'RARE_CANDY'],
+}
+
+
+def _reachable(m):
+    from collections import deque
+    b, w, h = _blocks(m['layout'])
+    ok = lambda x, y: 0 <= x < w and 0 <= y < h and not (b[y * w + x] >> 10) & 3 and (b[y * w + x] & 0x3FF) != 0x170
+    start = [(x, y) for x in range(w) for y in (0, h - 1) if ok(x, y)] + [(x, y) for y in range(h) for x in (0, w - 1) if ok(x, y)]
+    start += [(wp['x'], wp['y']) for wp in m['warp_events']]
+    start += [(o['x'], o['y'] - 1) for o in m['object_events'] if 'SAILOR' in o['graphics_id'] and ok(o['x'], o['y'] - 1)]
+    seen = set(start)
+    q = deque(start)
+    while q:
+        x, y = q.popleft()
+        for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+            n = (x + dx, y + dy)
+            if n not in seen and ok(*n):
+                seen.add(n); q.append(n)
+    return seen
+
+
+def apply_itens():
+    flags_h = open(os.path.join(ROOT, 'include/constants/flags.h')).read()
+    livres = re.findall(r'#define (FLAG_ITEM_[A-Z0-9_]+)\s+0x', flags_h)
+    usados = set()
+    for m in MAPS:
+        for o in m['object_events']:
+            usados.add(o.get('flag'))
+    for f in glob.glob(os.path.join(ROOT, 'data/maps/Folclore*/scripts.inc')):
+        usados |= set(re.findall(r'FLAG_ITEM_[A-Z0-9_]+', open(f).read()))
+    livres = [f for f in livres if f not in usados]
+    by = {m['name']: m for m in MAPS}
+    for name, itens in ITENS_POR_MAPA.items():
+        m = by[name]
+        _, w, h = _blocks(m['layout'])
+        alc = _reachable(m)
+        busy = {(o['x'], o['y']) for o in m['object_events'] + m['warp_events'] + m.get('bg_events', []) + m.get('coord_events', [])}
+        b, _, _ = _blocks(m['layout'])
+        cand = [p for p in sorted(alc) if p not in busy and 1 <= p[0] < w - 1 and 1 <= p[1] < h - 1
+                and not 0x1D0 <= (b[p[1] * w + p[0]] & 0x3FF) <= 0x1E2]
+        for k, item in enumerate(itens):
+            alvo = (w // 3, h // 3) if k == 0 else (2 * w // 3, 2 * h // 3)
+            cand.sort(key=lambda p: abs(p[0] - alvo[0]) + abs(p[1] - alvo[1]))
+            x, y = cand.pop(0)
+            busy.add((x, y))
+            m['object_events'].append(obj('OBJ_EVENT_GFX_ITEM_BALL', x, y, 'Folclore_EventScript_Item_' + item, flag=livres.pop(0)))
+
+
 def main():
     apply_posjogo()
+    apply_itens()
     names = []
     for m in MAPS:
         d = os.path.join(ROOT, 'data/maps', m['name'])

@@ -244,6 +244,7 @@ gStdScripts_End::
 	.include "data/maps/FolcloreLaboratorio/scripts.inc"
 	.include "data/maps/FolcloreLagoaEscura/scripts.inc"
 	.include "data/scripts/folclore_lendas.inc"
+	.include "data/scripts/folclore_itens.inc"
 	.include "data/maps/FolclorePlanalto_PokemonCenter_1F/scripts.inc"
 	.include "data/maps/FolcloreRota12/scripts.inc"
 	.include "data/maps/FolcloreMonteBrasa/scripts.inc"

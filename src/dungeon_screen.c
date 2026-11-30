@@ -1,4 +1,6 @@
 #include "global.h"
+void Folclore_Revanche_Fim(u8 outcome);
+u32 Folclore_Revanche_Dinheiro(u32 money);
 #include "battle.h"
 #include "battle_setup.h"
 #include "data.h"
@@ -2871,6 +2873,8 @@ static u8 CountActiveEnemies(void)
 static void StartArenaEnd(u8 outcome)
 {
     gBattleOutcome = outcome;
+    if (sScreen.mode == MODE_ARENA_TRAINER)
+        Folclore_Revanche_Fim(outcome);
     sScreen.endStep = 0;
     if (outcome == B_OUTCOME_WON)
         PlayBGM(sScreen.mode == MODE_ARENA_TRAINER ? MUS_VICTORY_TRAINER : MUS_VICTORY_WILD);
@@ -2924,7 +2928,7 @@ static void ProcessArenaEnd(void)
     case 1:
         if (trainerWon)
         {
-            u32 money = CalcPrizeMoney();
+            u32 money = Folclore_Revanche_Dinheiro(CalcPrizeMoney());
             u8 *str;
             AddMoney(&gSaveBlock1Ptr->money, money);
             str = StringCopy(gStringVar4, sText_GotMoney);
@@ -3659,6 +3663,8 @@ static void HandleAfterEndPhase(void)
     if (CountSideActive(FALSE) == 0)
     {
         gBattleOutcome = B_OUTCOME_LOST;
+        if (sScreen.mode == MODE_ARENA_TRAINER)
+            Folclore_Revanche_Fim(B_OUTCOME_LOST);
         PrintMessage(sText_AllFainted);
         sScreen.timer = 90;
         sScreen.state = STATE_EXIT_MESSAGE;
@@ -3991,6 +3997,9 @@ bool32 Dungeon_ShouldUseArena(void)
 }
 
 void Folclore_AjustarTimeDoRival(void);
+void Folclore_Revanche_AntesDaBatalha(void);
+u32 Folclore_Revanche_Dinheiro(u32 money);
+void Folclore_Revanche_Fim(u8 outcome);
 
 // Sobe ou desce o nível de todos os Pokémon do adversário (selvagens e treinadores).
 static void AdjustEnemyLevels(s32 delta)
@@ -4023,6 +4032,7 @@ void Dungeon_StartBattleArena(void)
     gBattleOutcome = 0;
     Dungeon_ResetField();
     Folclore_AjustarTimeDoRival();
+    Folclore_Revanche_AntesDaBatalha();
     if (!(gBattleTypeFlags & BATTLE_TYPE_TRAINER))
         Folclore_TalvezLendarioAlfa(&gParties[B_TRAINER_OPPONENT_A][0]);
     // Dificuldade: nível dos adversários e inteligência deles.

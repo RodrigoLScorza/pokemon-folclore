@@ -1,12 +1,12 @@
 gText_WouldYouLikeToRestYourPkmn::
-	.string "Olá! Boas-vindas ao\n"
-	.string "CENTRO POKéMON.\p"
-	.string "Aqui seus POKéMON cansados\n"
-	.string "recuperam toda a energia.\p"
-	.string "Quer que eu cuide deles?$"
+	.string "Olá! Boas-vendas ao CENTRO\n"
+	.string "POKéMON. Aqui seus POKéMON\p"
+	.string "cansados recuperam tudo a\n"
+	.string "energia. Quer que eu cuide\p"
+	.string "deles?$"
 
 gText_IllTakeYourPkmn::
-	.string "Certo! Vou levar seus POKéMON\n"
+	.string "Certo, vou ler os teus poemas\n"
 	.string "por alguns segundos.$"
 
 gText_RestoredPkmnToFullHealth::
@@ -18,11 +18,10 @@ gText_WeHopeToSeeYouAgain::
 	.string "Volte sempre!$"
 
 gText_WelcomeCutShort::
-	.string "Olá! Boas-vindas ao\n"
-	.string "CENTRO POKéMON.\p"
-	.string "Aqui seus POKéMON cansados\n"
-	.string "recuperam toda a energia.\p"
-	.string "Quer que eu…$"
+	.string "Olá! Boas-vendas ao CENTRO\n"
+	.string "POKéMON. Aqui seus POKéMON\p"
+	.string "cansados recuperam toda a\n"
+	.string "energia. Quer que eu...$"
 
 gText_NoticesGoldCard::
 	.string "E-esse cartão…\n"
@@ -40,7 +39,7 @@ gText_YouWantTheUsual::
 	.string "O de sempre, né?$"
 
 gText_IllTakeYourPkmn2::
-	.string "Certo! Vou levar seus POKéMON\n"
+	.string "Certo, vou ler os teus poemas\n"
 	.string "por alguns segundos.$"
 
 gText_ThankYouForWaiting::

@@ -1,130 +1,129 @@
 @ Same as Hoenn's day-care text, used by the Four Island Day-Care. Unused text translated in Emerald
 
 DayCare_Text_ImDaycareManSpeakToMyWife::
-	.string "I'm the DAY-CARE MAN.\p"
-	.string "I help take care of the precious\n"
-	.string "POKéMON of TRAINERS.\p"
-	.string "If you'd like me to raise your\n"
-	.string "POKéMON, have a word with my wife.$"
+	.string "Eu sou o homem do dia-a-dia, eu\n"
+	.string "ajudo a cuidar do precioso POKéMON\p"
+	.string "dos TRAINERS, se você quiser que\n"
+	.string "eu levante seu POKéMON, fale com\p"
+	.string "minha esposa.$"
 
 DayCare_Text_DoYouWantEgg::
-	.string "Ah, it's you!\p"
-	.string "We were raising your POKéMON, and\n"
-	.string "my goodness, were we surprised!\p"
-	.string "Your POKéMON had an EGG!\p"
-	.string "We don't know how it got there,\n"
-	.string "but your POKéMON had it.\p"
-	.string "You do want it, yes?$"
+	.string "Ah, é você! Nós estávamos\n"
+	.string "levantando seu POKéMON, e meu\p"
+	.string "Deus, ficamos surpresos! Seu\n"
+	.string "POKéMON tinha um EGG! Nós não\p"
+	.string "sabemos como ele chegou lá, mas\n"
+	.string "seu POKéMON tinha. Você quer\p"
+	.string "isso, sim?$"
 
 DayCare_Text_YourMonIsDoingFine::
-	.string "Ah, it's you! Good to see you.\n"
-	.string "Your {STR_VAR_1}'s doing fine.$"
+	.string "Que bom ver-te, o teu {STR_VAR_1}\n"
+	.string "está a correr bem.$"
 
 DayCare_Text_IllKeepIt::
-	.string "Well then, I'll keep it.\n"
-	.string "Thanks!$"
+	.string "Bem, então, eu fico com\n"
+	.string "ele.$"
 
 DayCare_Text_YouHaveNoRoomForIt::
-	.string "You have no room for it…\n"
-	.string "Come back when you've made room.$"
+	.string "Não tens espaço para isso...\n"
+	.string "volta quando tiveres dado\p"
+	.string "espaço.$"
 
 DayCare_Text_ReceivedEgg::
-	.string "{PLAYER} received the EGG from\n"
-	.string "the DAY-CARE MAN.$"
+	.string "{PLAYER} recebeu o EGG do\n"
+	.string "DAY-CARE MAN.$"
 
 DayCare_Text_TakeGoodCareOfIt::
-	.string "Take good care of it.$"
+	.string "Cuida bem disso.$"
 
 DayCare_Text_SeeWifeIfYouWantToPickUpMon::
 	.string "ポケモンを　ひきとりたい　ときは\n"
 	.string "ばさんに　いって　おくれ$"
 
 DayCare_Text_YourMonsAreDoingFine::
-	.string "Ah, it's you! Your {STR_VAR_1} and\n"
-	.string "{STR_VAR_2} are doing fine.$"
+	.string "O teu {STR_VAR_1} e o {STR_VAR_2}\n"
+	.string "estão a ir bem.$"
 
 DayCare_Text_IWillKeepDoYouWantIt::
-	.string "I really will keep it.\n"
-	.string "You do want this, yes?$"
+	.string "Eu vou ficar com ele,\n"
+	.string "sim?$"
 
 DayCare_Text_WouldYouLikeUsToRaiseMon::
-	.string "I'm the DAY-CARE LADY.\p"
-	.string "We can raise POKéMON for you.\p"
-	.string "Would you like us to raise one?$"
+	.string "Eu sou a Dama do Dia, podemos\n"
+	.string "criar o POKéMON para ti, queres\p"
+	.string "que criemos um?$"
 
 DayCare_Text_WhichMonShouldWeRaise::
-	.string "Which POKéMON should we raise for\n"
-	.string "you?$"
+	.string "Qual POKéMON devemos criar para\n"
+	.string "você?$"
 
 DayCare_Text_WellRaiseYourMon::
-	.string "Fine, we'll raise your {STR_VAR_1}\n"
-	.string "for a while.\p"
-	.string "Come back for it later.$"
+	.string "Tudo bem, vamos aumentar o seu\n"
+	.string "{STR_VAR_1} por um tempo. Volte\p"
+	.string "para ele mais tarde.$"
 
 DayCare_Text_WeCanRaiseOneMore::
-	.string "We can raise two of your POKéMON.\p"
-	.string "Would you like us to raise one\n"
-	.string "more POKéMON for you?$"
+	.string "Podemos levantar dois do seu\n"
+	.string "POKéMON. Você gostaria de nós\p"
+	.string "para levantar mais um POKéMON\n"
+	.string "para você?$"
 
 DayCare_Text_HusbandWasLookingForYou::
-	.string "My husband was looking for you.$"
+	.string "O meu marido estava à tua procura.$"
 
 DayCare_Text_FineThenComeAgain::
-	.string "Oh, fine, then.\n"
-	.string "Come again.$"
+	.string "Está bem, então.$"
 
 DayCare_Text_NotEnoughMoney::
-	.string "You don't have enough money…$"
+	.string "Você não tem dinheiro suficiente...$"
 
 DayCare_Text_TakeOtherOneBackToo::
-	.string "Will you take back the other one,\n"
-	.string "too?$"
+	.string "Você também vai devolver o outro?$"
 
 DayCare_Text_ComeAgain::
-	.string "Fine.\n"
-	.string "Come again.$"
+	.string "Está bem, volta.$"
 
 DayCare_Text_GoodToSeeYou::
-	.string "Ah, it's you!\n"
-	.string "Good to see you.\p"
-	.string "Your POKéMON can only be doing\n"
-	.string "good!$"
+	.string "Ah, és tu! É bom ver-te. O teu\n"
+	.string "POKéMON só pode estar a fazer\p"
+	.string "o bem!$"
 
 DayCare_Text_YourMonHasGrownXLevels::
-	.string "By level, your {STR_VAR_1} has\n"
-	.string "grown by {STR_VAR_2}.$"
+	.string "Por nível, seu {STR_VAR_1}\n"
+	.string "cresceu por {STR_VAR_2}.$"
 
 DayCare_Text_YourPartyIsFull::
-	.string "Your POKéMON party is full.\n"
-	.string "Make room, then come see me.$"
+	.string "A tua festa do POKéMON está\n"
+	.string "cheia, abre espaço e depois\p"
+	.string "vem ver-me.$"
 
 DayCare_Text_TakeBackWhichMon::
 	.string "どっちの　ポケモンを　ひきとるかい？$"
 
 DayCare_Text_ItWillCostX::
-	.string "If you want your {STR_VAR_1} back,\n"
-	.string "it will cost ¥{STR_VAR_2}.$"
+	.string "Se você quiser o seu {STR_VAR_1}\n"
+	.string "de volta, ele vai custar\p"
+	.string "{STR_VAR_2}.$"
 
 DayCare_Text_HeresYourMon::
-	.string "Perfect!\n"
-	.string "Here's your POKéMON.$"
+	.string "Aqui está o teu POKéMON.$"
 
 DayCare_Text_TookBackMon::
-	.string "{PLAYER} took back {STR_VAR_1} from\n"
-	.string "the DAY-CARE LADY.$"
+	.string "{PLAYER} recuperou o {STR_VAR_1} da\n"
+	.string "DAY-CARE LADY.$"
 
 DayCare_Text_YouHaveJustOneMon::
-	.string "Oh? But you have just one\n"
-	.string "POKéMON.\p"
-	.string "Come back another time.$"
+	.string "Mas tens apenas um\n"
+	.string "POKéMON, volta noutra\p"
+	.string "altura.$"
 
 DayCare_Text_TakeYourMonBack::
-	.string "Will you take your POKéMON back?$"
+	.string "Vai levar o seu POKéMON de volta?$"
 
 DayCare_Text_WhatWillYouBattleWith::
-	.string "If you leave me that POKéMON,\n"
-	.string "what will you battle with?\p"
-	.string "Come back another time.$"
+	.string "Se me deixares aquele\n"
+	.string "POKéMON, com o que vais\p"
+	.string "lutar?$"
 
 DayCare_Text_Huh::
 	.string "Huh?$"

@@ -1,8 +1,8 @@
 Text_BootUpPC:
-	.string "{PLAYER} booted up the PC.$"
+	.string "{PLAYER} bootou o PC.$"
 
 gText_WhichPCShouldBeAccessed::
-	.string "Which PC should be accessed?$"
+	.string "Qual PC deve ser acessado?$"
 
 gText_AccessedSomeonesPC::
 	.string "Accessed SOMEONE'S PC.$"

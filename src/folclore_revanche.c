@@ -82,6 +82,12 @@ static u16 EvoluirAte(u16 species, u8 level)
 void Folclore_Revanche_Liberar(void)
 {
     u32 i;
+    // Pokédex: entregue assim que o jogador tem o primeiro Pokémon.
+    if (!FlagGet(FLAG_SYS_POKEDEX_GET) && GetMonData(&gPlayerParty[0], MON_DATA_SPECIES) != SPECIES_NONE)
+    {
+        FlagSet(FLAG_SYS_POKEDEX_GET);
+        EnableNationalPokedex();
+    }
     u8 today = Today();
     for (i = 0; i < ARRAY_COUNT(sRevancheTrainers); i++)
     {

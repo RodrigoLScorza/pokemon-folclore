@@ -98,6 +98,7 @@ enum
     STATE_T_WALK,
     STATE_T_ACTION_MENU,
     STATE_T_SELECT_TARGET,
+    STATE_T_ITEM_MENU,
     STATE_T_UNIT_DONE,
     STATE_T_END_PHASE,
     STATE_T_AFTER_END_PHASE,
@@ -210,7 +211,7 @@ struct DungeonScreen
     bool8 showCursor;
     u16 begunMask;                        // já testou sono/paralisia nesta vez
     u8 phaseCount;
-    u8 actionItems[4];
+    u8 actionItems[5];
     u8 actionCount;
 };
 
@@ -472,6 +473,9 @@ static const u8 sText_ActAttack[] = _("Atacar");
 static const u8 sText_ActBall[] = _("Bola");
 static const u8 sText_ActSwap[] = _("Trocar");
 static const u8 sText_ActWait[] = _("Esperar");
+static const u8 sText_ActItem[] = _("Item");
+static const u8 sText_UsedItem[] = _(" usou ");
+static const u8 sText_UsedItemEnd[] = _("!");
 static const u8 sText_RangeSelf[] = _(" (em si)");
 static const u8 sText_RangeArea[] = _(" (em volta)");
 static const u8 sText_RangeLine[] = _(" alc.");
@@ -3353,7 +3357,120 @@ enum
     ACTION_BALL,
     ACTION_SWAP,
     ACTION_WAIT,
+    ACTION_ITEM,
 };
+
+// ---- Itens na batalha: remédios usados no Pokémon da vez.
+struct BattleItem { u16 item; u16 heal; u8 cure; };
+#define CURE_ALL 0xFF
+static const struct BattleItem sBattleItems[] =
+{
+    { ITEM_POTION, 20, 0 },
+    { ITEM_SUPER_POTION, 60, 0 },
+    { ITEM_HYPER_POTION, 120, 0 },
+    { ITEM_MAX_POTION, 0xFFFF, 0 },
+    { ITEM_FULL_RESTORE, 0xFFFF, CURE_ALL },
+    { ITEM_FRESH_WATER, 30, 0 },
+    { ITEM_SODA_POP, 50, 0 },
+    { ITEM_LEMONADE, 70, 0 },
+    { ITEM_MOOMOO_MILK, 100, 0 },
+    { ITEM_ORAN_BERRY, 10, 0 },
+    { ITEM_SITRUS_BERRY, 0xFFFE, 0 },
+    { ITEM_ANTIDOTE, 0, DUNGEON_STATUS_POISON },
+    { ITEM_BURN_HEAL, 0, DUNGEON_STATUS_BURN },
+    { ITEM_ICE_HEAL, 0, DUNGEON_STATUS_FREEZE },
+    { ITEM_AWAKENING, 0, DUNGEON_STATUS_SLEEP },
+    { ITEM_PARALYZE_HEAL, 0, DUNGEON_STATUS_PARALYSIS },
+    { ITEM_FULL_HEAL, 0, CURE_ALL },
+    { ITEM_PECHA_BERRY, 0, DUNGEON_STATUS_POISON },
+    { ITEM_RAWST_BERRY, 0, DUNGEON_STATUS_BURN },
+    { ITEM_ASPEAR_BERRY, 0, DUNGEON_STATUS_FREEZE },
+    { ITEM_CHESTO_BERRY, 0, DUNGEON_STATUS_SLEEP },
+    { ITEM_CHERI_BERRY, 0, DUNGEON_STATUS_PARALYSIS },
+    { ITEM_LUM_BERRY, 0, CURE_ALL },
+};
+#define MAX_ITEM_MENU 7
+EWRAM_DATA static u8 sItemMenu[MAX_ITEM_MENU] = {0};
+EWRAM_DATA static u8 sItemMenuCount = 0;
+
+static bool32 ItemHelps(const struct BattleItem *bi, const struct DungeonActor *a)
+{
+    if (bi->heal && a->hp < a->maxHp)
+        return TRUE;
+    if (bi->cure && a->status != DUNGEON_STATUS_NONE && (bi->cure == CURE_ALL || bi->cure == a->status))
+        return TRUE;
+    return FALSE;
+}
+
+static u32 BuildItemMenu(u8 actorId)
+{
+    const struct DungeonActor *a = &gDungeon->actors[actorId];
+    u32 i;
+    sItemMenuCount = 0;
+    for (i = 0; i < ARRAY_COUNT(sBattleItems) && sItemMenuCount < MAX_ITEM_MENU; i++)
+    {
+        if (CheckBagHasItem(sBattleItems[i].item, 1) && ItemHelps(&sBattleItems[i], a))
+            sItemMenu[sItemMenuCount++] = i;
+    }
+    return sItemMenuCount;
+}
+
+static void OpenItemMenu(void)
+{
+    u32 i;
+    u8 windowId = OpenMenuWindow(15, 15, sItemMenuCount);
+    for (i = 0; i < sItemMenuCount; i++)
+    {
+        CopyItemName(sBattleItems[sItemMenu[i]].item, gStringVar1);
+        AddTextPrinterParameterized(windowId, FONT_NORMAL, gStringVar1, 8, i * 16 + 1, TEXT_SKIP_DRAW, NULL);
+    }
+    InitMenuInUpperLeftCornerNormal(windowId, sItemMenuCount, 0);
+    CopyWindowToVram(windowId, COPYWIN_FULL);
+}
+
+static void UseBattleItem(u8 actorId, const struct BattleItem *bi)
+{
+    struct DungeonActor *a = &gDungeon->actors[actorId];
+    u8 *str;
+    if (bi->heal == 0xFFFF)
+        a->hp = a->maxHp;
+    else if (bi->heal == 0xFFFE)
+        a->hp = min(a->maxHp, a->hp + a->maxHp / 4);
+    else if (bi->heal)
+        a->hp = min(a->maxHp, a->hp + bi->heal);
+    if (bi->cure && (bi->cure == CURE_ALL || bi->cure == a->status))
+    {
+        a->status = DUNGEON_STATUS_NONE;
+        a->sleepTurns = 0;
+    }
+    RemoveBagItem(bi->item, 1);
+    if (actorId < DUNGEON_MAX_ACTORS && sScreen.partySlot[actorId] < PARTY_SIZE)
+        Dungeon_SaveActorToMon(a, &gParties[B_TRAINER_PLAYER][sScreen.partySlot[actorId]]);
+    SetActiveUnit(actorId);
+    str = StringCopy(gStringVar4, gSaveBlock2Ptr->playerName);
+    str = StringAppend(str, sText_UsedItem);
+    str = CopyItemName(bi->item, str);
+    StringAppend(str, sText_UsedItemEnd);
+    PlaySE(SE_USE_ITEM);
+    RefreshBoard();
+    PrintMessage(gStringVar4);
+    WaitThen(60, STATE_T_UNIT_DONE);
+}
+
+static void HandleItemMenuInput(void)
+{
+    s8 choice = Menu_ProcessInput();
+    if (choice == MENU_NOTHING_CHOSEN)
+        return;
+    CloseMenuWindow();
+    if (choice == MENU_B_PRESSED)
+    {
+        sScreen.actionCount = 0;
+        sScreen.state = STATE_T_ACTION_MENU;
+        return;
+    }
+    UseBattleItem(sScreen.selActor, &sBattleItems[sItemMenu[choice]]);
+}
 
 static bool32 HasAdjacentEnemy(u8 actorId)
 {
@@ -3384,7 +3501,7 @@ static bool32 HasBenchMon(void)
 
 static void OpenActionMenu(void)
 {
-    static const u8 *const names[] = { sText_ActAttack, sText_ActBall, sText_ActSwap, sText_ActWait };
+    static const u8 *const names[] = { sText_ActAttack, sText_ActBall, sText_ActSwap, sText_ActWait, sText_ActItem };
     u32 i;
     u8 windowId;
 
@@ -3394,6 +3511,8 @@ static void OpenActionMenu(void)
         sScreen.actionItems[sScreen.actionCount++] = ACTION_BALL;
     if (HasBenchMon())
         sScreen.actionItems[sScreen.actionCount++] = ACTION_SWAP;
+    if (BuildItemMenu(sScreen.selActor) > 0)
+        sScreen.actionItems[sScreen.actionCount++] = ACTION_ITEM;
     sScreen.actionItems[sScreen.actionCount++] = ACTION_WAIT;
 
     windowId = OpenMenuWindow(20, 9, sScreen.actionCount);
@@ -3517,6 +3636,13 @@ static void HandleActionMenuInput(void)
     case ACTION_SWAP:
         SetActiveUnit(sScreen.selActor);
         OpenPartyMenu();
+        break;
+    case ACTION_ITEM:
+        if (BuildItemMenu(sScreen.selActor) > 0)
+        {
+            OpenItemMenu();
+            sScreen.state = STATE_T_ITEM_MENU;
+        }
         break;
     default:
         PlaySE(SE_SELECT);
@@ -3848,6 +3974,9 @@ static void Task_Dungeon(u8 taskId)
         break;
     case STATE_T_ACTION_MENU:
         HandleActionMenuInput();
+        break;
+    case STATE_T_ITEM_MENU:
+        HandleItemMenuInput();
         break;
     case STATE_T_SELECT_TARGET:
         HandleSelectTargetInput();

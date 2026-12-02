@@ -9,12 +9,30 @@
 #include "constants/battle.h"
 #include "constants/flags.h"
 #include "constants/trainers.h"
+#include "dungeon.h"
 #include "data/folclore_revanche.h"
 
 // Revanche dos treinadores de rota. Dados no espaço livre do save (pokedex.filler):
 // [0..63] dia (mod 256) da última vitória do jogador; [64..95] força (4 bits cada).
 #define REV_DAY(i)   (gSaveBlock2Ptr->pokedex.filler[i])
 #define REV_FORCE_BYTE(i) (gSaveBlock2Ptr->pokedex.filler[64 + (i) / 2])
+
+// XP que o treinador ganhou ao vencer o jogador, em unidades de 1000 (espaço dos
+// recordes de batalha por link, que o Folclore não usa).
+#define REV_XP(i) (((u8 *)&gSaveBlock1Ptr->linkBattleRecords)[i])
+#define XP_UNIT 1000
+
+// Na primeira vez, zera o espaço do XP (os recordes de link vêm preenchidos).
+#define REV_XP_MAGIC (gSaveBlock2Ptr->pokedex.filler[100])
+static void EnsureXpInit(void)
+{
+    u32 i;
+    if (REV_XP_MAGIC == 0xA5)
+        return;
+    for (i = 0; i < 64; i++)
+        REV_XP(i) = 0;
+    REV_XP_MAGIC = 0xA5;
+}
 
 STATIC_ASSERT(ARRAY_COUNT(sRevancheTrainers) <= 64, RevancheMuitosTreinadores);
 
@@ -78,6 +96,66 @@ static u16 EvoluirAte(u16 species, u8 level)
     return species;
 }
 
+// Divide o XP guardado entre o time e sobe o nível como o dos Pokémon do jogador
+// (evolui pelo nível; os IVs ficam como estão).
+static void AplicarXp(u32 idx)
+{
+    u32 i, count = 0, share;
+    EnsureXpInit();
+    if (REV_XP(idx) == 0)
+        return;
+    for (i = 0; i < PARTY_SIZE; i++)
+        if (GetMonData(&gParties[B_TRAINER_OPPONENT_A][i], MON_DATA_SPECIES) != SPECIES_NONE)
+            count++;
+    if (count == 0)
+        return;
+    share = (u32)REV_XP(idx) * XP_UNIT / count;
+    for (i = 0; i < PARTY_SIZE; i++)
+    {
+        struct Pokemon *mon = &gParties[B_TRAINER_OPPONENT_A][i];
+        u16 species = GetMonData(mon, MON_DATA_SPECIES), evolved;
+        u32 exp, maxExp;
+        u8 level;
+        if (species == SPECIES_NONE)
+            continue;
+        maxExp = gExperienceTables[gSpeciesInfo[species].growthRate][MAX_LEVEL];
+        exp = GetMonData(mon, MON_DATA_EXP) + share;
+        if (exp > maxExp)
+            exp = maxExp;
+        SetMonData(mon, MON_DATA_EXP, &exp);
+        level = GetLevelFromMonExp(mon);
+        evolved = EvoluirAte(species, level);
+        if (evolved != species)
+        {
+            SetMonData(mon, MON_DATA_SPECIES, &evolved);
+            maxExp = gExperienceTables[gSpeciesInfo[evolved].growthRate][level];
+            SetMonData(mon, MON_DATA_EXP, &maxExp);
+        }
+        if (level != GetMonData(mon, MON_DATA_LEVEL) || evolved != species)
+        {
+            CalculateMonStats(mon);
+            GiveMonInitialMoveset(mon);
+        }
+    }
+}
+
+// XP que os Pokémon dele ganham por nocautear os do jogador (fórmula clássica de treinador).
+static void GuardarXpDaVitoriaDele(u32 idx)
+{
+    u32 i, total = 0, units;
+    EnsureXpInit();
+    for (i = 0; i < DUNGEON_MAX_ACTORS; i++)
+    {
+        const struct DungeonActor *a = &gDungeon->actors[i];
+        if (a->species == SPECIES_NONE || a->side == DUNGEON_SIDE_ENEMY || a->hp != 0)
+            continue;
+        total += gSpeciesInfo[a->species].expYield * a->level / 7 * 3 / 2;
+    }
+    units = (total + XP_UNIT - 1) / XP_UNIT;
+    units += REV_XP(idx);
+    REV_XP(idx) = units > 255 ? 255 : units;
+}
+
 // Libera a revanche de quem o jogador venceu há 2 dias ou mais (chamado ao entrar num mapa).
 void Folclore_Revanche_Liberar(void)
 {
@@ -106,9 +184,15 @@ void Folclore_Revanche_AntesDaBatalha(void)
     if (!(gBattleTypeFlags & BATTLE_TYPE_TRAINER))
         return;
     idx = IndexOf(TRAINER_BATTLE_PARAM.opponentA);
-    if (idx < 0 || (force = GetForce(idx)) == 0)
+    if (idx < 0)
         return;
+    force = GetForce(idx);
     sForcaNaBatalha = force;
+    if (force == 0)
+    {
+        AplicarXp(idx);
+        return;
+    }
     for (i = 0; i < PARTY_SIZE; i++)
     {
         u32 lv = GetMonData(&gPlayerParty[i], MON_DATA_LEVEL);
@@ -135,6 +219,7 @@ void Folclore_Revanche_AntesDaBatalha(void)
         CreateMonWithIVs(mon, EvoluirAte(species, level), level, Random32(), OTID_STRUCT_RANDOM_NO_SHINY, iv);
         SetMonData(mon, MON_DATA_HELD_ITEM, &item);
     }
+    AplicarXp(idx);
 }
 
 // Dinheiro: +50% por nível de força, até 5x.
@@ -162,6 +247,6 @@ void Folclore_Revanche_Fim(u8 outcome)
     }
     else if (outcome == B_OUTCOME_LOST)
     {
-        SetForce(idx, GetForce(idx) + 1);
+        GuardarXpDaVitoriaDele(idx);
     }
 }

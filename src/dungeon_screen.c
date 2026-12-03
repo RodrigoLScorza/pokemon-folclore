@@ -1312,6 +1312,45 @@ static u8 CountSideActive(bool32 enemy)
 
 static u8 GetEnemySlotCount(void);
 static struct Pokemon *GetEnemyMon(u8 slot);
+static bool32 IsActorShiny(u8 actorId);
+
+// Cada espécie carrega a folha inteira de sprites (6 quadros) na VRAM de sprites.
+// Com um bando grande e espécies diferentes, a VRAM enche e os sprites saem com a
+// imagem de outro Pokémon. Por isso um selvagem só entra se a folha dele couber.
+#define OBJ_TILE_BUDGET 900
+
+static u16 ActorGfxId(u16 species, bool32 shiny)
+{
+    return OBJ_EVENT_MON + species + (shiny ? OBJ_EVENT_MON_SHINY : 0);
+}
+
+static u32 GfxTiles(u16 gfxId)
+{
+    return GetObjectEventGraphicsInfo(gfxId)->size / TILE_SIZE_4BPP;
+}
+
+static bool32 GfxFitsOnBoard(u16 newGfx)
+{
+    u16 seen[DUNGEON_MAX_ACTORS];
+    u32 i, j, n = 0, tiles = 0;
+    for (i = 0; i < DUNGEON_MAX_ACTORS; i++)
+    {
+        u16 g;
+        if (!gDungeon->actors[i].active)
+            continue;
+        g = ActorGfxId(gDungeon->actors[i].species, IsActorShiny(i));
+        for (j = 0; j < n && seen[j] != g; j++)
+            ;
+        if (j < n)
+            continue;
+        seen[n++] = g;
+        tiles += GfxTiles(g);
+    }
+    for (j = 0; j < n; j++)
+        if (seen[j] == newGfx)
+            return TRUE;
+    return tiles + GfxTiles(newGfx) <= OBJ_TILE_BUDGET;
+}
 
 // Adversários que ainda podem lutar: os que estão em campo e os que ainda não entraram.
 static u8 CountEnemyRemaining(void)
@@ -1499,6 +1538,9 @@ static bool32 RefillArena(void)
         if (slot == NO_ENEMY_SLOT || !FindFreeSpot(sArenaEnemySpots, ARRAY_COUNT(sArenaEnemySpots), &x, &y))
             break;
         mon = GetEnemyMon(slot);
+        // Só entra se o sprite couber na VRAM; senão espera alguém sair.
+        if (CountSideActive(TRUE) > 0 && !GfxFitsOnBoard(ActorGfxId(GetMonData(mon, MON_DATA_SPECIES), IsMonShiny(mon))))
+            break;
         id = Dungeon_AddActorFromMon(gDungeon, mon, DUNGEON_SIDE_ENEMY, x, y);
         if (id >= DUNGEON_MAX_ACTORS)
             break;

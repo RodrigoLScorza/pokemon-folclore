@@ -1,4 +1,6 @@
 #include "global.h"
+#include "folclore_lendas.h"
+static const u8 sText_FolcloreAlfa[] = _("ALFA");
 #include "main.h"
 #include "battle.h"
 #include "battle_anim.h"
@@ -3219,6 +3221,8 @@ static void PrintNotEggInfo(void)
     ConvertIntToDecimalStringN(gStringVar2, summary->level, STR_CONV_MODE_LEFT_ALIGN, 3);
     StringAppend(gStringVar1, gStringVar2);
     PrintTextOnWindow(PSS_LABEL_WINDOW_PORTRAIT_SPECIES, gStringVar1, 24, 17, 0, 1);
+    if (Folclore_IsAlfa(mon))
+        PrintTextOnWindow(PSS_LABEL_WINDOW_PORTRAIT_SPECIES, sText_FolcloreAlfa, 0, 17, 0, 7);
     GetMonNickname(mon, gStringVar1);
     PrintTextOnWindowToFitPx(PSS_LABEL_WINDOW_PORTRAIT_NICKNAME, gStringVar1, 0, 1, 0, 1, WindowWidthPx(PSS_LABEL_WINDOW_PORTRAIT_NICKNAME) - 9);
     PrintTextOnWindow(PSS_LABEL_WINDOW_PORTRAIT_SPECIES, gText_Slash, 0, 1, 0, 1);
